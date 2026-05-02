@@ -1,0 +1,496 @@
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import {
+  View, Text, ScrollView, TouchableOpacity, StyleSheet,
+  Alert, ActivityIndicator, TextInput, Switch, Platform,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCart } from '../../context/CartContext';
+import { pedidosAPI, usuariosAPI } from '../../api';
+import { COLORS, fp } from '../../constants';
+
+const METODOS_PAGO = [
+  { id: 'efectivo',      label: 'Efectivo',      emoji: '💵' },
+  { id: 'transferencia', label: 'Transferencia',  emoji: '🏦' },
+];
+
+const TIPO_ENTREGA_OPTS = [
+  { id: 'delivery', label: 'A domicilio', emoji: '🛵' },
+  { id: 'retiro',   label: 'Retiro en local', emoji: '🚶' },
+];
+
+const CheckoutScreen = ({ navigation }) => {
+  const { items, subtotal, clearCart, comercioId, costoEnvio, tipoEntrega, setTipoEntrega } = useCart();
+  const { bottom: bottomInset } = useSafeAreaInsets();
+  const [metodoPago, setMetodoPago]         = useState('efectivo');
+  const [sinDelivery, setSinDelivery]       = useState(false);
+  const [direccion, setDireccion]   = useState('');
+  const [notas, setNotas]           = useState('');
+  const [loading, setLoading]       = useState(false);
+  const [errors, setErrors]         = useState({});
+
+  // Programar encargue
+  const [esProgramado, setEsProgramado] = useState(false);
+  const [diaIdx, setDiaIdx]             = useState(0);
+  const [hora, setHora]                 = useState(() => Math.min(new Date().getHours() + 1, 23));
+  const [minuto, setMinuto]             = useState(0);
+  const [errProgramado, setErrProgramado] = useState('');
+
+  const diasDisponibles = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      d.setHours(0, 0, 0, 0);
+      const label = i === 0 ? 'Hoy' : i === 1 ? 'Mañana'
+        : d.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' });
+      return { label, date: new Date(d) };
+    });
+  }, []);
+
+  const MINUTOS_OPCIONES = [0, 15, 30, 45];
+
+  const [direcciones, setDirecciones]       = useState([]);
+  const [seleccionada, setSeleccionada]     = useState(null);
+  const [guardarDir, setGuardarDir]         = useState(false);
+  const [nombreDir, setNombreDir]           = useState('Casa');
+
+  const envio = tipoEntrega === 'retiro' ? 0 : costoEnvio;
+  const total = subtotal + envio;
+
+  useEffect(() => {
+    usuariosAPI.listarDirecciones()
+      .then(({ data }) => {
+        setDirecciones(data);
+        const principal = data.find(d => d.principal) || data[0];
+        if (principal) {
+          setSeleccionada(principal.id);
+          setDireccion(principal.direccion);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const [coordsSeleccionada, setCoordsSeleccionada] = useState(null);
+
+  // Verifica disponibilidad de deliveries (se llama al montar y al cambiar tipo)
+  const checkDelivery = useCallback(async () => {
+    try {
+      const { data } = await usuariosAPI.deliveriesDisponibles();
+      setSinDelivery(data.count === 0);
+    } catch {
+      setSinDelivery(false); // Si el endpoint falla, no bloqueamos
+    }
+  }, []);
+
+  // Chequea al abrir la pantalla si ya hay delivery seleccionado
+  useEffect(() => {
+    if (tipoEntrega === 'delivery') checkDelivery();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleSelectTipoEntrega = (tipo) => {
+    setTipoEntrega(tipo);
+    if (tipo === 'delivery') {
+      checkDelivery();
+    } else {
+      setSinDelivery(false);
+    }
+  };
+
+  const seleccionarDireccion = (dir) => {
+    setSeleccionada(dir.id);
+    setDireccion(dir.direccion);
+    setCoordsSeleccionada(dir.latitud && dir.longitud ? { lat: dir.latitud, lng: dir.longitud } : null);
+    if (errors.direccion) setErrors({});
+  };
+
+  const limpiarSeleccion = () => {
+    setSeleccionada(null);
+    setDireccion('');
+    setCoordsSeleccionada(null);
+  };
+
+  const validate = () => {
+    const e = {};
+    if (tipoEntrega === 'delivery') {
+      if (!direccion.trim()) {
+        e.direccion = 'Ingresá la dirección de entrega';
+      } else if (direccion.trim().length < 8) {
+        e.direccion = 'La dirección es demasiado corta';
+      }
+      if (guardarDir && !seleccionada && !nombreDir.trim()) {
+        e.nombreDir = 'Ponele un nombre a la dirección (ej: Casa)';
+      }
+    }
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleConfirmar = async () => {
+    if (!items.length) return;
+    if (!validate()) return;
+
+    // Validar fecha/hora si es programado
+    let programadoPara = undefined;
+    if (esProgramado) {
+      const dt = new Date(diasDisponibles[diaIdx].date);
+      dt.setHours(hora, minuto, 0, 0);
+      const minFuturo = new Date(Date.now() + 30 * 60 * 1000);
+      if (dt <= minFuturo) {
+        setErrProgramado('El horario debe ser al menos 30 minutos en el futuro');
+        return;
+      }
+      programadoPara = dt.toISOString();
+    }
+
+    setLoading(true);
+    try {
+      if (tipoEntrega === 'delivery' && guardarDir && !seleccionada && direccion.trim()) {
+        await usuariosAPI.crearDireccion({ nombre: nombreDir || 'Casa', direccion: direccion.trim() });
+      }
+      const payload = {
+        comercioId,
+        metodoPago,
+        notas,
+        tipoEntrega,
+        direccionEntrega: tipoEntrega === 'retiro' ? 'Retiro en local' : direccion.trim(),
+        ...(tipoEntrega === 'delivery' && coordsSeleccionada ? {
+          latitudEntrega:  coordsSeleccionada.lat,
+          longitudEntrega: coordsSeleccionada.lng,
+        } : {}),
+        items: items.map(i => ({
+          productoId: i.id,
+          cantidad: i.cantidad,
+          ...(i.variantes     ? { variantes: i.variantes }         : {}),
+          ...(i.observaciones ? { observaciones: i.observaciones } : {}),
+        })),
+        ...(programadoPara ? { programadoPara } : {}),
+      };
+      const { data } = await pedidosAPI.crear(payload);
+      clearCart();
+      navigation.replace('PedidoConfirmado', { pedidoId: data.id, numeroPedido: data.numeroPedido });
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || err.response?.data?.message || 'No se pudo crear el pedido');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backIcon}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Confirmar pedido</Text>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+
+        {/* Tipo de entrega */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>¿Cómo recibís el pedido?</Text>
+          <View style={styles.tipoRow}>
+            {TIPO_ENTREGA_OPTS.map(opt => (
+              <TouchableOpacity
+                key={opt.id}
+                style={[styles.tipoBtn, tipoEntrega === opt.id && styles.tipoBtnActive]}
+                onPress={() => handleSelectTipoEntrega(opt.id)}
+              >
+                <Text style={styles.tipoEmoji}>{opt.emoji}</Text>
+                <Text style={[styles.tipoLabel, tipoEntrega === opt.id && styles.tipoLabelActive]}>{opt.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {sinDelivery && (
+            <View style={styles.sinDeliveryBanner}>
+              <Text style={styles.sinDeliveryTxt}>
+                ⚠️ No hay repartidores disponibles en este momento. Podés igualmente hacer el pedido, pero puede demorar en ser tomado.
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Cuándo */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>🕐 ¿Cuándo?</Text>
+          <View style={styles.tipoRow}>
+            <TouchableOpacity
+              style={[styles.tipoBtn, !esProgramado && styles.tipoBtnActive]}
+              onPress={() => { setEsProgramado(false); setErrProgramado(''); }}
+            >
+              <Text style={styles.tipoEmoji}>⚡</Text>
+              <Text style={[styles.tipoLabel, !esProgramado && styles.tipoLabelActive]}>Ahora</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.tipoBtn, esProgramado && styles.tipoBtnActive]}
+              onPress={() => setEsProgramado(true)}
+            >
+              <Text style={styles.tipoEmoji}>🗓️</Text>
+              <Text style={[styles.tipoLabel, esProgramado && styles.tipoLabelActive]}>Programar</Text>
+            </TouchableOpacity>
+          </View>
+
+          {esProgramado && (
+            <>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.chipsScroll, { marginBottom: 14 }]}>
+                {diasDisponibles.map((dia, idx) => (
+                  <TouchableOpacity
+                    key={idx}
+                    style={[styles.chip, diaIdx === idx && styles.chipActivo]}
+                    onPress={() => setDiaIdx(idx)}
+                  >
+                    <Text style={[styles.chipLabel, diaIdx === idx && styles.chipLabelActivo]}>{dia.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+
+              <View style={styles.timePicker}>
+                <View style={styles.timeUnit}>
+                  <TouchableOpacity style={styles.timeArrow} onPress={() => setHora(h => (h - 1 + 24) % 24)}>
+                    <Text style={styles.timeArrowTxt}>‹</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.timeValue}>{String(hora).padStart(2, '0')}</Text>
+                  <TouchableOpacity style={styles.timeArrow} onPress={() => setHora(h => (h + 1) % 24)}>
+                    <Text style={styles.timeArrowTxt}>›</Text>
+                  </TouchableOpacity>
+                </View>
+                <Text style={styles.timeSep}>:</Text>
+                <View style={styles.timeUnit}>
+                  <TouchableOpacity style={styles.timeArrow} onPress={() => setMinuto(m => { const i = MINUTOS_OPCIONES.indexOf(m); return MINUTOS_OPCIONES[(i - 1 + 4) % 4]; })}>
+                    <Text style={styles.timeArrowTxt}>‹</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.timeValue}>{String(minuto).padStart(2, '0')}</Text>
+                  <TouchableOpacity style={styles.timeArrow} onPress={() => setMinuto(m => { const i = MINUTOS_OPCIONES.indexOf(m); return MINUTOS_OPCIONES[(i + 1) % 4]; })}>
+                    <Text style={styles.timeArrowTxt}>›</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+              {errProgramado ? <Text style={styles.errorText}>{errProgramado}</Text> : null}
+            </>
+          )}
+        </View>
+
+        {/* Resumen */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Resumen</Text>
+          {items.map(item => (
+            <View key={item.id}>
+              <View style={styles.itemRow}>
+                <Text style={styles.itemCant}>{item.cantidad % 1 !== 0 ? `${Math.floor(item.cantidad)}½x` : `${item.cantidad}x`}</Text>
+                <Text style={styles.itemNombre}>{item.nombre}</Text>
+                <Text style={styles.itemPrecio}>${fp(item.precio * item.cantidad)}</Text>
+              </View>
+              {item.variantes?.length > 0 && (
+                <View style={styles.variantesDetalle}>
+                  {item.variantes.map(v => (
+                    <Text key={v.varianteId} style={styles.varianteDetalleText}>
+                      · {v.nombre} ×{v.cantidad}
+                    </Text>
+                  ))}
+                </View>
+              )}
+            </View>
+          ))}
+          <View style={styles.divider} />
+          <View style={styles.itemRow}>
+            <Text style={[styles.itemNombre, { color: COLORS.textSecondary }]}>Subtotal</Text>
+            <Text style={styles.itemPrecio}>${fp(subtotal)}</Text>
+          </View>
+          <View style={styles.itemRow}>
+            <Text style={[styles.itemNombre, { color: COLORS.textSecondary }]}>Envío</Text>
+            <Text style={[styles.itemPrecio, tipoEntrega === 'retiro' && { color: COLORS.success, fontWeight: '700' }]}>
+              {tipoEntrega === 'retiro' ? 'Gratis' : `$${fp(costoEnvio)}`}
+            </Text>
+          </View>
+          <View style={[styles.itemRow, { marginTop: 8 }]}>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalVal}>${fp(total)}</Text>
+          </View>
+        </View>
+
+        {/* Dirección — solo si es delivery */}
+        {tipoEntrega === 'delivery' && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>📍 Dirección de entrega</Text>
+
+          {direcciones.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
+              {direcciones.map(d => (
+                <TouchableOpacity
+                  key={d.id}
+                  style={[styles.chip, seleccionada === d.id && styles.chipActivo]}
+                  onPress={() => seleccionarDireccion(d)}
+                >
+                  <Text style={[styles.chipLabel, seleccionada === d.id && styles.chipLabelActivo]}>
+                    {d.nombre}
+                  </Text>
+                  {d.principal && <Text style={styles.chipPrincipal}> ★</Text>}
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity
+                style={[styles.chip, !seleccionada && styles.chipActivo]}
+                onPress={limpiarSeleccion}
+              >
+                <Text style={[styles.chipLabel, !seleccionada && styles.chipLabelActivo]}>+ Nueva</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          )}
+
+          <TextInput
+            style={[styles.addressInput, errors.direccion && styles.addressInputError]}
+            placeholder="Ej: San Martín 450, Carlos Casares"
+            placeholderTextColor={COLORS.gray}
+            value={direccion}
+            onChangeText={v => {
+              setDireccion(v);
+              setSeleccionada(null);
+              if (errors.direccion) setErrors({});
+            }}
+            multiline
+            editable={!seleccionada}
+          />
+          {errors.direccion && <Text style={styles.errorText}>{errors.direccion}</Text>}
+
+          {/* Guardar nueva dirección */}
+          {!seleccionada && direccion.trim().length > 5 && (
+            <View style={{ marginTop: 12 }}>
+              <View style={styles.guardarDirRow}>
+                <Switch
+                  value={guardarDir}
+                  onValueChange={v => { setGuardarDir(v); if (errors.nombreDir) setErrors(e => ({ ...e, nombreDir: undefined })); }}
+                  trackColor={{ false: COLORS.grayMid, true: COLORS.primary + '80' }}
+                  thumbColor={guardarDir ? COLORS.primary : COLORS.gray}
+                />
+                <Text style={styles.guardarDirLabel}>Guardar esta dirección</Text>
+                {guardarDir && (
+                  <TextInput
+                    style={[styles.nombreDirInput, errors.nombreDir && { borderColor: COLORS.error }]}
+                    value={nombreDir}
+                    onChangeText={v => { setNombreDir(v); if (errors.nombreDir) setErrors(e => ({ ...e, nombreDir: undefined })); }}
+                    placeholder="Ej: Casa, Trabajo..."
+                    placeholderTextColor={COLORS.gray}
+                  />
+                )}
+              </View>
+              {errors.nombreDir && <Text style={styles.errorText}>{errors.nombreDir}</Text>}
+            </View>
+          )}
+        </View>
+        )}
+
+        {/* Notas */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>📝 Notas (opcional)</Text>
+          <TextInput
+            style={styles.addressInput}
+            placeholder="Ej: sin cebolla, departamento 3B..."
+            placeholderTextColor={COLORS.gray}
+            value={notas}
+            onChangeText={setNotas}
+            multiline
+          />
+        </View>
+
+        {/* Método de pago */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Método de pago</Text>
+          <View style={styles.metodosGrid}>
+            {METODOS_PAGO.map(m => (
+              <TouchableOpacity
+                key={m.id}
+                style={[styles.metodoBtn, metodoPago === m.id && styles.metodoBtnActive]}
+                onPress={() => setMetodoPago(m.id)}
+              >
+                <Text style={styles.metodoEmoji}>{m.emoji}</Text>
+                <Text style={[styles.metodoLabel, metodoPago === m.id && styles.metodoLabelActive]}>
+                  {m.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+
+      <View style={[styles.footer, { padding: 16, paddingBottom: 16 + bottomInset }]}>
+        <TouchableOpacity
+          style={[styles.confirmBtn, loading && styles.confirmBtnDisabled]}
+          onPress={handleConfirmar}
+          disabled={loading}
+        >
+          {loading
+            ? <ActivityIndicator color={COLORS.white} />
+            : <Text style={styles.confirmBtnText}>
+                {esProgramado
+                  ? `Pedir para el ${diasDisponibles[diaIdx]?.label} ${String(hora).padStart(2,'0')}:${String(minuto).padStart(2,'0')} · $${fp(total)}`
+                  : `Hacer pedido · $${fp(total)}`}
+              </Text>
+          }
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container:      { flex: 1, backgroundColor: COLORS.background },
+  header:         { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.white, elevation: 2 },
+  backBtn:        { padding: 4, marginRight: 12 },
+  backIcon:       { fontSize: 22, color: COLORS.textPrimary },
+  headerTitle:    { fontSize: 18, fontWeight: '700', color: COLORS.textPrimary },
+  scroll:         { padding: 16, paddingBottom: 100 },
+  section:        { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginBottom: 16, elevation: 2 },
+  sectionTitle:   { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 14 },
+  itemRow:        { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  itemCant:       { fontSize: 14, fontWeight: '700', color: COLORS.primary, width: 28 },
+  itemNombre:     { flex: 1, fontSize: 14, color: COLORS.textPrimary },
+  itemPrecio:     { fontSize: 14, fontWeight: '600', color: COLORS.textPrimary },
+  variantesDetalle:     { paddingLeft: 28, marginTop: -4, marginBottom: 6 },
+  varianteDetalleText:  { fontSize: 12, color: COLORS.textSecondary },
+  divider:        { height: 1, backgroundColor: COLORS.grayLight, marginVertical: 10 },
+  totalLabel:     { flex: 1, fontSize: 16, fontWeight: '800', color: COLORS.textPrimary },
+  totalVal:       { fontSize: 16, fontWeight: '800', color: COLORS.primary },
+  // Chips de direcciones
+  chipsScroll:    { paddingBottom: 12, gap: 8 },
+  chip:           { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, borderColor: COLORS.grayMid, backgroundColor: COLORS.white, flexDirection: 'row', alignItems: 'center' },
+  chipActivo:     { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '12' },
+  chipLabel:      { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
+  chipLabelActivo:{ color: COLORS.primary },
+  chipPrincipal:  { fontSize: 12, color: COLORS.primary },
+  // Input dirección
+  addressInput:      { borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 12, padding: 12, fontSize: 14, color: COLORS.textPrimary, minHeight: 52 },
+  addressInputError: { borderColor: COLORS.error },
+  errorText:         { fontSize: 12, color: COLORS.error, marginTop: 4 },
+  // Guardar dirección
+  guardarDirRow:   { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 8, flexWrap: 'wrap' },
+  guardarDirLabel: { fontSize: 14, color: COLORS.textPrimary, fontWeight: '500' },
+  nombreDirInput:  { flex: 1, minWidth: 120, borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 13, color: COLORS.textPrimary },
+  // Métodos pago
+  metodosGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  metodoBtn:      { flex: 1, minWidth: '45%', borderWidth: 2, borderColor: COLORS.grayLight, borderRadius: 12, padding: 14, alignItems: 'center' },
+  metodoBtnActive:{ borderColor: COLORS.primary, backgroundColor: COLORS.primary + '12' },
+  metodoEmoji:    { fontSize: 28 },
+  metodoLabel:    { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary, marginTop: 6 },
+  metodoLabelActive: { color: COLORS.primary },
+  footer:         { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: COLORS.white, elevation: 8 },
+  confirmBtn:     { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
+  confirmBtnDisabled: { opacity: 0.6 },
+  confirmBtnText: { color: COLORS.white, fontSize: 16, fontWeight: '800' },
+  // Time picker
+  timePicker:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  timeUnit:    { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.background, borderRadius: 12, overflow: 'hidden' },
+  timeArrow:   { paddingHorizontal: 18, paddingVertical: 14 },
+  timeArrowTxt:{ fontSize: 28, color: COLORS.primary, fontWeight: '300' },
+  timeValue:   { fontSize: 32, fontWeight: '900', color: COLORS.textPrimary, minWidth: 56, textAlign: 'center' },
+  timeSep:     { fontSize: 32, fontWeight: '900', color: COLORS.textPrimary },
+  // Sin delivery
+  sinDeliveryBanner: { marginTop: 12, backgroundColor: '#FFF8E1', borderRadius: 10, padding: 12, borderLeftWidth: 3, borderLeftColor: '#F59E0B' },
+  sinDeliveryTxt:    { fontSize: 13, color: '#92400E', fontWeight: '500', lineHeight: 18 },
+  // Tipo entrega
+  tipoRow:        { flexDirection: 'row', gap: 12 },
+  tipoBtn:        { flex: 1, borderWidth: 2, borderColor: COLORS.grayLight, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+  tipoBtnActive:  { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '10' },
+  tipoEmoji:      { fontSize: 28, marginBottom: 6 },
+  tipoLabel:      { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
+  tipoLabelActive:{ color: COLORS.primary },
+});
+
+export default CheckoutScreen;

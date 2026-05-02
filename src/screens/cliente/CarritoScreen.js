@@ -1,0 +1,191 @@
+import React, { useState } from 'react';
+import {
+  View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, TextInput,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCart } from '../../context/CartContext';
+import { COLORS, fp } from '../../constants';
+
+const CarritoScreen = ({ navigation }) => {
+  const { items, removeItem, updateCantidad, updateObservaciones, clearCart, subtotal, costoEnvio } = useCart();
+  const { bottom: bottomInset } = useSafeAreaInsets();
+  const [notaAbierta, setNotaAbierta] = useState(null); // id del item con nota abierta
+
+  const handleClearCart = () => {
+    Alert.alert('Vaciar carrito', '¿Estás seguro?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Vaciar', style: 'destructive', onPress: clearCart },
+    ]);
+  };
+
+  if (!items.length) return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backIcon}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Mi carrito</Text>
+      </View>
+      <View style={styles.empty}>
+        <Text style={styles.emptyEmoji}>🛒</Text>
+        <Text style={styles.emptyTitle}>Tu carrito está vacío</Text>
+        <Text style={styles.emptySubtitle}>Agregá productos de un comercio</Text>
+        <TouchableOpacity style={styles.exploreBtn} onPress={() => navigation.goBack()}>
+          <Text style={styles.exploreBtnText}>Explorar comercios</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+
+  const comercioNombre = items[0]?.comercioNombre || '';
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backIcon}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Mi carrito</Text>
+        <TouchableOpacity onPress={handleClearCart}>
+          <Text style={styles.clearText}>Vaciar</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.comercioTag}>
+        <Text style={styles.comercioTagText}>🏪 {comercioNombre}</Text>
+      </View>
+
+      <FlatList
+        data={items}
+        keyExtractor={i => i.id}
+        renderItem={({ item }) => (
+          <View style={styles.itemContainer}>
+            <View style={styles.itemRow}>
+              <View style={styles.itemInfo}>
+                <Text style={styles.itemNombre}>{item.nombre}</Text>
+                <Text style={styles.itemPrecio}>${fp(item.precio * item.cantidad)}</Text>
+                {/* Variantes */}
+                {item.variantes?.length > 0 && (
+                  <View style={styles.variantesRow}>
+                    {item.variantes.map((v, i) => (
+                      <Text key={i} style={styles.varianteTxt}>· {v.nombre} ×{v.cantidad}</Text>
+                    ))}
+                  </View>
+                )}
+                {/* Nota */}
+                {item.observaciones ? (
+                  <TouchableOpacity onPress={() => setNotaAbierta(notaAbierta === item.id ? null : item.id)}>
+                    <Text style={styles.notaPreview}>📝 {item.observaciones}</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity onPress={() => setNotaAbierta(notaAbierta === item.id ? null : item.id)}>
+                    <Text style={styles.notaAgregar}>+ Agregar nota</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+              <View style={styles.cantidadRow}>
+                <TouchableOpacity
+                  style={styles.cantBtn}
+                  onPress={() => {
+                    const step = item.permiteMedia ? 0.5 : 1;
+                    const nueva = item.cantidad - step;
+                    nueva <= 0 ? removeItem(item.id) : updateCantidad(item.id, nueva);
+                  }}
+                >
+                  <Text style={styles.cantBtnText}>{item.cantidad <= (item.permiteMedia ? 0.5 : 1) ? '🗑️' : '−'}</Text>
+                </TouchableOpacity>
+                <Text style={styles.cantidad}>
+                  {item.cantidad % 1 !== 0 ? `${Math.floor(item.cantidad) || ''}½` : item.cantidad}
+                </Text>
+                <TouchableOpacity
+                  style={styles.cantBtn}
+                  onPress={() => updateCantidad(item.id, item.cantidad + (item.permiteMedia ? 0.5 : 1))}
+                >
+                  <Text style={styles.cantBtnText}>+</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+            {/* Input de nota expandible */}
+            {notaAbierta === item.id && (
+              <View style={styles.notaInputContainer}>
+                <TextInput
+                  style={styles.notaInput}
+                  placeholder="Ej: sin cebolla, Coca Zero, bien cocido..."
+                  placeholderTextColor={COLORS.gray}
+                  value={item.observaciones || ''}
+                  onChangeText={(txt) => updateObservaciones(item.id, txt)}
+                  maxLength={100}
+                  autoFocus
+                />
+              </View>
+            )}
+          </View>
+        )}
+        contentContainerStyle={{ paddingBottom: 160 }}
+      />
+
+      <View style={[styles.footer, { padding: 20, paddingBottom: 20 + bottomInset }]}>
+        <View style={styles.subtotalRow}>
+          <Text style={styles.subtotalLabel}>Subtotal</Text>
+          <Text style={styles.subtotalVal}>${fp(subtotal)}</Text>
+        </View>
+        <View style={styles.subtotalRow}>
+          <Text style={styles.subtotalLabel}>Envío</Text>
+          <Text style={styles.subtotalVal}>${fp(costoEnvio)}</Text>
+        </View>
+        <View style={[styles.subtotalRow, { marginTop: 8 }]}>
+          <Text style={styles.totalLabel}>Total</Text>
+          <Text style={styles.totalVal}>${fp(subtotal + costoEnvio)}</Text>
+        </View>
+        <TouchableOpacity
+          style={styles.checkoutBtn}
+          onPress={() => navigation.navigate('Checkout')}
+        >
+          <Text style={styles.checkoutBtnText}>Confirmar pedido</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container:   { flex: 1, backgroundColor: COLORS.background },
+  header:      { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.white, elevation: 2 },
+  backBtn:     { padding: 4, marginRight: 12 },
+  backIcon:    { fontSize: 22, color: COLORS.textPrimary },
+  headerTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: COLORS.textPrimary },
+  clearText:   { fontSize: 14, color: COLORS.error, fontWeight: '600' },
+  comercioTag: { backgroundColor: '#fce4e4', paddingHorizontal: 16, paddingVertical: 10 },
+  comercioTagText: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
+  itemContainer:{ backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.grayLight },
+  itemRow:     { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 14, paddingHorizontal: 16 },
+  itemInfo:    { flex: 1 },
+  itemNombre:  { fontSize: 15, fontWeight: '600', color: COLORS.textPrimary },
+  itemPrecio:  { fontSize: 14, color: COLORS.textSecondary, marginTop: 4 },
+  variantesRow:   { marginTop: 4 },
+  varianteTxt:    { fontSize: 12, color: COLORS.textSecondary },
+  notaPreview:    { fontSize: 12, color: '#6366F1', marginTop: 6, fontStyle: 'italic' },
+  notaAgregar:    { fontSize: 12, color: COLORS.primary, marginTop: 6, fontWeight: '600' },
+  notaInputContainer: { paddingHorizontal: 16, paddingBottom: 12 },
+  notaInput:      { backgroundColor: COLORS.background, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, fontSize: 13, color: COLORS.textPrimary, borderWidth: 1, borderColor: COLORS.grayMid },
+  cantidadRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cantBtn:     { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.grayLight, justifyContent: 'center', alignItems: 'center' },
+  cantBtnText: { fontSize: 16, color: COLORS.textPrimary },
+  cantidad:    { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, minWidth: 20, textAlign: 'center' },
+  footer:      { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: COLORS.white, elevation: 8, borderTopWidth: 1, borderTopColor: COLORS.grayLight },
+  subtotalRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  subtotalLabel: { fontSize: 14, color: COLORS.textSecondary },
+  subtotalVal:   { fontSize: 14, color: COLORS.textPrimary },
+  totalLabel:    { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
+  totalVal:      { fontSize: 16, fontWeight: '800', color: COLORS.primary },
+  checkoutBtn:   { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 14 },
+  checkoutBtnText: { color: COLORS.white, fontSize: 16, fontWeight: '800' },
+  empty:         { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  emptyEmoji:    { fontSize: 64 },
+  emptyTitle:    { fontSize: 20, fontWeight: '700', color: COLORS.textPrimary, marginTop: 16 },
+  emptySubtitle: { fontSize: 14, color: COLORS.textSecondary, marginTop: 6 },
+  exploreBtn:    { marginTop: 24, backgroundColor: COLORS.primary, borderRadius: 12, paddingHorizontal: 28, paddingVertical: 14 },
+  exploreBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+});
+
+export default CarritoScreen;

@@ -1,0 +1,387 @@
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import {
+  View, Text, FlatList, TouchableOpacity, StyleSheet,
+  RefreshControl, ActivityIndicator, Alert, Modal,
+  TextInput, ScrollView, KeyboardAvoidingView, Platform, DeviceEventEmitter,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import { comerciosAPI, usuariosAPI } from '../../api';
+import { COLORS, fp } from '../../constants';
+
+const ESTADO_CONFIG = {
+  abierto:  { color: COLORS.success, bg: COLORS.success + '20', label: 'Abierto' },
+  cerrado:  { color: '#FF9800',       bg: '#FFF3E0',             label: 'Cerrado' },
+  inactivo: { color: COLORS.gray,     bg: '#F5F5F5',             label: 'Inactivo' },
+};
+
+const FORM_VACIO = {
+  nombre: '', descripcion: '', direccion: '',
+  telefono: '', horarioApertura: '', horarioCierre: '', costoEnvio: '50', comisionPorcentaje: '5',
+};
+
+const AdminComerciosScreen = () => {
+  const [comercios, setComerciosState]   = useState([]);
+  const [loading, setLoading]            = useState(true);
+  const [refreshing, setRefreshing]      = useState(false);
+  const flatListRef = useRef(null);
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
+      flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
+    });
+    return () => sub.remove();
+  }, []);
+
+  // Modal de formulario
+  const [modalVisible, setModalVisible]  = useState(false);
+  const [editando, setEditando]          = useState(null); // comercio completo si es edición
+  const [form, setForm]                  = useState(FORM_VACIO);
+  const [guardando, setGuardando]        = useState(false);
+  const [errors, setErrors]              = useState({});
+
+  // Picker de propietario
+  const [pickerVisible, setPickerVisible] = useState(false);
+  const [comerciantes, setComerciantes]   = useState([]);
+  const [propietario, setPropietario]     = useState(null); // { id, nombre }
+
+  const fetchComerciosFn = async () => {
+    try {
+      const { data } = await comerciosAPI.listar({ todos: true });
+      setComerciosState(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useFocusEffect(useCallback(() => { fetchComerciosFn(); }, []));
+  const onRefresh = useCallback(() => { setRefreshing(true); fetchComerciosFn(); }, []);
+
+  const set = (key, val) => {
+    setForm(f => ({ ...f, [key]: val }));
+    if (errors[key]) setErrors(e => ({ ...e, [key]: undefined }));
+  };
+
+  const abrirCrear = async () => {
+    setEditando(null);
+    setForm(FORM_VACIO);
+    setPropietario(null);
+    setErrors({});
+    // Cargar lista de comerciantes
+    try {
+      const { data } = await usuariosAPI.listarUsuarios({ rol: 'comerciante' });
+      setComerciantes(data.rows || data);
+    } catch {
+      setComerciantes([]);
+    }
+    setModalVisible(true);
+  };
+
+  const abrirEditar = (comercio) => {
+    setEditando(comercio);
+    setForm({
+      nombre:          comercio.nombre || '',
+      descripcion:     comercio.descripcion || '',
+      direccion:       comercio.direccion || '',
+      telefono:        comercio.telefono || '',
+      horarioApertura: comercio.horarioApertura || '',
+      horarioCierre:   comercio.horarioCierre || '',
+      costoEnvio:          String(comercio.costoEnvio ?? 50),
+      comisionPorcentaje:  String(comercio.comisionPorcentaje ?? 5),
+    });
+    setPropietario(comercio.propietario
+      ? { id: comercio.propietario.id, nombre: comercio.propietario.nombre }
+      : null
+    );
+    setErrors({});
+    setModalVisible(true);
+  };
+
+  const validar = () => {
+    const e = {};
+    if (!form.nombre.trim())    e.nombre    = 'El nombre es requerido';
+    if (!form.direccion.trim()) e.direccion = 'La dirección es requerida';
+    if (!editando && !propietario) e.propietario = 'Seleccioná un propietario';
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const guardar = async () => {
+    if (!validar()) return;
+    setGuardando(true);
+    try {
+      if (editando) {
+        const { data } = await comerciosAPI.actualizar(editando.id, form);
+        setComerciosState(prev => prev.map(c => c.id === editando.id ? { ...c, ...data } : c));
+      } else {
+        const { data } = await comerciosAPI.crear({ ...form, usuarioId: propietario.id });
+        setComerciosState(prev => [data, ...prev]);
+      }
+      setModalVisible(false);
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const cambiarEstado = (comercio) => {
+    const opciones = ['abierto', 'cerrado', 'inactivo'].filter(e => e !== comercio.estado);
+    Alert.alert('Cambiar estado', comercio.nombre, [
+      { text: 'Cancelar', style: 'cancel' },
+      ...opciones.map(estado => ({
+        text: estado.charAt(0).toUpperCase() + estado.slice(1),
+        onPress: async () => {
+          try {
+            await comerciosAPI.cambiarEstado(comercio.id, { estado });
+            setComerciosState(prev => prev.map(c => c.id === comercio.id ? { ...c, estado } : c));
+          } catch {
+            Alert.alert('Error', 'No se pudo cambiar el estado');
+          }
+        },
+      })),
+    ]);
+  };
+
+  if (loading) return (
+    <View style={styles.center}>
+      <ActivityIndicator size="large" color={COLORS.primary} />
+    </View>
+  );
+
+  const listHeader = (
+    <View style={styles.header}>
+      <View>
+        <Text style={styles.headerTitle}>Comercios</Text>
+        <Text style={styles.count}>{comercios.length} total</Text>
+      </View>
+      <TouchableOpacity style={styles.addBtn} onPress={abrirCrear}>
+        <Text style={styles.addBtnTxt}>+ Nuevo</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <FlatList
+        ref={flatListRef}
+        ListHeaderComponent={listHeader}
+        data={comercios}
+        keyExtractor={c => c.id}
+        renderItem={({ item }) => {
+          const cfg = ESTADO_CONFIG[item.estado] || ESTADO_CONFIG.cerrado;
+          return (
+            <TouchableOpacity
+              style={styles.card}
+              onPress={() => abrirEditar(item)}
+              onLongPress={() => cambiarEstado(item)}
+            >
+              <View style={styles.cardLeft}>
+                <Text style={styles.nombre}>{item.nombre}</Text>
+                <Text style={styles.propietarioTxt}>
+                  {item.propietario?.nombre || '—'}
+                </Text>
+                <Text style={styles.direccionTxt} numberOfLines={1}>
+                  {item.direccion}
+                </Text>
+                <Text style={styles.envioTxt}>Envío: ${fp(item.costoEnvio ?? 50)}  ·  Comisión: {item.comisionPorcentaje ?? 5}%</Text>
+              </View>
+              <View style={styles.cardRight}>
+                <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
+                  <Text style={[styles.estadoText, { color: cfg.color }]}>{cfg.label}</Text>
+                </View>
+                <Text style={styles.editHint}>Tocar para editar</Text>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
+        contentContainerStyle={styles.list}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}
+      />
+
+      {/* Modal formulario crear/editar */}
+      <Modal visible={modalVisible} animationType="slide" onRequestClose={() => setModalVisible(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+          <SafeAreaView style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <Text style={styles.cancelBtn}>Cancelar</Text>
+              </TouchableOpacity>
+              <Text style={styles.modalTitle}>{editando ? 'Editar comercio' : 'Nuevo comercio'}</Text>
+              <TouchableOpacity onPress={guardar} disabled={guardando}>
+                <Text style={[styles.saveBtn, guardando && { opacity: 0.5 }]}>
+                  {guardando ? 'Guardando...' : 'Guardar'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
+
+              {/* Propietario — solo al crear */}
+              {!editando && (
+                <View style={styles.field}>
+                  <Text style={styles.label}>Propietario *</Text>
+                  <TouchableOpacity
+                    style={[styles.pickerRow, errors.propietario && styles.inputError]}
+                    onPress={() => setPickerVisible(true)}
+                  >
+                    <Text style={propietario ? styles.pickerVal : styles.pickerPlaceholder}>
+                      {propietario ? propietario.nombre : 'Seleccioná un comerciante'}
+                    </Text>
+                    <Text style={styles.pickerArrow}>›</Text>
+                  </TouchableOpacity>
+                  {errors.propietario && <Text style={styles.errorTxt}>{errors.propietario}</Text>}
+                </View>
+              )}
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Nombre *</Text>
+                <TextInput style={[styles.input, errors.nombre && styles.inputError]}
+                  value={form.nombre} onChangeText={v => set('nombre', v)}
+                  placeholder="Ej: Pizza Master" placeholderTextColor={COLORS.gray} />
+                {errors.nombre && <Text style={styles.errorTxt}>{errors.nombre}</Text>}
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Descripción</Text>
+                <TextInput style={[styles.input, styles.inputMulti]}
+                  value={form.descripcion} onChangeText={v => set('descripcion', v)}
+                  placeholder="Breve descripción del comercio" placeholderTextColor={COLORS.gray}
+                  multiline numberOfLines={3} />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Dirección *</Text>
+                <TextInput style={[styles.input, errors.direccion && styles.inputError]}
+                  value={form.direccion} onChangeText={v => set('direccion', v)}
+                  placeholder="Ej: Av. San Martín 450" placeholderTextColor={COLORS.gray} />
+                {errors.direccion && <Text style={styles.errorTxt}>{errors.direccion}</Text>}
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Teléfono</Text>
+                <TextInput style={styles.input}
+                  value={form.telefono} onChangeText={v => set('telefono', v)}
+                  placeholder="Ej: 2390 123456" placeholderTextColor={COLORS.gray}
+                  keyboardType="phone-pad" />
+              </View>
+
+              <View style={styles.row}>
+                <View style={[styles.field, { flex: 1, marginRight: 8 }]}>
+                  <Text style={styles.label}>Apertura</Text>
+                  <TextInput style={styles.input}
+                    value={form.horarioApertura} onChangeText={v => set('horarioApertura', v)}
+                    placeholder="11:00" placeholderTextColor={COLORS.gray} />
+                </View>
+                <View style={[styles.field, { flex: 1 }]}>
+                  <Text style={styles.label}>Cierre</Text>
+                  <TextInput style={styles.input}
+                    value={form.horarioCierre} onChangeText={v => set('horarioCierre', v)}
+                    placeholder="23:00" placeholderTextColor={COLORS.gray} />
+                </View>
+              </View>
+
+              <View style={styles.row}>
+                <View style={[styles.field, { flex: 1, marginRight: 8 }]}>
+                  <Text style={styles.label}>Costo de envío ($)</Text>
+                  <TextInput style={styles.input}
+                    value={form.costoEnvio} onChangeText={v => set('costoEnvio', v)}
+                    placeholder="50" placeholderTextColor={COLORS.gray}
+                    keyboardType="numeric" />
+                </View>
+                <View style={[styles.field, { flex: 1 }]}>
+                  <Text style={styles.label}>Comisión (%)</Text>
+                  <TextInput style={styles.input}
+                    value={form.comisionPorcentaje} onChangeText={v => set('comisionPorcentaje', v)}
+                    placeholder="5" placeholderTextColor={COLORS.gray}
+                    keyboardType="numeric" />
+                </View>
+              </View>
+
+            </ScrollView>
+          </SafeAreaView>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Modal picker de propietario */}
+      <Modal visible={pickerVisible} animationType="slide" onRequestClose={() => setPickerVisible(false)}>
+        <SafeAreaView style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <TouchableOpacity onPress={() => setPickerVisible(false)}>
+              <Text style={styles.cancelBtn}>Cancelar</Text>
+            </TouchableOpacity>
+            <Text style={styles.modalTitle}>Seleccioná un comerciante</Text>
+            <View style={{ width: 70 }} />
+          </View>
+          <FlatList
+            data={comerciantes}
+            keyExtractor={u => u.id}
+            contentContainerStyle={{ padding: 16 }}
+            ListEmptyComponent={
+              <Text style={{ textAlign: 'center', color: COLORS.textSecondary, marginTop: 40 }}>
+                No hay comerciantes registrados
+              </Text>
+            }
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={[styles.card, propietario?.id === item.id && styles.cardSelected]}
+                onPress={() => {
+                  setPropietario({ id: item.id, nombre: item.nombre });
+                  if (errors.propietario) setErrors(e => ({ ...e, propietario: undefined }));
+                  setPickerVisible(false);
+                }}
+              >
+                <Text style={styles.nombre}>{item.nombre}</Text>
+                <Text style={styles.propietarioTxt}>{item.email}</Text>
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container:    { flex: 1, backgroundColor: COLORS.background },
+  center:       { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
+  headerTitle:  { fontSize: 24, fontWeight: '800', color: COLORS.textPrimary },
+  count:        { fontSize: 13, color: COLORS.textSecondary },
+  addBtn:       { backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
+  addBtnTxt:    { color: COLORS.white, fontWeight: '700', fontSize: 14 },
+  list:         { padding: 16, paddingBottom: 24 },
+  card:         { backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginBottom: 10, flexDirection: 'row', elevation: 2 },
+  cardSelected: { borderWidth: 2, borderColor: COLORS.primary },
+  cardLeft:     { flex: 1 },
+  nombre:       { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
+  propietarioTxt: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  direccionTxt: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  envioTxt:     { fontSize: 12, color: COLORS.primary, fontWeight: '600', marginTop: 4 },
+  cardRight:    { justifyContent: 'center', alignItems: 'flex-end', gap: 6 },
+  estadoBadge:  { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
+  estadoText:   { fontSize: 12, fontWeight: '700' },
+  editHint:     { fontSize: 10, color: COLORS.textSecondary },
+  // Modal
+  modalContainer: { flex: 1, backgroundColor: COLORS.background },
+  modalHeader:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.grayMid },
+  modalTitle:   { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
+  cancelBtn:    { fontSize: 15, color: COLORS.textSecondary, width: 70 },
+  saveBtn:      { fontSize: 15, fontWeight: '700', color: COLORS.primary, width: 70, textAlign: 'right' },
+  modalScroll:  { padding: 20, paddingBottom: 60 },
+  field:        { marginBottom: 16 },
+  label:        { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary, marginBottom: 6 },
+  input:        { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: COLORS.textPrimary },
+  inputMulti:   { minHeight: 80, textAlignVertical: 'top' },
+  inputError:   { borderColor: COLORS.error },
+  errorTxt:     { fontSize: 12, color: COLORS.error, marginTop: 4 },
+  row:          { flexDirection: 'row' },
+  pickerRow:    { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  pickerVal:    { fontSize: 15, color: COLORS.textPrimary },
+  pickerPlaceholder: { fontSize: 15, color: COLORS.gray },
+  pickerArrow:  { fontSize: 20, color: COLORS.gray },
+});
+
+export default AdminComerciosScreen;

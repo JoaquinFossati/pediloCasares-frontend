@@ -1,0 +1,99 @@
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import {
+  View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator,
+  DeviceEventEmitter,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import { dashboardAPI } from '../../api';
+import Card from '../../components/common/Card';
+import { COLORS, fp } from '../../constants';
+
+const KPICard = ({ emoji, valor, label, color }) => (
+  <Card style={styles.kpiCard}>
+    <Text style={styles.kpiEmoji}>{emoji}</Text>
+    <Text style={[styles.kpiValor, color && { color }]}>{valor}</Text>
+    <Text style={styles.kpiLabel}>{label}</Text>
+  </Card>
+);
+
+const AdminDashboardScreen = () => {
+  const [kpis, setKpis]         = useState(null);
+  const [loading, setLoading]   = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    });
+    return () => sub.remove();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const { data } = await dashboardAPI.adminKpis();
+      setKpis(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useFocusEffect(useCallback(() => { fetchData(); }, []));
+  const onRefresh = useCallback(() => { setRefreshing(true); fetchData(); }, []);
+
+  if (loading) return (
+    <View style={styles.center}>
+      <ActivityIndicator size="large" color={COLORS.primary} />
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView ref={scrollRef} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Admin Dashboard</Text>
+          <Text style={styles.subtitle}>Panel de control</Text>
+        </View>
+
+        {kpis && (
+          <>
+            <View style={styles.kpisRow}>
+              <KPICard emoji="📦" valor={kpis.pedidosCompletadosHoy} label="Pedidos hoy" />
+              <KPICard emoji="💰" valor={`$${fp(kpis.ingresosHoy)}`}     label="Ingresos hoy" color={COLORS.success} />
+            </View>
+            <View style={styles.kpisRow}>
+              <KPICard emoji="👥" valor={kpis.usuariosActivos} label="Usuarios activos" />
+              <KPICard emoji="⭐" valor={kpis.ratingPromedio}  label="Rating promedio" />
+            </View>
+          </>
+        )}
+
+        <Card style={styles.infoCard}>
+          <Text style={styles.infoTitle}>Sistema activo</Text>
+          <Text style={styles.infoText}>Todos los servicios están funcionando correctamente.</Text>
+        </Card>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
+  center:    { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header:    { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 },
+  title:     { fontSize: 24, fontWeight: '800', color: COLORS.textPrimary },
+  subtitle:  { fontSize: 14, color: COLORS.textSecondary, marginTop: 2 },
+  kpisRow:   { flexDirection: 'row', paddingHorizontal: 20, gap: 12, marginBottom: 12 },
+  kpiCard:   { flex: 1, alignItems: 'center', padding: 16 },
+  kpiEmoji:  { fontSize: 28 },
+  kpiValor:  { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, marginTop: 6 },
+  kpiLabel:  { fontSize: 12, color: COLORS.textSecondary, marginTop: 2, textAlign: 'center' },
+  infoCard:  { marginHorizontal: 20, marginTop: 4 },
+  infoTitle: { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8 },
+  infoText:  { fontSize: 13, color: COLORS.textSecondary },
+});
+
+export default AdminDashboardScreen;

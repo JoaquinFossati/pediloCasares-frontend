@@ -1,0 +1,320 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView,
+  ActivityIndicator, TextInput, KeyboardAvoidingView, Platform,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { pedidosAPI } from '../../api';
+import { useAuth } from '../../context/AuthContext';
+import { COLORS, fp, labelPago } from '../../constants';
+
+const EntregaActivaScreen = ({ route, navigation }) => {
+  const { pedidoId } = route.params;
+  const [pedido, setPedido]       = useState(null);
+  const [loading, setLoading]     = useState(true);
+  const [codigo, setCodigo]       = useState('');
+  const [confirmando, setConfirmando] = useState(false);
+  const [error, setError]         = useState('');
+  const [liberando, setLiberando]     = useState(false);
+  const [alertando, setAlertando]     = useState(false);
+  const [alertaEnviada, setAlertaEnviada] = useState(false);
+
+  useEffect(() => {
+    const fetchPedido = async () => {
+      try {
+        const { data } = await pedidosAPI.detalle(pedidoId);
+        setPedido(data);
+      } catch {
+        Alert.alert('Error', 'No se pudo cargar el pedido');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPedido();
+  }, [pedidoId]);
+
+  const handleLiberar = () => {
+    Alert.alert(
+      'No puedo ir',
+      'Vas a liberar este pedido y volverá a estar disponible para otros repartidores.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Liberar pedido', style: 'destructive',
+          onPress: async () => {
+            setLiberando(true);
+            try {
+              await pedidosAPI.liberarEntrega(pedidoId);
+              navigation.goBack();
+            } catch (err) {
+              Alert.alert('Error', err.response?.data?.error || 'No se pudo liberar el pedido');
+            } finally {
+              setLiberando(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleConfirmarRetiro = async () => {
+    if (codigo.length !== 4) { setError('El código tiene 4 dígitos'); return; }
+    setConfirmando(true);
+    setError('');
+    try {
+      await pedidosAPI.confirmarRetiro(pedidoId, codigo);
+      setCodigo('');
+      // Actualizar estado local
+      setPedido(prev => ({ ...prev, estado: 'en_entrega' }));
+    } catch (err) {
+      setError(err.response?.data?.error || 'Código incorrecto');
+    } finally {
+      setConfirmando(false);
+    }
+  };
+
+  const handleAlertarLlegada = async () => {
+    setAlertando(true);
+    try {
+      await pedidosAPI.alertarLlegada(pedidoId);
+      setAlertaEnviada(true);
+      Alert.alert('✅ Alerta enviada', 'El cliente fue notificado de que llegaste a su puerta.');
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo enviar la alerta');
+    } finally {
+      setAlertando(false);
+    }
+  };
+
+  const handleConfirmarEntrega = async () => {
+    if (codigo.length !== 4) { setError('El código tiene 4 dígitos'); return; }
+    setConfirmando(true);
+    setError('');
+    try {
+      await pedidosAPI.confirmarEntrega(pedidoId, codigo);
+      navigation.navigate('DashboardDelivery');
+    } catch (err) {
+      setError(err.response?.data?.error || 'Código incorrecto');
+    } finally {
+      setConfirmando(false);
+    }
+  };
+
+  if (loading) return (
+    <View style={styles.center}>
+      <ActivityIndicator size="large" color={COLORS.primary} />
+    </View>
+  );
+  if (!pedido) return null;
+
+  const esRetiro  = pedido.estado === 'listo';
+  const esEntrega = pedido.estado === 'en_entrega';
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backIcon}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Entrega en curso</Text>
+        <View style={styles.headerBtns}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido?.numeroPedido, canal: 'comercio_delivery', titulo: '🏪 Comercio' })}
+            style={styles.chatBtn}
+          >
+            <Text style={styles.chatIcon}>🏪</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido?.numeroPedido, canal: 'delivery_cliente', titulo: '🧑 Cliente' })}
+            style={styles.chatBtn}
+          >
+            <Text style={styles.chatIcon}>🧑</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.scroll}>
+
+          {/* Info del pedido */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>Pedido</Text>
+            <Text style={styles.pedidoNum}>#{pedido.numeroPedido}</Text>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>📍 Dirección de entrega</Text>
+            <Text style={styles.value}>{pedido.direccionEntrega}</Text>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>👤 Cliente</Text>
+            <Text style={styles.value}>{pedido.cliente?.nombre || pedido.Cliente?.nombre}</Text>
+            {(pedido.cliente?.telefono || pedido.Cliente?.telefono) && (
+              <Text style={styles.valueSub}>📞 {pedido.cliente?.telefono || pedido.Cliente?.telefono}</Text>
+            )}
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>🏪 Comercio</Text>
+            <Text style={styles.value}>{pedido.comercio?.nombre || pedido.Comercio?.nombre}</Text>
+            {(pedido.comercio?.direccion || pedido.Comercio?.direccion) && (
+              <Text style={styles.valueSub}>📍 {pedido.comercio?.direccion || pedido.Comercio?.direccion}</Text>
+            )}
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>Productos</Text>
+            {pedido.detalles?.map(d => (
+              <Text key={d.id} style={styles.detalle}>• {d.cantidad}x {d.nombreProducto}</Text>
+            ))}
+          </View>
+
+          <View style={styles.section}>
+            <View style={styles.totalRow}>
+              <Text style={styles.sectionLabel}>Total a cobrar</Text>
+              <Text style={styles.totalVal}>${fp(pedido.total)}</Text>
+            </View>
+            <Text style={styles.metodoPago}>Método: {labelPago(pedido.metodoPago)}</Text>
+          </View>
+
+          {/* Liberar pedido (solo en fase retiro) */}
+          {esRetiro && (
+            <TouchableOpacity
+              style={styles.liberarBtn}
+              onPress={handleLiberar}
+              disabled={liberando}
+            >
+              <Text style={styles.liberarBtnTxt}>
+                {liberando ? 'Liberando...' : '✕ No puedo ir — liberar pedido'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {/* Fase 1: Confirmar retiro en el comercio */}
+          {esRetiro && (
+            <View style={styles.codigoCard}>
+              <Text style={styles.codigoCardEmoji}>🏪</Text>
+              <Text style={styles.codigoCardTitle}>Confirmá el retiro</Text>
+              <Text style={styles.codigoCardSub}>
+                Pedile el código al comerciante e ingresalo para confirmar que retiraste el pedido.
+              </Text>
+              <TextInput
+                style={[styles.codigoInput, error && styles.codigoInputError]}
+                value={codigo}
+                onChangeText={v => { setCodigo(v.replace(/\D/g, '').slice(0, 4)); setError(''); }}
+                placeholder="0000"
+                placeholderTextColor={COLORS.gray}
+                keyboardType="number-pad"
+                maxLength={4}
+                textAlign="center"
+              />
+              {error ? <Text style={styles.errorTxt}>{error}</Text> : null}
+              <TouchableOpacity
+                style={[styles.confirmarBtn, (confirmando || codigo.length !== 4) && styles.btnDisabled]}
+                onPress={handleConfirmarRetiro}
+                disabled={confirmando || codigo.length !== 4}
+              >
+                {confirmando
+                  ? <ActivityIndicator color={COLORS.white} />
+                  : <Text style={styles.confirmarBtnTxt}>Confirmar retiro →</Text>
+                }
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Botón: Alertar llegada al cliente */}
+          {esEntrega && (
+            <TouchableOpacity
+              style={[styles.alertaBtn, alertaEnviada && styles.alertaBtnEnviada]}
+              onPress={handleAlertarLlegada}
+              disabled={alertando || alertaEnviada}
+            >
+              {alertando
+                ? <ActivityIndicator color={COLORS.white} />
+                : <Text style={styles.alertaBtnTxt}>
+                    {alertaEnviada ? '✅ Cliente notificado' : '📍 Avisar que llegué al destino'}
+                  </Text>
+              }
+            </TouchableOpacity>
+          )}
+
+          {/* Fase 2: Confirmar entrega al cliente */}
+          {esEntrega && (
+            <View style={[styles.codigoCard, styles.codigoCardEntrega]}>
+              <Text style={styles.codigoCardEmoji}>🏠</Text>
+              <Text style={styles.codigoCardTitle}>Confirmá la entrega</Text>
+              <Text style={styles.codigoCardSub}>
+                Pedile el código al cliente e ingresalo para confirmar que entregaste el pedido.
+              </Text>
+              <TextInput
+                style={[styles.codigoInput, error && styles.codigoInputError]}
+                value={codigo}
+                onChangeText={v => { setCodigo(v.replace(/\D/g, '').slice(0, 4)); setError(''); }}
+                placeholder="0000"
+                placeholderTextColor={COLORS.gray}
+                keyboardType="number-pad"
+                maxLength={4}
+                textAlign="center"
+              />
+              {error ? <Text style={styles.errorTxt}>{error}</Text> : null}
+              <TouchableOpacity
+                style={[styles.confirmarBtn, styles.confirmarBtnEntrega, (confirmando || codigo.length !== 4) && styles.btnDisabled]}
+                onPress={handleConfirmarEntrega}
+                disabled={confirmando || codigo.length !== 4}
+              >
+                {confirmando
+                  ? <ActivityIndicator color={COLORS.white} />
+                  : <Text style={styles.confirmarBtnTxt}>✅ Confirmar entrega</Text>
+                }
+              </TouchableOpacity>
+            </View>
+          )}
+
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container:    { flex: 1, backgroundColor: COLORS.background },
+  center:       { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header:       { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.white, elevation: 2 },
+  headerBtns:   { marginLeft: 'auto', flexDirection: 'row', gap: 4 },
+  chatBtn:      { padding: 6 },
+  chatIcon:     { fontSize: 22 },
+  liberarBtn:       { borderWidth: 1.5, borderColor: COLORS.error, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginBottom: 12 },
+  liberarBtnTxt:    { color: COLORS.error, fontWeight: '700', fontSize: 14 },
+  alertaBtn:        { backgroundColor: '#6366F1', borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginBottom: 12 },
+  alertaBtnEnviada: { backgroundColor: COLORS.success },
+  alertaBtnTxt:     { color: COLORS.white, fontWeight: '800', fontSize: 15 },
+  backBtn:      { padding: 4, marginRight: 12 },
+  backIcon:     { fontSize: 22, color: COLORS.textPrimary },
+  headerTitle:  { fontSize: 18, fontWeight: '700', color: COLORS.textPrimary },
+  scroll:       { padding: 16, paddingBottom: 40 },
+  section:      { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginBottom: 12, elevation: 2 },
+  sectionLabel: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 6 },
+  pedidoNum:    { fontSize: 22, fontWeight: '800', color: COLORS.primary },
+  value:        { fontSize: 16, fontWeight: '600', color: COLORS.textPrimary },
+  valueSub:     { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 },
+  detalle:      { fontSize: 14, color: COLORS.textPrimary, marginBottom: 4 },
+  totalRow:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  totalVal:     { fontSize: 22, fontWeight: '800', color: COLORS.primary },
+  metodoPago:   { fontSize: 13, color: COLORS.textSecondary, marginTop: 6, textTransform: 'capitalize' },
+  // Código cards
+  codigoCard:        { backgroundColor: '#FFF8E1', borderRadius: 16, padding: 20, marginBottom: 12, alignItems: 'center', borderWidth: 2, borderColor: '#FDE68A' },
+  codigoCardEntrega: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
+  codigoCardEmoji:   { fontSize: 40, marginBottom: 8 },
+  codigoCardTitle:   { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 6 },
+  codigoCardSub:     { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center', marginBottom: 20, lineHeight: 18 },
+  codigoInput:       { width: 160, borderWidth: 2, borderColor: '#F59E0B', borderRadius: 14, paddingVertical: 14, fontSize: 36, fontWeight: '800', color: COLORS.textPrimary, backgroundColor: COLORS.white, letterSpacing: 10 },
+  codigoInputError:  { borderColor: COLORS.error },
+  errorTxt:          { color: COLORS.error, fontSize: 13, fontWeight: '600', marginTop: 8 },
+  confirmarBtn:      { backgroundColor: '#F59E0B', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 32, marginTop: 16, minWidth: 200, alignItems: 'center' },
+  confirmarBtnEntrega: { backgroundColor: COLORS.success },
+  confirmarBtnTxt:   { color: COLORS.white, fontSize: 16, fontWeight: '800' },
+  btnDisabled:       { opacity: 0.5 },
+});
+
+export default EntregaActivaScreen;

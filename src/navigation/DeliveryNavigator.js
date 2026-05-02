@@ -1,0 +1,67 @@
+import React from 'react';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Text, DeviceEventEmitter } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faUser } from '@fortawesome/free-solid-svg-icons';
+import { COLORS } from '../constants';
+import LogoHeader from '../components/common/LogoHeader';
+
+import DashboardDeliveryScreen from '../screens/delivery/DashboardScreen';
+import DisponiblesScreen       from '../screens/delivery/DisponiblesScreen';
+import EntregaActivaScreen     from '../screens/delivery/EntregaActivaScreen';
+import HistorialDeliveryScreen from '../screens/delivery/HistorialScreen';
+import ChatScreen              from '../screens/shared/ChatScreen';
+import PerfilScreen            from '../screens/shared/PerfilScreen';
+import BilleteraScreen         from '../screens/shared/BilleteraScreen';
+import NotificacionesScreen    from '../screens/shared/NotificacionesScreen';
+
+const Tab   = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
+
+// Stack de tab: solo la pantalla principal
+const HomeStack = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="DashboardDelivery" component={DashboardDeliveryScreen} />
+  </Stack.Navigator>
+);
+
+const icon = (emoji) => ({ focused }) => (
+  <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>{emoji}</Text>
+);
+
+const DeliveryTabs = () => {
+  const insets = useSafeAreaInsets();
+  return (
+    <Tab.Navigator
+      screenOptions={({ navigation }) => ({
+        headerShown: true,
+        header: () => <LogoHeader onPress={() => navigation.navigate('Inicio')} />,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.gray,
+        tabBarStyle: { height: 60 + insets.bottom, paddingBottom: 8 + insets.bottom, paddingTop: 4 },
+      })}
+    >
+      <Tab.Screen name="Inicio"    component={HomeStack}               options={{ tabBarIcon: icon('🛵'), title: 'Inicio' }}    listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Historial" component={HistorialDeliveryScreen} options={{ tabBarIcon: icon('📋'), title: 'Historial' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Billetera" component={BilleteraScreen}         options={{ tabBarIcon: icon('💰'), title: 'Billetera' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Perfil"    component={PerfilScreen}            options={{ tabBarIcon: ({ color }) => <FontAwesomeIcon icon={faUser} size={22} color={color} />, title: 'Perfil' }}    listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+    </Tab.Navigator>
+  );
+};
+
+// Pantallas de detalle en el RootStack: renderizan sobre las tabs (sin LogoHeader ni tab bar)
+const RootStack = createNativeStackNavigator();
+
+const DeliveryNavigator = () => (
+  <RootStack.Navigator screenOptions={{ headerShown: false }}>
+    <RootStack.Screen name="Tabs"           component={DeliveryTabs} />
+    <RootStack.Screen name="Disponibles"    component={DisponiblesScreen} />
+    <RootStack.Screen name="EntregaActiva"  component={EntregaActivaScreen} />
+    <RootStack.Screen name="Chat"           component={ChatScreen} />
+    <RootStack.Screen name="Notificaciones" component={NotificacionesScreen} />
+  </RootStack.Navigator>
+);
+
+export default DeliveryNavigator;
