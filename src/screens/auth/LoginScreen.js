@@ -46,7 +46,7 @@ const LoginScreen = ({ navigation }) => {
         <View style={styles.header}>
           {/* Logo */}
           <Image
-            source={require('../../../assets/icon.png')}
+            source={require('../../../assets/adaptive-icon.png')}
             style={styles.logo}
             resizeMode="contain"
           />
