@@ -4,7 +4,6 @@ import {
   Modal, TextInput, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MapView, { Marker } from 'react-native-maps';
 import { pedidosAPI } from '../../api';
 import { usePedidoSocket } from '../../hooks/useSocket';
 import { COLORS } from '../../constants';
@@ -282,75 +281,18 @@ const TrackingScreen = ({ route, navigation }) => {
           </TouchableOpacity>
         )}
 
-        {(() => {
-          const comercio   = pedido.comercio || pedido.Comercio;
-          const tieneComer = comercio?.latitud && comercio?.longitud;
-          const tieneDest  = pedido.latitudEntrega && pedido.longitudEntrega;
-
-          // El mapa se muestra si hay coordenadas del comercio o del destino
-          if (esRetiro || cancelado || (!tieneComer && !tieneDest)) return null;
-
-          // Calcular centro y delta del mapa
-          const puntos = [];
-          if (tieneComer) puntos.push({ lat: comercio.latitud, lng: comercio.longitud });
-          if (tieneDest)  puntos.push({ lat: pedido.latitudEntrega, lng: pedido.longitudEntrega });
-
-          const centerLat = puntos.reduce((s, p) => s + p.lat, 0) / puntos.length;
-          const centerLng = puntos.reduce((s, p) => s + p.lng, 0) / puntos.length;
-          const latDelta   = puntos.length > 1
-            ? Math.abs(puntos[0].lat - puntos[1].lat) * 2.2 + 0.01
-            : 0.015;
-          const lngDelta   = puntos.length > 1
-            ? Math.abs(puntos[0].lng - puntos[1].lng) * 2.2 + 0.01
-            : 0.015;
-
-          const enCamino = pedido.estado === 'en_entrega';
-
-          return (
-            <View style={styles.mapCard}>
-              <Text style={styles.mapTitle}>
-                {enCamino ? '🛵 Tu delivery está en camino' : '🗺️ Mapa del pedido'}
-              </Text>
-              <MapView
-                style={styles.map}
-                region={{ latitude: centerLat, longitude: centerLng, latitudeDelta: latDelta, longitudeDelta: lngDelta }}
-                scrollEnabled={false}
-                zoomEnabled={false}
-              >
-                {tieneComer && (
-                  <Marker
-                    coordinate={{ latitude: comercio.latitud, longitude: comercio.longitud }}
-                    title={comercio.nombre}
-                    description="Comercio"
-                    pinColor={COLORS.primary}
-                  />
-                )}
-                {tieneDest && (
-                  <Marker
-                    coordinate={{ latitude: pedido.latitudEntrega, longitude: pedido.longitudEntrega }}
-                    title="Tu dirección"
-                    description={pedido.direccionEntrega}
-                    pinColor={COLORS.success}
-                  />
-                )}
-              </MapView>
-              <View style={styles.mapLegend}>
-                {tieneComer && (
-                  <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: COLORS.primary }]} />
-                    <Text style={styles.legendTxt}>Comercio</Text>
-                  </View>
-                )}
-                {tieneDest && (
-                  <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: COLORS.success }]} />
-                    <Text style={styles.legendTxt}>Tu dirección</Text>
-                  </View>
-                )}
+        {!esRetiro && !cancelado && pedido.direccionEntrega && (
+          <View style={styles.direccionCard}>
+            <Text style={styles.direccionTitle}>📍 Dirección de entrega</Text>
+            <Text style={styles.direccionTxt}>{pedido.direccionEntrega}</Text>
+            {pedido.Comercio?.direccion && (
+              <View style={styles.direccionSeparator}>
+                <Text style={styles.direccionComercioTitle}>🏪 Comercio</Text>
+                <Text style={styles.direccionTxt}>{pedido.Comercio.direccion}</Text>
               </View>
-            </View>
-          );
-        })()}
+            )}
+          </View>
+        )}
 
         {pedido.delivery && (
           <View style={styles.deliveryCard}>
@@ -460,13 +402,11 @@ const styles = StyleSheet.create({
   canceladoTitle: { fontSize: 18, fontWeight: '700', color: COLORS.error, marginTop: 12 },
   motivoBtn:      { marginTop: 16, paddingVertical: 10, paddingHorizontal: 24, borderRadius: 20, borderWidth: 1.5, borderColor: COLORS.error },
   motivoBtnTxt:   { fontSize: 14, fontWeight: '700', color: COLORS.error },
-  mapCard:      { backgroundColor: COLORS.white, borderRadius: 16, overflow: 'hidden', elevation: 2, marginBottom: 16 },
-  mapTitle:     { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary, padding: 14, paddingBottom: 10 },
-  map:          { height: 200, width: '100%' },
-  mapLegend:    { flexDirection: 'row', gap: 16, padding: 12 },
-  legendItem:   { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot:    { width: 10, height: 10, borderRadius: 5 },
-  legendTxt:    { fontSize: 12, color: COLORS.textSecondary },
+  direccionCard:       { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, elevation: 2, marginBottom: 16 },
+  direccionTitle:      { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 6 },
+  direccionTxt:        { fontSize: 15, color: COLORS.textPrimary, fontWeight: '500' },
+  direccionSeparator:  { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: COLORS.grayLight },
+  direccionComercioTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 6 },
   codigoEntregaCard:  { backgroundColor: '#EFF6FF', borderRadius: 16, padding: 20, elevation: 2, marginBottom: 16, alignItems: 'center', borderWidth: 2, borderColor: '#BFDBFE' },
   codigoEntregaLabel: { fontSize: 12, fontWeight: '700', color: '#1E40AF', textTransform: 'uppercase', marginBottom: 8 },
   codigoEntregaNum:   { fontSize: 48, fontWeight: '900', color: '#1D4ED8', letterSpacing: 12 },
