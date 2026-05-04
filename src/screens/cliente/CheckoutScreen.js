@@ -4,6 +4,7 @@ import {
   Alert, ActivityIndicator, TextInput, Switch, Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Location from 'expo-location';
 import { useCart } from '../../context/CartContext';
 import { pedidosAPI, usuariosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
@@ -70,6 +71,41 @@ const CheckoutScreen = ({ navigation }) => {
   }, []);
 
   const [coordsSeleccionada, setCoordsSeleccionada] = useState(null);
+  const [buscandoUbicacion, setBuscandoUbicacion]   = useState(false);
+
+  const usarUbicacionActual = async () => {
+    setBuscandoUbicacion(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permiso denegado', 'Activá los permisos de ubicación en la configuración del celular.');
+        return;
+      }
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      const { latitude, longitude } = loc.coords;
+      // Reverse geocoding con Nominatim (gratuito, sin API key)
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
+        { headers: { 'Accept-Language': 'es', 'User-Agent': 'PediloCasares/1.0' } }
+      );
+      const geo = await res.json();
+      const addr = geo.address;
+      const calle = addr.road || addr.street || '';
+      const numero = addr.house_number || '';
+      const ciudad = addr.city || addr.town || addr.village || '';
+      const direccionFormateada = [calle, numero, ciudad].filter(Boolean).join(' ').trim()
+        || geo.display_name?.split(',').slice(0, 2).join(',').trim()
+        || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+      setDireccion(direccionFormateada);
+      setCoordsSeleccionada({ lat: latitude, lng: longitude });
+      setSeleccionada(null);
+      if (errors.direccion) setErrors({});
+    } catch {
+      Alert.alert('Error', 'No se pudo obtener tu ubicación. Intentá de nuevo.');
+    } finally {
+      setBuscandoUbicacion(false);
+    }
+  };
 
   // Verifica disponibilidad de deliveries (se llama al montar y al cambiar tipo)
   const checkDelivery = useCallback(async () => {
@@ -343,11 +379,25 @@ const CheckoutScreen = ({ navigation }) => {
             onChangeText={v => {
               setDireccion(v);
               setSeleccionada(null);
+              setCoordsSeleccionada(null);
               if (errors.direccion) setErrors({});
             }}
             multiline
             editable={!seleccionada}
           />
+          <TouchableOpacity
+            style={styles.ubicacionBtn}
+            onPress={usarUbicacionActual}
+            disabled={buscandoUbicacion || !!seleccionada}
+          >
+            {buscandoUbicacion
+              ? <ActivityIndicator size="small" color={COLORS.primary} />
+              : <Text style={styles.ubicacionBtnTxt}>📍 Usar mi ubicación actual</Text>
+            }
+          </TouchableOpacity>
+          {coordsSeleccionada && !seleccionada && (
+            <Text style={styles.coordsConfirm}>✅ Ubicación GPS guardada</Text>
+          )}
           {errors.direccion && <Text style={styles.errorText}>{errors.direccion}</Text>}
 
           {/* Guardar nueva dirección */}
@@ -459,6 +509,9 @@ const styles = StyleSheet.create({
   addressInput:      { borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 12, padding: 12, fontSize: 14, color: COLORS.textPrimary, minHeight: 52 },
   addressInputError: { borderColor: COLORS.error },
   errorText:         { fontSize: 12, color: COLORS.error, marginTop: 4 },
+  ubicacionBtn:      { marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 10, borderWidth: 1.5, borderColor: COLORS.primary, backgroundColor: COLORS.primary + '10' },
+  ubicacionBtnTxt:   { fontSize: 14, fontWeight: '700', color: COLORS.primary },
+  coordsConfirm:     { fontSize: 12, color: COLORS.success, fontWeight: '600', marginTop: 6 },
   // Guardar dirección
   guardarDirRow:   { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 8, flexWrap: 'wrap' },
   guardarDirLabel: { fontSize: 14, color: COLORS.textPrimary, fontWeight: '500' },
