@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
-  Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Image,
+  Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Image, Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -9,6 +9,21 @@ import { dashboardAPI, comerciosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
 const TIPOS = ['Comida', 'Bebidas', 'Farmacia', 'Supermercado', 'Otros'];
+
+const DIAS = [
+  { key: 'lunes',     label: 'Lunes' },
+  { key: 'martes',    label: 'Martes' },
+  { key: 'miercoles', label: 'Miércoles' },
+  { key: 'jueves',    label: 'Jueves' },
+  { key: 'viernes',   label: 'Viernes' },
+  { key: 'sabado',    label: 'Sábado' },
+  { key: 'domingo',   label: 'Domingo' },
+];
+
+const HORARIO_DEFAULT = DIAS.reduce((acc, { key }) => {
+  acc[key] = { abierto: true, apertura: '09:00', cierre: '22:00' };
+  return acc;
+}, {});
 
 // ── Temas de color para el card ─────────────────────────────────────────────
 const TEMAS = [
@@ -153,6 +168,7 @@ const MiComercioScreen = ({ navigation }) => {
           telefono:        c.telefono || '',
           horarioApertura: normHora(c.horarioApertura),
           horarioCierre:   normHora(c.horarioCierre),
+          horariosSemana:  c.horariosSemana || HORARIO_DEFAULT,
           tipo:            c.tipo || 'Otros',
           foto:            c.foto || null,
           logo:            c.logo || null,
@@ -172,6 +188,16 @@ const MiComercioScreen = ({ navigation }) => {
   const set = (key, val) => {
     setForm(f => ({ ...f, [key]: val }));
     if (errors[key]) setErrors(e => ({ ...e, [key]: undefined }));
+  };
+
+  const setHorarioDia = (dia, campo, valor) => {
+    setForm(f => ({
+      ...f,
+      horariosSemana: {
+        ...f.horariosSemana,
+        [dia]: { ...f.horariosSemana[dia], [campo]: valor },
+      },
+    }));
   };
 
   const aplicarTema = (tema) => {
@@ -404,28 +430,55 @@ const MiComercioScreen = ({ navigation }) => {
             </View>
           </CAMPO>
 
-          <View style={styles.row}>
-            <View style={[styles.field, { flex: 1, marginRight: 8 }]}>
-              <Text style={styles.label}>Apertura</Text>
-              <TextInput
-                style={styles.input}
-                value={form.horarioApertura}
-                onChangeText={v => set('horarioApertura', v)}
-                placeholder="11:00"
-                placeholderTextColor={COLORS.gray}
-              />
-            </View>
-            <View style={[styles.field, { flex: 1 }]}>
-              <Text style={styles.label}>Cierre</Text>
-              <TextInput
-                style={styles.input}
-                value={form.horarioCierre}
-                onChangeText={v => set('horarioCierre', v)}
-                placeholder="23:00"
-                placeholderTextColor={COLORS.gray}
-              />
-            </View>
+          {/* ── Horarios por día ── */}
+          <View style={styles.sectionDivider}>
+            <Text style={styles.sectionDividerTxt}>🕐 Horarios por día</Text>
           </View>
+
+          {DIAS.map(({ key, label }) => {
+            const dia = form.horariosSemana?.[key] || { abierto: false, apertura: '', cierre: '' };
+            return (
+              <View key={key} style={styles.diaRow}>
+                <View style={styles.diaHeader}>
+                  <Text style={[styles.diaNombre, !dia.abierto && styles.diaNombreCerrado]}>{label}</Text>
+                  <View style={styles.diaSwitch}>
+                    <Text style={styles.diaSwitchLabel}>{dia.abierto ? 'Abierto' : 'Cerrado'}</Text>
+                    <Switch
+                      value={!!dia.abierto}
+                      onValueChange={v => setHorarioDia(key, 'abierto', v)}
+                      trackColor={{ false: COLORS.grayMid, true: COLORS.primary + '88' }}
+                      thumbColor={dia.abierto ? COLORS.primary : COLORS.gray}
+                    />
+                  </View>
+                </View>
+                {dia.abierto && (
+                  <View style={styles.diaHorarios}>
+                    <View style={styles.diaHorarioField}>
+                      <Text style={styles.diaHorarioLabel}>Apertura</Text>
+                      <TextInput
+                        style={styles.diaInput}
+                        value={dia.apertura || ''}
+                        onChangeText={v => setHorarioDia(key, 'apertura', v)}
+                        placeholder="09:00"
+                        placeholderTextColor={COLORS.gray}
+                      />
+                    </View>
+                    <Text style={styles.diaHorarioSep}>—</Text>
+                    <View style={styles.diaHorarioField}>
+                      <Text style={styles.diaHorarioLabel}>Cierre</Text>
+                      <TextInput
+                        style={styles.diaInput}
+                        value={dia.cierre || ''}
+                        onChangeText={v => setHorarioDia(key, 'cierre', v)}
+                        placeholder="22:00"
+                        placeholderTextColor={COLORS.gray}
+                      />
+                    </View>
+                  </View>
+                )}
+              </View>
+            );
+          })}
 
           {/* ── Diseño del card ── */}
           <View style={styles.sectionDivider}>
@@ -560,6 +613,18 @@ const styles = StyleSheet.create({
   temaNombre:       { fontSize: 11, fontWeight: '600', color: COLORS.textSecondary, textAlign: 'center' },
   temaNombreActivo: { color: COLORS.primary },
   temaCheck:        { fontSize: 12, color: COLORS.primary, fontWeight: '800', marginTop: 2 },
+  // Horarios por día
+  diaRow:            { backgroundColor: COLORS.white, borderRadius: 12, borderWidth: 1, borderColor: COLORS.grayMid, padding: 12, marginBottom: 8 },
+  diaHeader:         { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  diaNombre:         { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
+  diaNombreCerrado:  { color: COLORS.textSecondary },
+  diaSwitch:         { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  diaSwitchLabel:    { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
+  diaHorarios:       { flexDirection: 'row', alignItems: 'flex-end', marginTop: 12, gap: 8 },
+  diaHorarioField:   { flex: 1 },
+  diaHorarioLabel:   { fontSize: 11, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 4 },
+  diaInput:          { backgroundColor: COLORS.grayLight, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: COLORS.textPrimary, textAlign: 'center' },
+  diaHorarioSep:     { fontSize: 18, color: COLORS.textSecondary, paddingBottom: 8 },
   // Guardar
   guardarBtn:       { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   guardarBtnTxt:    { color: COLORS.white, fontSize: 16, fontWeight: '800' },

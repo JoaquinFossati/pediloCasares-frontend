@@ -4,7 +4,6 @@ import {
   Modal, TextInput, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MapView, { Marker } from 'react-native-maps';
 import { io } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';
 import { pedidosAPI } from '../../api';
@@ -51,7 +50,6 @@ const TrackingScreen = ({ route, navigation }) => {
   const [deliveryPos, setDeliveryPos]     = useState(null); // { lat, lng }
   const modalShown = useRef(false);
   const socketRef  = useRef(null);
-  const mapRef     = useRef(null);
 
   const checkMostrarModal = useCallback((p) => {
     if (p?.estado === 'entregado' && !p.calificacionComercio && !modalShown.current) {
@@ -99,11 +97,6 @@ const TrackingScreen = ({ route, navigation }) => {
 
       socket.on('ubicacion:actualizada', ({ lat, lng }) => {
         setDeliveryPos({ lat, lng });
-        // Animar el mapa al pin del delivery
-        mapRef.current?.animateToRegion({
-          latitude: lat, longitude: lng,
-          latitudeDelta: 0.01, longitudeDelta: 0.01,
-        }, 500);
       });
     };
 
@@ -179,24 +172,7 @@ const TrackingScreen = ({ route, navigation }) => {
     return max > 0 ? max : null;
   })();
 
-  // Calcular región del mapa
   const comercio = pedido.comercio || pedido.Comercio;
-  const tieneDest  = pedido.latitudEntrega && pedido.longitudEntrega;
-  const tieneComer = comercio?.latitud && comercio?.longitud;
-  const mostrarMapa = !esRetiro && !cancelado && (deliveryPos || tieneDest || tieneComer);
-
-  const calcRegion = () => {
-    const puntos = [];
-    if (deliveryPos) puntos.push({ lat: deliveryPos.lat, lng: deliveryPos.lng });
-    else if (tieneComer) puntos.push({ lat: comercio.latitud, lng: comercio.longitud });
-    if (tieneDest) puntos.push({ lat: pedido.latitudEntrega, lng: pedido.longitudEntrega });
-    if (!puntos.length) return null;
-    const centerLat = puntos.reduce((s, p) => s + p.lat, 0) / puntos.length;
-    const centerLng = puntos.reduce((s, p) => s + p.lng, 0) / puntos.length;
-    const latDelta = puntos.length > 1 ? Math.abs(puntos[0].lat - puntos[1].lat) * 2.5 + 0.01 : 0.015;
-    const lngDelta = puntos.length > 1 ? Math.abs(puntos[0].lng - puntos[1].lng) * 2.5 + 0.01 : 0.015;
-    return { latitude: centerLat, longitude: centerLng, latitudeDelta: latDelta, longitudeDelta: lngDelta };
-  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -308,70 +284,35 @@ const TrackingScreen = ({ route, navigation }) => {
           </TouchableOpacity>
         )}
 
-        {/* Mapa con pin del delivery */}
-        {mostrarMapa && (() => {
-          const region = calcRegion();
-          if (!region) return null;
-          return (
-            <View style={styles.mapCard}>
-              <Text style={styles.mapTitle}>
-                {enCamino && deliveryPos ? '🛵 Tu delivery está en camino' : '🗺️ Mapa del pedido'}
-              </Text>
-              {enCamino && deliveryPos && (
-                <View style={styles.deliveryVivo}>
-                  <View style={styles.deliveryVivoDot} />
-                  <Text style={styles.deliveryVivoTxt}>Posición en tiempo real</Text>
-                </View>
-              )}
-              <MapView
-                ref={mapRef}
-                style={styles.map}
-                initialRegion={region}
-                scrollEnabled={false}
-                zoomEnabled={false}
-              >
-                {/* Pin del delivery (tiempo real) */}
-                {deliveryPos && (
-                  <Marker
-                    coordinate={{ latitude: deliveryPos.lat, longitude: deliveryPos.lng }}
-                    title="🛵 Delivery"
-                    description="Posición actual del repartidor"
-                  >
-                    <View style={styles.deliveryPin}>
-                      <Text style={styles.deliveryPinEmoji}>🛵</Text>
-                    </View>
-                  </Marker>
-                )}
-                {/* Pin del comercio */}
-                {tieneComer && (
-                  <Marker
-                    coordinate={{ latitude: comercio.latitud, longitude: comercio.longitud }}
-                    title={comercio.nombre}
-                    description="Comercio"
-                    pinColor={COLORS.primary}
-                  />
-                )}
-                {/* Pin de destino */}
-                {tieneDest && (
-                  <Marker
-                    coordinate={{ latitude: pedido.latitudEntrega, longitude: pedido.longitudEntrega }}
-                    title="Tu dirección"
-                    description={pedido.direccionEntrega}
-                    pinColor={COLORS.success}
-                  />
-                )}
-              </MapView>
-              <View style={styles.mapLegend}>
-                {deliveryPos && <View style={styles.legendItem}><Text style={styles.legendEmoji}>🛵</Text><Text style={styles.legendTxt}>Delivery</Text></View>}
-                {tieneComer  && <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: COLORS.primary }]} /><Text style={styles.legendTxt}>Comercio</Text></View>}
-                {tieneDest   && <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: COLORS.success }]} /><Text style={styles.legendTxt}>Tu dirección</Text></View>}
-              </View>
+        {/* Seguimiento del delivery */}
+        {enCamino && !cancelado && (
+          <View style={styles.trackingCard}>
+            <View style={styles.trackingHeader}>
+              <View style={styles.trackingDot} />
+              <Text style={styles.trackingTitle}>Tu delivery está en camino</Text>
             </View>
-          );
-        })()}
+            {deliveryPos ? (
+              <View style={styles.trackingVivo}>
+                <Text style={styles.trackingVivoEmoji}>🛵</Text>
+                <View>
+                  <Text style={styles.trackingVivoTxt}>Posición actualizada en tiempo real</Text>
+                  <Text style={styles.trackingVivoSub}>El repartidor está en movimiento</Text>
+                </View>
+              </View>
+            ) : (
+              <Text style={styles.trackingEspera}>Esperando posición del repartidor...</Text>
+            )}
+            {pedido.direccionEntrega && (
+              <View style={styles.trackingDireccion}>
+                <Text style={styles.trackingDireccionLabel}>📍 Entregando en</Text>
+                <Text style={styles.trackingDireccionTxt}>{pedido.direccionEntrega}</Text>
+              </View>
+            )}
+          </View>
+        )}
 
-        {/* Dirección si no hay mapa */}
-        {!mostrarMapa && !esRetiro && !cancelado && pedido.direccionEntrega && (
+        {/* Dirección de entrega (cuando no está en camino) */}
+        {!enCamino && !esRetiro && !cancelado && pedido.direccionEntrega && (
           <View style={styles.direccionCard}>
             <Text style={styles.direccionTitle}>📍 Dirección de entrega</Text>
             <Text style={styles.direccionTxt}>{pedido.direccionEntrega}</Text>
@@ -472,20 +413,19 @@ const styles = StyleSheet.create({
   canceladoTitle: { fontSize: 18, fontWeight: '700', color: COLORS.error, marginTop: 12 },
   motivoBtn:      { marginTop: 16, paddingVertical: 10, paddingHorizontal: 24, borderRadius: 20, borderWidth: 1.5, borderColor: COLORS.error },
   motivoBtnTxt:   { fontSize: 14, fontWeight: '700', color: COLORS.error },
-  // Mapa
-  mapCard:      { backgroundColor: COLORS.white, borderRadius: 16, overflow: 'hidden', elevation: 2, marginBottom: 16 },
-  mapTitle:     { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary, padding: 14, paddingBottom: 6 },
-  deliveryVivo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingBottom: 10 },
-  deliveryVivoDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#22C55E' },
-  deliveryVivoTxt: { fontSize: 12, color: '#16A34A', fontWeight: '600' },
-  map:          { height: 220, width: '100%' },
-  mapLegend:    { flexDirection: 'row', gap: 16, padding: 12 },
-  legendItem:   { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot:    { width: 10, height: 10, borderRadius: 5 },
-  legendEmoji:  { fontSize: 14 },
-  legendTxt:    { fontSize: 12, color: COLORS.textSecondary },
-  deliveryPin:  { backgroundColor: COLORS.white, borderRadius: 20, padding: 4, elevation: 4 },
-  deliveryPinEmoji: { fontSize: 24 },
+  // Tracking card
+  trackingCard:          { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, elevation: 2, marginBottom: 16 },
+  trackingHeader:        { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+  trackingDot:           { width: 10, height: 10, borderRadius: 5, backgroundColor: '#22C55E' },
+  trackingTitle:         { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
+  trackingVivo:          { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#F0FDF4', borderRadius: 12, padding: 14, marginBottom: 14 },
+  trackingVivoEmoji:     { fontSize: 36 },
+  trackingVivoTxt:       { fontSize: 14, fontWeight: '700', color: '#15803D' },
+  trackingVivoSub:       { fontSize: 12, color: '#16A34A', marginTop: 2 },
+  trackingEspera:        { fontSize: 13, color: COLORS.textSecondary, marginBottom: 14 },
+  trackingDireccion:     { borderTopWidth: 1, borderTopColor: COLORS.grayLight, paddingTop: 12 },
+  trackingDireccionLabel:{ fontSize: 12, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 4 },
+  trackingDireccionTxt:  { fontSize: 14, color: COLORS.textPrimary, fontWeight: '500' },
   // Dirección fallback
   direccionCard:  { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, elevation: 2, marginBottom: 16 },
   direccionTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 6 },

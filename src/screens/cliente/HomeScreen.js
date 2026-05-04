@@ -22,10 +22,26 @@ const CATEGORIA_EMOJIS = {
   Otros:       '✨',
 };
 
+const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+
+const estaAbiertoAhora = (comercio) => {
+  if (comercio.estado !== 'abierto') return false;
+  const hs = comercio.horariosSemana;
+  if (!hs) return true;
+  const now = new Date();
+  const diaConfig = hs[DIAS_SEMANA[now.getDay()]];
+  if (!diaConfig || !diaConfig.abierto) return false;
+  if (!diaConfig.apertura || !diaConfig.cierre) return true;
+  const [aH, aM] = diaConfig.apertura.split(':').map(Number);
+  const [cH, cM] = diaConfig.cierre.split(':').map(Number);
+  const minutos = now.getHours() * 60 + now.getMinutes();
+  return minutos >= aH * 60 + aM && minutos < cH * 60 + cM;
+};
+
 // ── Card grande (lista vertical) ────────────────────────────────────────────
-const EstadoBadge = ({ estado }) => (
-  <View style={[styles.badge, { backgroundColor: estado === 'abierto' ? COLORS.success : COLORS.gray }]}>
-    <Text style={styles.badgeText}>{estado === 'abierto' ? 'ABIERTO' : 'CERRADO'}</Text>
+const EstadoBadge = ({ abierto }) => (
+  <View style={[styles.badge, { backgroundColor: abierto ? COLORS.success : COLORS.gray }]}>
+    <Text style={styles.badgeText}>{abierto ? 'ABIERTO' : 'CERRADO'}</Text>
   </View>
 );
 
@@ -42,7 +58,7 @@ const ComercioCard = ({ comercio, onPress }) => {
               <Text style={styles.cardImageEmoji}>🏪</Text>
             </View>
         }
-        <EstadoBadge estado={comercio.estado} />
+        <EstadoBadge abierto={estaAbiertoAhora(comercio)} />
       </View>
       <View style={styles.cardBody}>
         <View style={[styles.cardLogo, { borderColor: bg, backgroundColor: accento + '22' }]}>
@@ -84,7 +100,7 @@ const ComercioCardGrid = ({ comercio, onPress }) => {
               <Text style={styles.gridImageEmoji}>🏪</Text>
             </View>
         }
-        <View style={[styles.gridBadgeDot, { backgroundColor: comercio.estado === 'abierto' ? COLORS.success : COLORS.gray }]} />
+        <View style={[styles.gridBadgeDot, { backgroundColor: estaAbiertoAhora(comercio) ? COLORS.success : COLORS.gray }]} />
       </View>
       <View style={styles.gridBody}>
         <View style={[styles.gridLogo, { borderColor: bg, backgroundColor: accento + '22' }]}>
@@ -119,7 +135,7 @@ const ComercioCardH = ({ comercio, onPress }) => {
               <Text style={styles.hImageEmoji}>🏪</Text>
             </View>
         }
-        <View style={[styles.hBadgeDot, { backgroundColor: comercio.estado === 'abierto' ? COLORS.success : COLORS.gray }]} />
+        <View style={[styles.hBadgeDot, { backgroundColor: estaAbiertoAhora(comercio) ? COLORS.success : COLORS.gray }]} />
       </View>
       <View style={styles.hBody}>
         <View style={[styles.hLogo, { borderColor: bg, backgroundColor: accento + '22' }]}>
@@ -193,7 +209,7 @@ const HomeScreen = ({ navigation }) => {
   useEffect(() => {
     let result = comercios;
     if (!mostrarCerrados) {
-      result = result.filter(c => c.estado === 'abierto');
+      result = result.filter(c => estaAbiertoAhora(c));
     }
     if (categoriaActiva !== 'Todos') {
       result = result.filter(c => c.tipo === categoriaActiva);
@@ -297,7 +313,7 @@ const HomeScreen = ({ navigation }) => {
         <View style={{ marginTop: 4 }}>
           {CATEGORIAS.filter(c => c !== 'Todos').map(cat => {
             const items = comercios.filter(c =>
-              c.tipo === cat && (mostrarCerrados || c.estado === 'abierto')
+              c.tipo === cat && (mostrarCerrados || estaAbiertoAhora(c))
             );
             if (!items.length) return null;
             return (
