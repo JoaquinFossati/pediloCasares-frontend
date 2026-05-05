@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "991598084657",
+    "project_id": "pedilocs-b9e3f",
+    "storage_bucket": "pedilocs-b9e3f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:991598084657:android:b1d0a409b2781db52b8b10",
+        "android_client_info": {
+          "package_name": "com.pedilocasares.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCkxgXkNkRYqb6S3zncjDa-jtPADc0h7s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
