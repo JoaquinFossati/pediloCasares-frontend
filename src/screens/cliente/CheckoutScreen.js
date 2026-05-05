@@ -74,6 +74,7 @@ const CheckoutScreen = ({ navigation }) => {
   const [buscandoUbicacion, setBuscandoUbicacion]   = useState(false);
 
   const usarUbicacionActual = async () => {
+    setSeleccionada(null);
     setBuscandoUbicacion(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -388,7 +389,7 @@ const CheckoutScreen = ({ navigation }) => {
           <TouchableOpacity
             style={styles.ubicacionBtn}
             onPress={usarUbicacionActual}
-            disabled={buscandoUbicacion || !!seleccionada}
+            disabled={buscandoUbicacion}
           >
             {buscandoUbicacion
               ? <ActivityIndicator size="small" color={COLORS.primary} />

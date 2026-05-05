@@ -32,7 +32,8 @@ async function registrarPushToken() {
     if (finalStatus !== 'granted') return; // Usuario denegó los permisos
 
     // Obtener el token Expo Push
-    const { data: token } = await Notifications.getExpoPushTokenAsync();
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
     if (token) {
       await usuariosAPI.guardarFcmToken({ fcmToken: token });
     }
