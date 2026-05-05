@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faList, faTableCells } from '@fortawesome/free-solid-svg-icons';
+import { faList, faTableCells, faShop, faSackDollar, faStar } from '@fortawesome/free-solid-svg-icons';
 import { comerciosAPI } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import StatsBar from '../../components/common/StatsBar';
@@ -14,13 +14,6 @@ import { COLORS, fp } from '../../constants';
 
 const CATEGORIAS = ['Todos', 'Comida', 'Bebidas', 'Farmacia', 'Supermercado', 'Otros'];
 
-const CATEGORIA_EMOJIS = {
-  Comida:      '🍕',
-  Bebidas:     '🍺',
-  Farmacia:    '💊',
-  Supermercado:'🛒',
-  Otros:       '✨',
-};
 
 const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
 
@@ -55,7 +48,7 @@ const ComercioCard = ({ comercio, onPress }) => {
         {comercio.foto
           ? <Image source={{ uri: comercio.foto }} style={styles.cardImage} />
           : <View style={[styles.cardImage, styles.cardImagePlaceholder, { backgroundColor: accento + '22' }]}>
-              <Text style={styles.cardImageEmoji}>🏪</Text>
+              <FontAwesomeIcon icon={faShop} size={48} color={COLORS.grayMid} />
             </View>
         }
         <EstadoBadge abierto={estaAbiertoAhora(comercio)} />
@@ -65,7 +58,7 @@ const ComercioCard = ({ comercio, onPress }) => {
           {comercio.logo
             ? <Image source={{ uri: comercio.logo }} style={styles.cardLogoImg} />
             : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                <Text style={{ fontSize: 26 }}>🏪</Text>
+                <FontAwesomeIcon icon={faShop} size={22} color={COLORS.grayMid} />
               </View>
           }
         </View>
@@ -76,9 +69,11 @@ const ComercioCard = ({ comercio, onPress }) => {
           </View>
           <Text style={[styles.cardDesc, { color: txt + 'CC' }]} numberOfLines={1}>{comercio.descripcion}</Text>
           <View style={styles.cardMeta}>
-            <Text style={[styles.cardMetaItem, { color: txt + 'AA' }]}>⭐ {comercio.rating?.toFixed(1) || '—'}</Text>
+            <FontAwesomeIcon icon={faStar} size={11} color={txt + 'AA'} style={{ marginRight: 2 }} />
+            <Text style={[styles.cardMetaItem, { color: txt + 'AA' }]}>{comercio.rating?.toFixed(1) || '—'}</Text>
             <Text style={[styles.cardMetaDot, { color: txt + '66' }]}>·</Text>
-            <Text style={[styles.cardMetaItem, { color: txt + 'AA' }]}>💰 Envío ${fp(comercio.costoEnvio ?? 50)}</Text>
+            <FontAwesomeIcon icon={faSackDollar} size={11} color={txt + 'AA'} style={{ marginRight: 2 }} />
+            <Text style={[styles.cardMetaItem, { color: txt + 'AA' }]}>Envío ${fp(comercio.costoEnvio ?? 50)}</Text>
           </View>
         </View>
       </View>
@@ -97,7 +92,7 @@ const ComercioCardGrid = ({ comercio, onPress }) => {
         {comercio.foto
           ? <Image source={{ uri: comercio.foto }} style={styles.gridImage} />
           : <View style={[styles.gridImage, styles.gridImagePlaceholder, { backgroundColor: accento + '22' }]}>
-              <Text style={styles.gridImageEmoji}>🏪</Text>
+              <FontAwesomeIcon icon={faShop} size={32} color={COLORS.grayMid} />
             </View>
         }
         <View style={[styles.gridBadgeDot, { backgroundColor: estaAbiertoAhora(comercio) ? COLORS.success : COLORS.gray }]} />
@@ -132,7 +127,7 @@ const ComercioCardH = ({ comercio, onPress }) => {
         {comercio.foto
           ? <Image source={{ uri: comercio.foto }} style={styles.hImage} />
           : <View style={[styles.hImage, styles.hImagePlaceholder, { backgroundColor: accento + '22' }]}>
-              <Text style={styles.hImageEmoji}>🏪</Text>
+              <FontAwesomeIcon icon={faShop} size={32} color={COLORS.grayMid} />
             </View>
         }
         <View style={[styles.hBadgeDot, { backgroundColor: estaAbiertoAhora(comercio) ? COLORS.success : COLORS.gray }]} />
@@ -159,7 +154,7 @@ const ComercioCardH = ({ comercio, onPress }) => {
 const SeccionCategoria = ({ categoria, items, onVerTodos, onPressComer }) => (
   <View style={styles.seccion}>
     <View style={styles.secHeader}>
-      <Text style={styles.secTitle}>{CATEGORIA_EMOJIS[categoria]} {categoria}</Text>
+      <Text style={styles.secTitle}>{categoria}</Text>
       <TouchableOpacity onPress={onVerTodos}>
         <Text style={styles.secLink}>Ver todos →</Text>
       </TouchableOpacity>
@@ -252,7 +247,7 @@ const HomeScreen = ({ navigation }) => {
     <>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.greeting}>Hola, {user?.nombre?.split(' ')[0]} 👋</Text>
+        <Text style={styles.greeting}>Hola, {user?.nombre?.split(' ')[0]}</Text>
         <Text style={styles.subtitle}>¿Qué querés pedir hoy?</Text>
       </View>
 
@@ -290,7 +285,7 @@ const HomeScreen = ({ navigation }) => {
             onPress={() => setCategoriaActiva(cat)}
           >
             <Text style={[styles.catChipTxt, categoriaActiva === cat && styles.catChipTxtActivo]}>
-              {CATEGORIA_EMOJIS[cat] ? `${CATEGORIA_EMOJIS[cat]} ` : ''}{cat}
+              {cat}
             </Text>
           </TouchableOpacity>
         ))}
@@ -372,7 +367,7 @@ const HomeScreen = ({ navigation }) => {
         ListEmptyComponent={
           !showGrouped ? (
             <View style={styles.empty}>
-              <Text style={styles.emptyEmoji}>🏪</Text>
+              <FontAwesomeIcon icon={faShop} size={48} color={COLORS.grayMid} />
               <Text style={styles.emptyText}>No hay comercios disponibles</Text>
             </View>
           ) : null
@@ -406,7 +401,6 @@ const styles = StyleSheet.create({
   cardImageContainer: { position: 'relative', borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden' },
   cardImage: { width: '100%', aspectRatio: 16/9, backgroundColor: COLORS.grayLight },
   cardImagePlaceholder: { justifyContent: 'center', alignItems: 'center' },
-  cardImageEmoji: { fontSize: 48 },
   badge:     { position: 'absolute', top: 10, right: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   badgeText: { color: COLORS.white, fontSize: 11, fontWeight: '800' },
   cardBody:    { flexDirection: 'row', alignItems: 'flex-start', padding: 10 },
@@ -421,7 +415,6 @@ const styles = StyleSheet.create({
   cardMetaItem:{ fontSize: 13, color: COLORS.textSecondary },
   cardMetaDot: { fontSize: 13, color: COLORS.grayMid },
   empty:       { alignItems: 'center', paddingTop: 60 },
-  emptyEmoji:  { fontSize: 48 },
   emptyText:   { fontSize: 16, color: COLORS.textSecondary, marginTop: 12 },
   // Toggle mostrar cerrados
   cerradosToggle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 10 },
@@ -441,7 +434,6 @@ const styles = StyleSheet.create({
   gridImageContainer:  { position: 'relative', borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden' },
   gridImage:           { width: '100%', aspectRatio: 16/9, backgroundColor: COLORS.grayLight },
   gridImagePlaceholder:{ justifyContent: 'center', alignItems: 'center' },
-  gridImageEmoji:      { fontSize: 32 },
   gridBadgeDot:        { position: 'absolute', top: 8, right: 8, width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: COLORS.white },
   gridBody:            { flexDirection: 'row', alignItems: 'flex-start', padding: 8 },
   gridLogo:            { width: 68, height: 68, borderRadius: 34, borderWidth: 2.5, overflow: 'hidden', marginTop: -40, elevation: 3, flexShrink: 0 },
@@ -461,7 +453,6 @@ const styles = StyleSheet.create({
   hImageContainer:  { position: 'relative', borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden' },
   hImage:           { width: '100%', aspectRatio: 16/9, backgroundColor: COLORS.grayLight },
   hImagePlaceholder:{ justifyContent: 'center', alignItems: 'center' },
-  hImageEmoji:      { fontSize: 32 },
   hBadgeDot:        { position: 'absolute', top: 8, right: 8, width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: COLORS.white },
   hBody:            { flexDirection: 'row', alignItems: 'flex-start', padding: 8 },
   hLogo:            { width: 68, height: 68, borderRadius: 34, borderWidth: 2.5, overflow: 'hidden', marginTop: -40, elevation: 3, flexShrink: 0 },

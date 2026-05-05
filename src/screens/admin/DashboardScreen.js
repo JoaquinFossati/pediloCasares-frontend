@@ -5,13 +5,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faBox, faSackDollar, faUsers, faStar } from '@fortawesome/free-solid-svg-icons';
 import { dashboardAPI } from '../../api';
 import Card from '../../components/common/Card';
 import { COLORS, fp } from '../../constants';
 
-const KPICard = ({ emoji, valor, label, color }) => (
+const KPICard = ({ icon, valor, label, color }) => (
   <Card style={styles.kpiCard}>
-    <Text style={styles.kpiEmoji}>{emoji}</Text>
+    <FontAwesomeIcon icon={icon} size={28} color={color || COLORS.primary} />
     <Text style={[styles.kpiValor, color && { color }]}>{valor}</Text>
     <Text style={styles.kpiLabel}>{label}</Text>
   </Card>
@@ -61,12 +63,12 @@ const AdminDashboardScreen = () => {
         {kpis && (
           <>
             <View style={styles.kpisRow}>
-              <KPICard emoji="📦" valor={kpis.pedidosCompletadosHoy} label="Pedidos hoy" />
-              <KPICard emoji="💰" valor={`$${fp(kpis.ingresosHoy)}`}     label="Ingresos hoy" color={COLORS.success} />
+              <KPICard icon={faBox}        valor={kpis.pedidosCompletadosHoy} label="Pedidos hoy" />
+              <KPICard icon={faSackDollar} valor={`$${fp(kpis.ingresosHoy)}`} label="Ingresos hoy" color={COLORS.success} />
             </View>
             <View style={styles.kpisRow}>
-              <KPICard emoji="👥" valor={kpis.usuariosActivos} label="Usuarios activos" />
-              <KPICard emoji="⭐" valor={kpis.ratingPromedio}  label="Rating promedio" />
+              <KPICard icon={faUsers} valor={kpis.usuariosActivos} label="Usuarios activos" />
+              <KPICard icon={faStar}  valor={kpis.ratingPromedio}  label="Rating promedio" />
             </View>
           </>
         )}
@@ -88,7 +90,6 @@ const styles = StyleSheet.create({
   subtitle:  { fontSize: 14, color: COLORS.textSecondary, marginTop: 2 },
   kpisRow:   { flexDirection: 'row', paddingHorizontal: 20, gap: 12, marginBottom: 12 },
   kpiCard:   { flex: 1, alignItems: 'center', padding: 16 },
-  kpiEmoji:  { fontSize: 28 },
   kpiValor:  { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, marginTop: 6 },
   kpiLabel:  { fontSize: 12, color: COLORS.textSecondary, marginTop: 2, textAlign: 'center' },
   infoCard:  { marginHorizontal: 20, marginTop: 4 },

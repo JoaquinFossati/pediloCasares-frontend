@@ -3,6 +3,8 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, TextInput,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faTrashCan, faCartShopping, faShop, faNoteSticky } from '@fortawesome/free-solid-svg-icons';
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
 
@@ -27,7 +29,7 @@ const CarritoScreen = ({ navigation }) => {
         <Text style={styles.headerTitle}>Mi carrito</Text>
       </View>
       <View style={styles.empty}>
-        <Text style={styles.emptyEmoji}>🛒</Text>
+        <FontAwesomeIcon icon={faCartShopping} size={64} color={COLORS.grayMid} />
         <Text style={styles.emptyTitle}>Tu carrito está vacío</Text>
         <Text style={styles.emptySubtitle}>Agregá productos de un comercio</Text>
         <TouchableOpacity style={styles.exploreBtn} onPress={() => navigation.goBack()}>
@@ -52,7 +54,8 @@ const CarritoScreen = ({ navigation }) => {
       </View>
 
       <View style={styles.comercioTag}>
-        <Text style={styles.comercioTagText}>🏪 {comercioNombre}</Text>
+        <FontAwesomeIcon icon={faShop} size={14} color={COLORS.primary} />
+        <Text style={[styles.comercioTagText, { marginLeft: 6 }]}>{comercioNombre}</Text>
       </View>
 
       <FlatList
@@ -74,8 +77,9 @@ const CarritoScreen = ({ navigation }) => {
                 )}
                 {/* Nota */}
                 {item.observaciones ? (
-                  <TouchableOpacity onPress={() => setNotaAbierta(notaAbierta === item.id ? null : item.id)}>
-                    <Text style={styles.notaPreview}>📝 {item.observaciones}</Text>
+                  <TouchableOpacity onPress={() => setNotaAbierta(notaAbierta === item.id ? null : item.id)} style={styles.notaPreviewRow}>
+                    <FontAwesomeIcon icon={faNoteSticky} size={12} color="#6366F1" />
+                    <Text style={[styles.notaPreview, { marginLeft: 4 }]}>{item.observaciones}</Text>
                   </TouchableOpacity>
                 ) : (
                   <TouchableOpacity onPress={() => setNotaAbierta(notaAbierta === item.id ? null : item.id)}>
@@ -92,7 +96,10 @@ const CarritoScreen = ({ navigation }) => {
                     nueva <= 0 ? removeItem(item.id) : updateCantidad(item.id, nueva);
                   }}
                 >
-                  <Text style={styles.cantBtnText}>{item.cantidad <= (item.permiteMedia ? 0.5 : 1) ? '🗑️' : '−'}</Text>
+                  {item.cantidad <= (item.permiteMedia ? 0.5 : 1)
+                    ? <FontAwesomeIcon icon={faTrashCan} size={14} color={COLORS.error} />
+                    : <Text style={styles.cantBtnText}>−</Text>
+                  }
                 </TouchableOpacity>
                 <Text style={styles.cantidad}>
                   {item.cantidad % 1 !== 0 ? `${Math.floor(item.cantidad) || ''}½` : item.cantidad}
@@ -155,7 +162,7 @@ const styles = StyleSheet.create({
   backIcon:    { fontSize: 22, color: COLORS.textPrimary },
   headerTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: COLORS.textPrimary },
   clearText:   { fontSize: 14, color: COLORS.error, fontWeight: '600' },
-  comercioTag: { backgroundColor: '#fce4e4', paddingHorizontal: 16, paddingVertical: 10 },
+  comercioTag: { backgroundColor: '#fce4e4', paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center' },
   comercioTagText: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
   itemContainer:{ backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.grayLight },
   itemRow:     { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 14, paddingHorizontal: 16 },
@@ -164,7 +171,8 @@ const styles = StyleSheet.create({
   itemPrecio:  { fontSize: 14, color: COLORS.textSecondary, marginTop: 4 },
   variantesRow:   { marginTop: 4 },
   varianteTxt:    { fontSize: 12, color: COLORS.textSecondary },
-  notaPreview:    { fontSize: 12, color: '#6366F1', marginTop: 6, fontStyle: 'italic' },
+  notaPreviewRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  notaPreview:    { fontSize: 12, color: '#6366F1', fontStyle: 'italic' },
   notaAgregar:    { fontSize: 12, color: COLORS.primary, marginTop: 6, fontWeight: '600' },
   notaInputContainer: { paddingHorizontal: 16, paddingBottom: 12 },
   notaInput:      { backgroundColor: COLORS.background, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, fontSize: 13, color: COLORS.textPrimary, borderWidth: 1, borderColor: COLORS.grayMid },
@@ -181,7 +189,6 @@ const styles = StyleSheet.create({
   checkoutBtn:   { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 14 },
   checkoutBtnText: { color: COLORS.white, fontSize: 16, fontWeight: '800' },
   empty:         { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  emptyEmoji:    { fontSize: 64 },
   emptyTitle:    { fontSize: 20, fontWeight: '700', color: COLORS.textPrimary, marginTop: 16 },
   emptySubtitle: { fontSize: 14, color: COLORS.textSecondary, marginTop: 6 },
   exploreBtn:    { marginTop: 24, backgroundColor: COLORS.primary, borderRadius: 12, paddingHorizontal: 28, paddingVertical: 14 },

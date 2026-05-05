@@ -8,6 +8,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import { productosAPI, comerciosAPI, dashboardAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
@@ -356,10 +358,10 @@ const ProductosScreen = () => {
         />
         <View style={styles.cardBtns}>
           <TouchableOpacity style={styles.editBtn} onPress={() => abrirEditar(item)}>
-            <Text style={styles.editBtnTxt}>✏️</Text>
+            <FontAwesomeIcon icon={faPenToSquare} size={16} color={COLORS.primary} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.delBtn} onPress={() => eliminarProducto(item)}>
-            <Text style={styles.delBtnTxt}>🗑️</Text>
+            <FontAwesomeIcon icon={faTrashCan} size={16} color={COLORS.error} />
           </TouchableOpacity>
         </View>
       </View>
@@ -681,9 +683,7 @@ const styles = StyleSheet.create({
   switchLabel:    { fontSize: 11, color: COLORS.textSecondary },
   cardBtns:       { flexDirection: 'row', gap: 6, marginTop: 4 },
   editBtn:        { width: 32, height: 32, borderRadius: 8, backgroundColor: COLORS.primary + '15', justifyContent: 'center', alignItems: 'center' },
-  editBtnTxt:     { fontSize: 14 },
   delBtn:         { width: 32, height: 32, borderRadius: 8, backgroundColor: COLORS.error + '15', justifyContent: 'center', alignItems: 'center' },
-  delBtnTxt:      { fontSize: 14 },
   empty:          { alignItems: 'center', paddingTop: 80 },
   emptyEmoji:     { fontSize: 52 },
   emptyTitle:     { fontSize: 18, fontWeight: '600', color: COLORS.textSecondary, marginTop: 14 },

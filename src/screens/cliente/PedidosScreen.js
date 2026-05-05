@@ -6,6 +6,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faBox } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
@@ -42,7 +44,7 @@ const PedidoCard = ({ pedido, onPress }) => {
       </View>
       <Text style={styles.cardComercio}>{pedido.Comercio?.nombre}</Text>
       {fechaProgramada && (
-        <Text style={styles.cardProgramado}>🗓️ Para el {fechaProgramada}</Text>
+        <Text style={styles.cardProgramado}>Para el {fechaProgramada}</Text>
       )}
       <View style={styles.cardFooter}>
         <Text style={styles.cardItems}>{pedido.detalles?.length || 0} items</Text>
@@ -163,7 +165,7 @@ const PedidosScreen = ({ navigation }) => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyEmoji}>📦</Text>
+            <FontAwesomeIcon icon={faBox} size={52} color={COLORS.grayMid} style={{ marginBottom: 14 }} />
             <Text style={styles.emptyTitle}>Todavía no hiciste pedidos</Text>
           </View>
         }
@@ -191,7 +193,6 @@ const styles = StyleSheet.create({
   cardItems:   { fontSize: 13, color: COLORS.textSecondary },
   cardTotal:   { fontSize: 15, fontWeight: '800', color: COLORS.primary },
   empty:       { alignItems: 'center', paddingTop: 80 },
-  emptyEmoji:  { fontSize: 52 },
   emptyTitle:  { fontSize: 18, fontWeight: '600', color: COLORS.textSecondary, marginTop: 14 },
 });
 

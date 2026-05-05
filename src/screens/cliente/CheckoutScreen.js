@@ -8,15 +8,17 @@ import * as Location from 'expo-location';
 import { useCart } from '../../context/CartContext';
 import { pedidosAPI, usuariosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faMoneyBills, faMobileScreen, faMotorcycle, faPersonWalking, faBolt, faCalendarDays, faMapLocationDot, faNoteSticky, faClock } from '@fortawesome/free-solid-svg-icons';
 
 const METODOS_PAGO = [
-  { id: 'efectivo',      label: 'Efectivo',      emoji: '💵' },
-  { id: 'transferencia', label: 'Transferencia',  emoji: '🏦' },
+  { id: 'efectivo',      label: 'Efectivo',      icon: faMoneyBills },
+  { id: 'transferencia', label: 'Transferencia',  icon: faMobileScreen },
 ];
 
 const TIPO_ENTREGA_OPTS = [
-  { id: 'delivery', label: 'A domicilio', emoji: '🛵' },
-  { id: 'retiro',   label: 'Retiro en local', emoji: '🚶' },
+  { id: 'delivery', label: 'A domicilio',    icon: faMotorcycle },
+  { id: 'retiro',   label: 'Retiro en local', icon: faPersonWalking },
 ];
 
 const CheckoutScreen = ({ navigation }) => {
@@ -232,7 +234,7 @@ const CheckoutScreen = ({ navigation }) => {
                 style={[styles.tipoBtn, tipoEntrega === opt.id && styles.tipoBtnActive]}
                 onPress={() => handleSelectTipoEntrega(opt.id)}
               >
-                <Text style={styles.tipoEmoji}>{opt.emoji}</Text>
+                <FontAwesomeIcon icon={opt.icon} size={26} color={tipoEntrega === opt.id ? COLORS.primary : COLORS.gray} style={{ marginBottom: 6 }} />
                 <Text style={[styles.tipoLabel, tipoEntrega === opt.id && styles.tipoLabelActive]}>{opt.label}</Text>
               </TouchableOpacity>
             ))}
@@ -248,20 +250,23 @@ const CheckoutScreen = ({ navigation }) => {
 
         {/* Cuándo */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>🕐 ¿Cuándo?</Text>
+          <View style={styles.sectionTitleRow}>
+            <FontAwesomeIcon icon={faClock} size={15} color={COLORS.textPrimary} />
+            <Text style={styles.sectionTitle}> ¿Cuándo?</Text>
+          </View>
           <View style={styles.tipoRow}>
             <TouchableOpacity
               style={[styles.tipoBtn, !esProgramado && styles.tipoBtnActive]}
               onPress={() => { setEsProgramado(false); setErrProgramado(''); }}
             >
-              <Text style={styles.tipoEmoji}>⚡</Text>
+              <FontAwesomeIcon icon={faBolt} size={26} color={!esProgramado ? COLORS.primary : COLORS.gray} style={{ marginBottom: 6 }} />
               <Text style={[styles.tipoLabel, !esProgramado && styles.tipoLabelActive]}>Ahora</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.tipoBtn, esProgramado && styles.tipoBtnActive]}
               onPress={() => setEsProgramado(true)}
             >
-              <Text style={styles.tipoEmoji}>🗓️</Text>
+              <FontAwesomeIcon icon={faCalendarDays} size={26} color={esProgramado ? COLORS.primary : COLORS.gray} style={{ marginBottom: 6 }} />
               <Text style={[styles.tipoLabel, esProgramado && styles.tipoLabelActive]}>Programar</Text>
             </TouchableOpacity>
           </View>
@@ -347,7 +352,10 @@ const CheckoutScreen = ({ navigation }) => {
         {/* Dirección — solo si es delivery */}
         {tipoEntrega === 'delivery' && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>📍 Dirección de entrega</Text>
+          <View style={styles.sectionTitleRow}>
+            <FontAwesomeIcon icon={faMapLocationDot} size={15} color={COLORS.primary} />
+            <Text style={styles.sectionTitle}> Dirección de entrega</Text>
+          </View>
 
           {direcciones.length > 0 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
@@ -393,7 +401,7 @@ const CheckoutScreen = ({ navigation }) => {
           >
             {buscandoUbicacion
               ? <ActivityIndicator size="small" color={COLORS.primary} />
-              : <Text style={styles.ubicacionBtnTxt}>📍 Usar mi ubicación actual</Text>
+              : <><FontAwesomeIcon icon={faMapLocationDot} size={14} color={COLORS.primary} /><Text style={[styles.ubicacionBtnTxt, { marginLeft: 6 }]}>Usar mi ubicación actual</Text></>
             }
           </TouchableOpacity>
           {coordsSeleccionada && !seleccionada && (
@@ -430,7 +438,10 @@ const CheckoutScreen = ({ navigation }) => {
 
         {/* Notas */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>📝 Notas (opcional)</Text>
+          <View style={styles.sectionTitleRow}>
+            <FontAwesomeIcon icon={faNoteSticky} size={15} color={COLORS.textPrimary} />
+            <Text style={styles.sectionTitle}> Notas (opcional)</Text>
+          </View>
           <TextInput
             style={styles.addressInput}
             placeholder="Ej: sin cebolla, departamento 3B..."
@@ -451,7 +462,7 @@ const CheckoutScreen = ({ navigation }) => {
                 style={[styles.metodoBtn, metodoPago === m.id && styles.metodoBtnActive]}
                 onPress={() => setMetodoPago(m.id)}
               >
-                <Text style={styles.metodoEmoji}>{m.emoji}</Text>
+                <FontAwesomeIcon icon={m.icon} size={26} color={metodoPago === m.id ? COLORS.primary : COLORS.gray} style={{ marginBottom: 6 }} />
                 <Text style={[styles.metodoLabel, metodoPago === m.id && styles.metodoLabelActive]}>
                   {m.label}
                 </Text>
@@ -489,7 +500,8 @@ const styles = StyleSheet.create({
   headerTitle:    { fontSize: 18, fontWeight: '700', color: COLORS.textPrimary },
   scroll:         { padding: 16, paddingBottom: 100 },
   section:        { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginBottom: 16, elevation: 2 },
-  sectionTitle:   { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 14 },
+  sectionTitleRow:{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  sectionTitle:   { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
   itemRow:        { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   itemCant:       { fontSize: 14, fontWeight: '700', color: COLORS.primary, width: 28 },
   itemNombre:     { flex: 1, fontSize: 14, color: COLORS.textPrimary },
@@ -521,7 +533,6 @@ const styles = StyleSheet.create({
   metodosGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   metodoBtn:      { flex: 1, minWidth: '45%', borderWidth: 2, borderColor: COLORS.grayLight, borderRadius: 12, padding: 14, alignItems: 'center' },
   metodoBtnActive:{ borderColor: COLORS.primary, backgroundColor: COLORS.primary + '12' },
-  metodoEmoji:    { fontSize: 28 },
   metodoLabel:    { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary, marginTop: 6 },
   metodoLabelActive: { color: COLORS.primary },
   footer:         { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: COLORS.white, elevation: 8 },
@@ -542,7 +553,6 @@ const styles = StyleSheet.create({
   tipoRow:        { flexDirection: 'row', gap: 12 },
   tipoBtn:        { flex: 1, borderWidth: 2, borderColor: COLORS.grayLight, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
   tipoBtnActive:  { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '10' },
-  tipoEmoji:      { fontSize: 28, marginBottom: 6 },
   tipoLabel:      { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   tipoLabelActive:{ color: COLORS.primary },
 });

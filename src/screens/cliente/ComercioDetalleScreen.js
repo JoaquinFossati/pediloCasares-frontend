@@ -4,6 +4,8 @@ import {
   Image, ActivityIndicator, Alert, Modal, ScrollView,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faCartShopping } from '@fortawesome/free-solid-svg-icons';
 import { comerciosAPI } from '../../api';
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
@@ -359,7 +361,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
         <Text style={[styles.headerTitle, { color: theme.txt }]} numberOfLines={1}>{nombre}</Text>
         {totalItems > 0 && (
           <TouchableOpacity style={styles.cartBtn} onPress={() => navigation.navigate('Carrito')}>
-            <Text style={styles.cartIcon}>🛒</Text>
+            <FontAwesomeIcon icon={faCartShopping} size={24} color={COLORS.textPrimary} />
             <View style={[styles.cartBadge, { backgroundColor: theme.acc }]}>
               <Text style={styles.cartBadgeText}>{totalItems}</Text>
             </View>
@@ -498,7 +500,6 @@ const styles = StyleSheet.create({
   backIcon:     { fontSize: 22 },
   headerTitle:  { flex: 1, fontSize: 18, fontWeight: '700' },
   cartBtn:      { position: 'relative', padding: 4 },
-  cartIcon:     { fontSize: 24 },
   cartBadge:    { position: 'absolute', top: 0, right: 0, borderRadius: 10, width: 18, height: 18, justifyContent: 'center', alignItems: 'center' },
   cartBadgeText:{ color: COLORS.white, fontSize: 10, fontWeight: '800' },
   banner:       { width: '100%', height: 160 },

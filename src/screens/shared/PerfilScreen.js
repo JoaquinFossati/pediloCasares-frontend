@@ -4,6 +4,8 @@ import {
   TextInput, ActivityIndicator, Modal, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faLock, faUser, faMotorcycle, faKey, faShop } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '../../context/AuthContext';
 import { usuariosAPI } from '../../api';
 import { COLORS } from '../../constants';
@@ -15,11 +17,11 @@ const ROL_LABEL = {
   admin:       'Administrador',
 };
 
-const ROL_EMOJI = {
-  cliente:     '👤',
-  comerciante: '🏪',
-  delivery:    '🛵',
-  admin:       '🔑',
+const ROL_ICON = {
+  cliente:     faUser,
+  comerciante: faShop,
+  delivery:    faMotorcycle,
+  admin:       faKey,
 };
 
 const PerfilScreen = () => {
@@ -104,7 +106,7 @@ const PerfilScreen = () => {
         {/* Avatar */}
         <View style={styles.avatarContainer}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarEmoji}>{ROL_EMOJI[user?.rol] || '👤'}</Text>
+            <FontAwesomeIcon icon={ROL_ICON[user?.rol] || faUser} size={48} color={COLORS.primary} />
           </View>
           <Text style={styles.nombre}>{user?.nombre}</Text>
           <View style={styles.rolBadge}>
@@ -137,7 +139,10 @@ const PerfilScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Seguridad</Text>
           <TouchableOpacity style={styles.actionRow} onPress={abrirCambiarPass}>
-            <Text style={styles.actionLabel}>🔒 Cambiar contraseña</Text>
+            <View style={styles.actionLabelRow}>
+              <FontAwesomeIcon icon={faLock} size={14} color={COLORS.textPrimary} />
+              <Text style={[styles.actionLabel, { marginLeft: 8 }]}>Cambiar contraseña</Text>
+            </View>
             <Text style={styles.actionArrow}>›</Text>
           </TouchableOpacity>
         </View>
@@ -260,7 +265,6 @@ const styles = StyleSheet.create({
   // Avatar
   avatarContainer: { alignItems: 'center', marginBottom: 28 },
   avatar:          { width: 100, height: 100, borderRadius: 50, backgroundColor: COLORS.grayLight, justifyContent: 'center', alignItems: 'center', marginBottom: 14 },
-  avatarEmoji:     { fontSize: 52 },
   nombre:          { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary },
   rolBadge:        { backgroundColor: COLORS.primary + '20', paddingHorizontal: 14, paddingVertical: 4, borderRadius: 20, marginTop: 8 },
   rolText:         { fontSize: 13, fontWeight: '700', color: COLORS.primary },
@@ -274,6 +278,7 @@ const styles = StyleSheet.create({
   infoLabel:       { fontSize: 14, color: COLORS.textSecondary },
   infoVal:         { fontSize: 14, fontWeight: '600', color: COLORS.textPrimary, maxWidth: '60%', textAlign: 'right' },
   actionRow:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
+  actionLabelRow:  { flexDirection: 'row', alignItems: 'center' },
   actionLabel:     { fontSize: 15, color: COLORS.textPrimary },
   actionArrow:     { fontSize: 20, color: COLORS.gray },
   logoutBtn:       { backgroundColor: '#FFF0F0', borderRadius: 14, paddingVertical: 16, alignItems: 'center', borderWidth: 1, borderColor: COLORS.error },

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faShop, faMotorcycle, faUser } from '@fortawesome/free-solid-svg-icons';
 import { comerciosAPI } from '../../api';
 import { COLORS } from '../../constants';
 
@@ -43,9 +45,9 @@ const StatsBar = ({ style, refreshKey }) => {
   );
 
   const items = [
-    { emoji: '🏪', num: stats.comerciosAbiertos,  singular: 'abierto',    plural: 'abiertos'    },
-    { emoji: '🛵', num: stats.deliverysEnLinea,   singular: 'delivery',   plural: 'deliverys'   },
-    { emoji: '👤', num: stats.clientesActivos,    singular: 'cliente',    plural: 'clientes'    },
+    { icon: faShop,       color: COLORS.primary,   num: stats.comerciosAbiertos,  singular: 'abierto',    plural: 'abiertos'    },
+    { icon: faMotorcycle, color: COLORS.secondary,  num: stats.deliverysEnLinea,   singular: 'delivery',   plural: 'deliverys'   },
+    { icon: faUser,       color: COLORS.success,    num: stats.clientesActivos,    singular: 'cliente',    plural: 'clientes'    },
   ];
 
   return (
@@ -54,7 +56,7 @@ const StatsBar = ({ style, refreshKey }) => {
         <React.Fragment key={idx}>
           {idx > 0 && <View style={styles.divider} />}
           <View style={styles.item}>
-            <Text style={styles.emoji}>{item.emoji}</Text>
+            <FontAwesomeIcon icon={item.icon} size={14} color={item.color} />
             <Text style={styles.num}>{item.num}</Text>
             <Text style={styles.label}>
               {item.num === 1 ? item.singular : item.plural}
@@ -82,7 +84,6 @@ const styles = StyleSheet.create({
   },
   item:    { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   divider: { width: 1, height: 22, backgroundColor: COLORS.grayMid },
-  emoji:   { fontSize: 15 },
   num:     { fontSize: 16, fontWeight: '800', color: COLORS.textPrimary },
   label:   { fontSize: 13, color: COLORS.textSecondary },
 });

@@ -2,6 +2,8 @@ import React from 'react';
 import { View, Text, TouchableOpacity, Image, StyleSheet, DeviceEventEmitter } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faBell } from '@fortawesome/free-solid-svg-icons';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import { COLORS } from '../../constants';
 
@@ -29,7 +31,7 @@ const LogoHeader = ({ onPress }) => {
         onPress={() => navigation.navigate('Notificaciones')}
         activeOpacity={0.7}
       >
-        <Text style={styles.bellIcon}>🔔</Text>
+        <FontAwesomeIcon icon={faBell} size={22} color={COLORS.textPrimary} />
         {noLeidas > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeTxt}>{noLeidas > 9 ? '9+' : noLeidas}</Text>
@@ -68,7 +70,6 @@ const styles = StyleSheet.create({
     padding: 8,
     position: 'relative',
   },
-  bellIcon: { fontSize: 22 },
   badge: {
     position: 'absolute',
     top: 4,

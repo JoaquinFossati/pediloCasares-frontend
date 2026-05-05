@@ -5,6 +5,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faSackDollar, faBox, faTrophy, faStar, faMotorcycle, faMoneyBills, faMobileScreen, faMapLocationDot, faShop, faHouseChimney, faMagnifyingGlass, faClipboardList } from '@fortawesome/free-solid-svg-icons';
 import { dashboardAPI, usuariosAPI, pedidosAPI, walletAPI } from '../../api';
 import { useSocket } from '../../hooks/useSocket';
 import Card from '../../components/common/Card';
@@ -12,9 +14,9 @@ import Button from '../../components/common/Button';
 import StatsBar from '../../components/common/StatsBar';
 import { COLORS, fp } from '../../constants';
 
-const KPICard = ({ emoji, valor, label }) => (
+const KPICard = ({ icon, valor, label }) => (
   <Card style={styles.kpiCard}>
-    <Text style={styles.kpiEmoji}>{emoji}</Text>
+    <FontAwesomeIcon icon={icon} size={24} color={COLORS.primary} />
     <Text style={styles.kpiValor}>{valor}</Text>
     <Text style={styles.kpiLabel}>{label}</Text>
   </Card>
@@ -48,8 +50,9 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
             <View style={ms.row}>
               <Text style={ms.label}>Método de pago</Text>
               <View style={[ms.pagoBadge, esEfectivo && ms.pagoBadgeEfectivo]}>
+                <FontAwesomeIcon icon={esEfectivo ? faMoneyBills : faMobileScreen} size={12} color={esEfectivo ? '#65530F' : '#1E40AF'} style={{ marginRight: 4 }} />
                 <Text style={[ms.pagoTxt, esEfectivo && ms.pagoTxtEfectivo]}>
-                  {esEfectivo ? '💵 Efectivo' : '🏦 Transferencia'}
+                  {esEfectivo ? 'Efectivo' : 'Transferencia'}
                 </Text>
               </View>
             </View>
@@ -57,27 +60,28 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
             {comercio?.latitud && comercio?.longitud && pedido.latitudEntrega && pedido.longitudEntrega && (
               <View style={ms.row}>
                 <Text style={ms.label}>Distancia estimada</Text>
-                <Text style={ms.value}>
-                  📍 {calcDistanciaKm(comercio.latitud, comercio.longitud, pedido.latitudEntrega, pedido.longitudEntrega).toFixed(1)} km
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <FontAwesomeIcon icon={faMapLocationDot} size={12} color={COLORS.primary} />
+                  <Text style={ms.value}>{calcDistanciaKm(comercio.latitud, comercio.longitud, pedido.latitudEntrega, pedido.longitudEntrega).toFixed(1)} km</Text>
+                </View>
               </View>
             )}
 
             {comercio && (
               <View style={ms.block}>
-                <Text style={ms.label}>🏪 Comercio (punto de retiro)</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faShop} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Comercio (punto de retiro)</Text></View>
                 <Text style={ms.value}>{comercio.nombre}</Text>
                 {comercio.direccion ? <Text style={ms.valueSub}>{comercio.direccion}</Text> : null}
               </View>
             )}
 
             <View style={ms.block}>
-              <Text style={ms.label}>🏠 Destino (entrega)</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faHouseChimney} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Destino (entrega)</Text></View>
               <Text style={ms.value}>{pedido.direccionEntrega}</Text>
             </View>
 
             <View style={ms.block}>
-              <Text style={ms.label}>📦 Productos</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faBox} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Productos</Text></View>
               {(pedido.detalles || []).map((d, i) => (
                 <Text key={d.id || i} style={ms.detalle}>
                   · {d.cantidad}x {d.nombreProducto || d.producto?.nombre}
@@ -125,7 +129,10 @@ const PedidoDisponibleCard = ({ pedido, onVerDetalle }) => (
       <Text style={styles.disponibleNum}>#{pedido.numeroPedido}</Text>
       <Text style={styles.disponibleComercio}>{pedido.comercio?.nombre || pedido.Comercio?.nombre}</Text>
     </View>
-    <Text style={styles.disponibleDir}>📍 {pedido.direccionEntrega}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+      <FontAwesomeIcon icon={faMapLocationDot} size={12} color={COLORS.textSecondary} />
+      <Text style={styles.disponibleDir}>{pedido.direccionEntrega}</Text>
+    </View>
     {pedido.detalles?.length > 0 && (
       <Text style={styles.disponibleItems} numberOfLines={2}>
         {pedido.detalles.map(d => `${d.cantidad}x ${d.nombreProducto}`).join(', ')}
@@ -228,9 +235,13 @@ const DashboardDeliveryScreen = ({ navigation }) => {
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Hola, {user?.nombre?.split(' ')[0]} 🛵</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <FontAwesomeIcon icon={faMotorcycle} size={20} color={COLORS.primary} />
+              <Text style={styles.greeting}>Hola, {user?.nombre?.split(' ')[0]}</Text>
+            </View>
             <View style={styles.ratingRow}>
-              <Text style={styles.rating}>⭐ {user?.rating?.toFixed(1) || '—'}</Text>
+              <FontAwesomeIcon icon={faStar} size={13} color="#F59E0B" style={{ marginRight: 4 }} />
+              <Text style={styles.rating}>{user?.rating?.toFixed(1) || '—'}</Text>
             </View>
           </View>
           <View style={styles.onlineContainer}>
@@ -253,16 +264,19 @@ const DashboardDeliveryScreen = ({ navigation }) => {
         {/* KPIs */}
         {dashboard && (
           <View style={styles.kpisRow}>
-            <KPICard emoji="💰" valor={`$${fp(dashboard.gananciasHoy)}`} label="Hoy" />
-            <KPICard emoji="📦" valor={dashboard.entregasHoy}         label="Entregas hoy" />
-            <KPICard emoji="🏆" valor={dashboard.entregasTotal}        label="Total" />
+            <KPICard icon={faSackDollar} valor={`$${fp(dashboard.gananciasHoy)}`} label="Hoy" />
+            <KPICard icon={faBox}        valor={dashboard.entregasHoy}             label="Entregas hoy" />
+            <KPICard icon={faTrophy}     valor={dashboard.entregasTotal}           label="Total" />
           </View>
         )}
 
         {/* Entrega activa */}
         {dashboard?.entregaActiva ? (
           <Card style={styles.entregaCard}>
-            <Text style={styles.sectionTitle}>📍 Entrega en curso</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+              <FontAwesomeIcon icon={faMapLocationDot} size={15} color={COLORS.primary} />
+              <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>Entrega en curso</Text>
+            </View>
             <Text style={styles.pedidoNum}>#{dashboard.entregaActiva.numeroPedido}</Text>
             <Text style={styles.pedidoInfo}>Cliente: {dashboard.entregaActiva.cliente?.nombre}</Text>
             <Text style={styles.pedidoInfo}>Dirección: {dashboard.entregaActiva.direccionEntrega}</Text>
@@ -287,14 +301,17 @@ const DashboardDeliveryScreen = ({ navigation }) => {
             {user?.enLinea && (
               <View style={{ marginHorizontal: 20 }}>
                 <View style={styles.disponibleHeader}>
-                  <Text style={styles.sectionTitle}>
-                    {disponibles.length > 0 ? `📋 Pedidos disponibles (${disponibles.length})` : '🔍 Buscando pedidos...'}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <FontAwesomeIcon icon={disponibles.length > 0 ? faClipboardList : faMagnifyingGlass} size={15} color={COLORS.textPrimary} />
+                    <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>
+                      {disponibles.length > 0 ? `Pedidos disponibles (${disponibles.length})` : 'Buscando pedidos...'}
+                    </Text>
+                  </View>
                 </View>
 
                 {disponibles.length === 0 ? (
                   <Card style={styles.buscandoCard}>
-                    <Text style={styles.buscandoEmoji}>🔍</Text>
+                    <FontAwesomeIcon icon={faMagnifyingGlass} size={40} color={COLORS.grayMid} />
                     <Text style={styles.emptySubtitle}>Te notificaremos cuando haya uno disponible</Text>
                   </Card>
                 ) : (
@@ -336,7 +353,6 @@ const styles = StyleSheet.create({
   statsBar:      { marginHorizontal: 20, marginBottom: 4 },
   kpisRow:       { flexDirection: 'row', paddingHorizontal: 20, gap: 10, marginVertical: 16 },
   kpiCard:       { flex: 1, alignItems: 'center', padding: 12 },
-  kpiEmoji:      { fontSize: 24 },
   kpiValor:      { fontSize: 20, fontWeight: '800', color: COLORS.textPrimary, marginTop: 4 },
   kpiLabel:      { fontSize: 11, color: COLORS.textSecondary, marginTop: 2, textAlign: 'center' },
   entregaCard:   { marginHorizontal: 20 },
@@ -356,7 +372,7 @@ const styles = StyleSheet.create({
   disponibleTop:  { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   disponibleNum:  { fontSize: 16, fontWeight: '800', color: COLORS.primary },
   disponibleComercio: { fontSize: 14, fontWeight: '600', color: COLORS.textPrimary, flex: 1 },
-  disponibleDir:  { fontSize: 13, color: COLORS.textSecondary, marginBottom: 4 },
+  disponibleDir:  { fontSize: 13, color: COLORS.textSecondary, flex: 1 },
   disponibleItems:{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 10, fontStyle: 'italic' },
   disponibleFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   disponibleTotal:{ fontSize: 16, fontWeight: '800', color: COLORS.textPrimary },
@@ -375,7 +391,7 @@ const ms = StyleSheet.create({
   valueSub: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
   detalle:  { fontSize: 14, color: COLORS.textPrimary, marginTop: 2 },
   total:    { fontSize: 20, fontWeight: '900', color: COLORS.primary },
-  pagoBadge:         { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: COLORS.grayLight },
+  pagoBadge:         { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: COLORS.grayLight, flexDirection: 'row', alignItems: 'center' },
   pagoBadgeEfectivo: { backgroundColor: '#FFF8E1' },
   pagoTxt:           { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   pagoTxtEfectivo:   { color: '#B45309' },

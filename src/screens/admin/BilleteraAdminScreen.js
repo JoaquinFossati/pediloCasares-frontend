@@ -155,10 +155,10 @@ const BilleteraAdminScreen = () => {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtrosScroll}>
           {[
             { key: 'todos',     label: 'Todos' },
-            { key: 'cobro',     label: '💰 Cobro Recibido' },
-            { key: 'comercio',  label: '🏪 Pago a Comercio' },
-            { key: 'delivery',  label: '🛵 Pago a Delivery' },
-            { key: 'comision',  label: '📊 Comisión' },
+            { key: 'cobro',     label: 'Cobro Recibido' },
+            { key: 'comercio',  label: 'Pago a Comercio' },
+            { key: 'delivery',  label: 'Pago a Delivery' },
+            { key: 'comision',  label: 'Comisión' },
           ].map(f => (
             <TouchableOpacity
               key={f.key}

@@ -12,8 +12,8 @@ export const fp = (n) => Math.round(parseFloat(n) || 0).toString();
 
 /** Devuelve el label legible del método de pago */
 export const labelPago = (mp) => {
-  if (mp === 'efectivo')      return '💵 Efectivo';
-  if (mp === 'transferencia') return '🏦 Transferencia';
+  if (mp === 'efectivo')      return 'Efectivo';
+  if (mp === 'transferencia') return 'Transferencia';
   return mp || '-';
 };
 export const WS_URL  = BASE_URL;

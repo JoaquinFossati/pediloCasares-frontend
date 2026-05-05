@@ -1,10 +1,11 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Text, DeviceEventEmitter } from 'react-native';
+import { DeviceEventEmitter } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faUser } from '@fortawesome/free-solid-svg-icons';
+import { faMotorcycle, faClipboardList, faSackDollar } from '@fortawesome/free-solid-svg-icons';
+import { faUser } from '@fortawesome/free-regular-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
 
@@ -27,8 +28,8 @@ const HomeStack = () => (
   </Stack.Navigator>
 );
 
-const icon = (emoji) => ({ focused }) => (
-  <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>{emoji}</Text>
+const faIcon = (iconDef) => ({ color }) => (
+  <FontAwesomeIcon icon={iconDef} size={22} color={color} />
 );
 
 const DeliveryTabs = () => {
@@ -43,10 +44,10 @@ const DeliveryTabs = () => {
         tabBarStyle: { height: 60 + insets.bottom, paddingBottom: 8 + insets.bottom, paddingTop: 4 },
       })}
     >
-      <Tab.Screen name="Inicio"    component={HomeStack}               options={{ tabBarIcon: icon('🛵'), title: 'Inicio' }}    listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
-      <Tab.Screen name="Historial" component={HistorialDeliveryScreen} options={{ tabBarIcon: icon('📋'), title: 'Historial' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
-      <Tab.Screen name="Billetera" component={BilleteraScreen}         options={{ tabBarIcon: icon('💰'), title: 'Billetera' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
-      <Tab.Screen name="Perfil"    component={PerfilScreen}            options={{ tabBarIcon: ({ color }) => <FontAwesomeIcon icon={faUser} size={22} color={color} />, title: 'Perfil' }}    listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Inicio"    component={HomeStack}               options={{ tabBarIcon: faIcon(faMotorcycle),    title: 'Inicio' }}    listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Historial" component={HistorialDeliveryScreen} options={{ tabBarIcon: faIcon(faClipboardList), title: 'Historial' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Billetera" component={BilleteraScreen}         options={{ tabBarIcon: faIcon(faSackDollar),    title: 'Billetera' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Perfil"    component={PerfilScreen}            options={{ tabBarIcon: faIcon(faUser),          title: 'Perfil' }}    listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
     </Tab.Navigator>
   );
 };

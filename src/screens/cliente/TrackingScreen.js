@@ -6,6 +6,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { io } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faShop, faMotorcycle, faPersonWalking, faCalendarDays, faMapLocationDot } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI } from '../../api';
 import { COLORS, WS_URL } from '../../constants';
 
@@ -183,18 +185,19 @@ const TrackingScreen = ({ route, navigation }) => {
         <Text style={styles.headerTitle}>Seguimiento</Text>
         {pedido && (
           <View style={styles.headerBtns}>
+            <Text style={styles.chatLabel}>Chats</Text>
             <TouchableOpacity
-              onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido.numeroPedido, canal: 'cliente_comercio', titulo: '🏪 Comercio' })}
+              onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido.numeroPedido, canal: 'cliente_comercio', titulo: 'Comercio' })}
               style={styles.chatBtn}
             >
-              <Text style={styles.chatIcon}>🏪</Text>
+              <FontAwesomeIcon icon={faShop} size={18} color={COLORS.primary} />
             </TouchableOpacity>
             {pedido.deliveryId && (
               <TouchableOpacity
-                onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido.numeroPedido, canal: 'delivery_cliente', titulo: '🛵 Delivery' })}
+                onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido.numeroPedido, canal: 'delivery_cliente', titulo: 'Delivery' })}
                 style={styles.chatBtn}
               >
-                <Text style={styles.chatIcon}>🛵</Text>
+                <FontAwesomeIcon icon={faMotorcycle} size={18} color={COLORS.primary} />
               </TouchableOpacity>
             )}
           </View>
@@ -216,7 +219,8 @@ const TrackingScreen = ({ route, navigation }) => {
             <Text style={styles.pedidoNum}>#{pedido.numeroPedido}</Text>
             {esRetiro && (
               <View style={styles.retiroBadge}>
-                <Text style={styles.retiroBadgeTxt}>🚶 Retiro en local</Text>
+                <FontAwesomeIcon icon={faPersonWalking} size={12} color="#388E3C" style={{ marginRight: 4 }} />
+                <Text style={styles.retiroBadgeTxt}>Retiro en local</Text>
               </View>
             )}
           </View>
@@ -224,7 +228,7 @@ const TrackingScreen = ({ route, navigation }) => {
           {pedido.programadoPara && (
             <View style={styles.programadoBox}>
               <Text style={styles.programadoTxt}>
-                🗓️ Programado para el{' '}
+                Programado para el{' '}
                 {new Date(pedido.programadoPara).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
               </Text>
             </View>
@@ -293,7 +297,7 @@ const TrackingScreen = ({ route, navigation }) => {
             </View>
             {deliveryPos ? (
               <View style={styles.trackingVivo}>
-                <Text style={styles.trackingVivoEmoji}>🛵</Text>
+                <FontAwesomeIcon icon={faMotorcycle} size={28} color={COLORS.primary} style={{ marginRight: 12 }} />
                 <View>
                   <Text style={styles.trackingVivoTxt}>Posición actualizada en tiempo real</Text>
                   <Text style={styles.trackingVivoSub}>El repartidor está en movimiento</Text>
@@ -304,7 +308,10 @@ const TrackingScreen = ({ route, navigation }) => {
             )}
             {pedido.direccionEntrega && (
               <View style={styles.trackingDireccion}>
-                <Text style={styles.trackingDireccionLabel}>📍 Entregando en</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <FontAwesomeIcon icon={faMapLocationDot} size={12} color={COLORS.primary} />
+                  <Text style={styles.trackingDireccionLabel}>Entregando en</Text>
+                </View>
                 <Text style={styles.trackingDireccionTxt}>{pedido.direccionEntrega}</Text>
               </View>
             )}
@@ -314,14 +321,20 @@ const TrackingScreen = ({ route, navigation }) => {
         {/* Dirección de entrega (cuando no está en camino) */}
         {!enCamino && !esRetiro && !cancelado && pedido.direccionEntrega && (
           <View style={styles.direccionCard}>
-            <Text style={styles.direccionTitle}>📍 Dirección de entrega</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+              <FontAwesomeIcon icon={faMapLocationDot} size={14} color={COLORS.primary} />
+              <Text style={[styles.direccionTitle, { marginBottom: 0 }]}>Dirección de entrega</Text>
+            </View>
             <Text style={styles.direccionTxt}>{pedido.direccionEntrega}</Text>
           </View>
         )}
 
         {pedido.delivery && (
           <View style={styles.deliveryCard}>
-            <Text style={styles.deliveryTitle}>🛵 Tu delivery</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+              <FontAwesomeIcon icon={faMotorcycle} size={14} color={COLORS.primary} />
+              <Text style={[styles.deliveryTitle, { marginBottom: 0 }]}>Tu delivery</Text>
+            </View>
             <Text style={styles.deliveryNombre}>{pedido.delivery.nombre}</Text>
             {pedido.delivery.rating != null && (
               <Text style={styles.deliveryRating}>⭐ {pedido.delivery.rating.toFixed(1)}</Text>
@@ -337,12 +350,18 @@ const TrackingScreen = ({ route, navigation }) => {
             <Text style={styles.modalSub}>¿Cómo estuvo tu experiencia?</Text>
             {pedido?.deliveryId && (
               <View style={styles.ratingBlock}>
-                <Text style={styles.ratingLabel}>🛵 Repartidor</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <FontAwesomeIcon icon={faMotorcycle} size={12} color={COLORS.textSecondary} />
+                  <Text style={styles.ratingLabel}>Repartidor</Text>
+                </View>
                 <StarRating value={starDelivery} onChange={setStarDelivery} />
               </View>
             )}
             <View style={styles.ratingBlock}>
-              <Text style={styles.ratingLabel}>🏪 {pedido?.Comercio?.nombre || 'Comercio'}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <FontAwesomeIcon icon={faShop} size={12} color={COLORS.textSecondary} />
+                <Text style={styles.ratingLabel}>{pedido?.Comercio?.nombre || 'Comercio'}</Text>
+              </View>
               <StarRating value={starComercio} onChange={setStarComercio} />
             </View>
             <TextInput
@@ -373,9 +392,9 @@ const styles = StyleSheet.create({
   container:   { flex: 1, backgroundColor: COLORS.background },
   center:      { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header:      { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.white, elevation: 2, gap: 8 },
-  headerBtns:  { marginLeft: 'auto', flexDirection: 'row', gap: 4 },
-  chatBtn:     { padding: 6 },
-  chatIcon:    { fontSize: 22 },
+  headerBtns:  { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chatLabel:   { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
+  chatBtn:     { padding: 6, backgroundColor: COLORS.primary + '15', borderRadius: 8 },
   backBtn:     { padding: 4, marginRight: 12 },
   backIcon:    { fontSize: 22, color: COLORS.textPrimary },
   headerTitle: { fontSize: 18, fontWeight: '700', color: COLORS.textPrimary },
@@ -383,7 +402,7 @@ const styles = StyleSheet.create({
   pedidoCard:  { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginBottom: 16, elevation: 2 },
   pedidoNum:   { fontSize: 20, fontWeight: '800', color: COLORS.primary },
   comercioNom: { fontSize: 14, color: COLORS.textSecondary, marginTop: 4 },
-  retiroBadge:    { backgroundColor: '#E8F5E9', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
+  retiroBadge:    { backgroundColor: '#E8F5E9', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, flexDirection: 'row', alignItems: 'center' },
   retiroBadgeTxt: { fontSize: 12, fontWeight: '700', color: '#388E3C' },
   tiempoTxt:      { fontSize: 13, color: '#F59E0B', fontWeight: '700', marginTop: 8 },
   programadoBox:  { marginTop: 10, backgroundColor: '#EEF2FF', borderRadius: 10, padding: 10, borderLeftWidth: 3, borderLeftColor: '#6366F1' },
@@ -419,7 +438,6 @@ const styles = StyleSheet.create({
   trackingDot:           { width: 10, height: 10, borderRadius: 5, backgroundColor: '#22C55E' },
   trackingTitle:         { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
   trackingVivo:          { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#F0FDF4', borderRadius: 12, padding: 14, marginBottom: 14 },
-  trackingVivoEmoji:     { fontSize: 36 },
   trackingVivoTxt:       { fontSize: 14, fontWeight: '700', color: '#15803D' },
   trackingVivoSub:       { fontSize: 12, color: '#16A34A', marginTop: 2 },
   trackingEspera:        { fontSize: 13, color: COLORS.textSecondary, marginBottom: 14 },

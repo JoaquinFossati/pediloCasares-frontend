@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { View, TextInput, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { COLORS } from '../../constants';
 
 const Input = ({
@@ -21,7 +23,7 @@ const Input = ({
         />
         {isPassword && (
           <TouchableOpacity onPress={() => setShowPassword(v => !v)} style={styles.iconBtn}>
-            <Text style={styles.iconText}>{showPassword ? '🙈' : '👁'}</Text>
+            <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} size={18} color={COLORS.gray} />
           </TouchableOpacity>
         )}
         {rightIcon && !isPassword && (
@@ -47,7 +49,6 @@ const styles = StyleSheet.create({
   inputError:   { borderColor: COLORS.error },
   input:        { flex: 1, height: 52, fontSize: 15, color: COLORS.textPrimary },
   iconBtn:      { padding: 8 },
-  iconText:     { fontSize: 18 },
   errorText:    { fontSize: 12, color: COLORS.error, marginTop: 4 },
 });
 

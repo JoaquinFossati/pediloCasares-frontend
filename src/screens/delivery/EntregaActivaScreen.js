@@ -7,6 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { io } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faShop, faUser, faMapLocationDot, faHouseChimney, faMap } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI } from '../../api';
 import { COLORS, fp, labelPago, WS_URL } from '../../constants';
 
@@ -120,7 +122,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
     try {
       await pedidosAPI.alertarLlegada(pedidoId);
       setAlertaEnviada(true);
-      Alert.alert('✅ Alerta enviada', 'El cliente fue notificado de que llegaste a su puerta.');
+      Alert.alert('Alerta enviada', 'El cliente fue notificado de que llegaste a su puerta.');
     } catch (err) {
       Alert.alert('Error', err.response?.data?.error || 'No se pudo enviar la alerta');
     } finally {
@@ -161,11 +163,12 @@ const EntregaActivaScreen = ({ route, navigation }) => {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Entrega en curso</Text>
         <View style={styles.headerBtns}>
-          <TouchableOpacity onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido?.numeroPedido, canal: 'comercio_delivery', titulo: '🏪 Comercio' })} style={styles.chatBtn}>
-            <Text style={styles.chatIcon}>🏪</Text>
+          <Text style={styles.chatLabel}>Chats</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido?.numeroPedido, canal: 'comercio_delivery', titulo: 'Comercio' })} style={styles.chatBtn}>
+            <FontAwesomeIcon icon={faShop} size={20} color={COLORS.primary} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido?.numeroPedido, canal: 'delivery_cliente', titulo: '🧑 Cliente' })} style={styles.chatBtn}>
-            <Text style={styles.chatIcon}>🧑</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido?.numeroPedido, canal: 'delivery_cliente', titulo: 'Cliente' })} style={styles.chatBtn}>
+            <FontAwesomeIcon icon={faUser} size={20} color={COLORS.primary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -180,37 +183,43 @@ const EntregaActivaScreen = ({ route, navigation }) => {
 
           {/* Comercio + botón de ruta */}
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>🏪 Comercio</Text>
+            <Text style={styles.sectionLabel}>Comercio</Text>
             <Text style={styles.value}>{comercio?.nombre}</Text>
-            {comercio?.direccion && <Text style={styles.valueSub}>📍 {comercio.direccion}</Text>}
+            {comercio?.direccion && <Text style={styles.valueSub}>{comercio.direccion}</Text>}
             {tieneCoordsComer && (
               <TouchableOpacity
                 style={[styles.rutaBtn, styles.rutaBtnComercio]}
                 onPress={() => abrirNavegacion(comercio.latitud, comercio.longitud, comercio.nombre)}
               >
-                <Text style={styles.rutaBtnTxt}>🗺️ Navegar al comercio</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <FontAwesomeIcon icon={faMap} size={14} color="#6366F1" />
+                  <Text style={styles.rutaBtnTxt}>Navegar al comercio</Text>
+                </View>
               </TouchableOpacity>
             )}
           </View>
 
           {/* Dirección de entrega + botón de ruta */}
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>📍 Dirección de entrega</Text>
+            <Text style={styles.sectionLabel}>Dirección de entrega</Text>
             <Text style={styles.value}>{pedido.direccionEntrega}</Text>
             {tieneCoordsDest && (
               <TouchableOpacity
                 style={[styles.rutaBtn, styles.rutaBtnEntrega]}
                 onPress={() => abrirNavegacion(pedido.latitudEntrega, pedido.longitudEntrega, 'Cliente')}
               >
-                <Text style={styles.rutaBtnTxt}>🗺️ Navegar al cliente</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <FontAwesomeIcon icon={faMap} size={14} color={COLORS.success} />
+                  <Text style={styles.rutaBtnTxt}>Navegar al cliente</Text>
+                </View>
               </TouchableOpacity>
             )}
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>👤 Cliente</Text>
+            <Text style={styles.sectionLabel}>Cliente</Text>
             <Text style={styles.value}>{cliente?.nombre}</Text>
-            {cliente?.telefono && <Text style={styles.valueSub}>📞 {cliente.telefono}</Text>}
+            {cliente?.telefono && <Text style={styles.valueSub}>{cliente.telefono}</Text>}
           </View>
 
           <View style={styles.section}>
@@ -236,7 +245,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
 
           {esRetiro && (
             <View style={styles.codigoCard}>
-              <Text style={styles.codigoCardEmoji}>🏪</Text>
+              <FontAwesomeIcon icon={faShop} size={40} color="#F59E0B" style={{ marginBottom: 8 }} />
               <Text style={styles.codigoCardTitle}>Confirmá el retiro</Text>
               <Text style={styles.codigoCardSub}>Pedile el código al comerciante para confirmar que retiraste el pedido.</Text>
               <TextInput
@@ -271,14 +280,14 @@ const EntregaActivaScreen = ({ route, navigation }) => {
             >
               {alertando
                 ? <ActivityIndicator color={COLORS.white} />
-                : <Text style={styles.alertaBtnTxt}>{alertaEnviada ? '✅ Cliente notificado' : '📍 Avisar que llegué al destino'}</Text>
+                : <Text style={styles.alertaBtnTxt}>{alertaEnviada ? 'Cliente notificado' : 'Avisar que llegué al destino'}</Text>
               }
             </TouchableOpacity>
           )}
 
           {esEntrega && (
             <View style={[styles.codigoCard, styles.codigoCardEntrega]}>
-              <Text style={styles.codigoCardEmoji}>🏠</Text>
+              <FontAwesomeIcon icon={faHouseChimney} size={40} color={COLORS.success} style={{ marginBottom: 8 }} />
               <Text style={styles.codigoCardTitle}>Confirmá la entrega</Text>
               <Text style={styles.codigoCardSub}>Pedile el código al cliente para confirmar que entregaste el pedido.</Text>
               <TextInput
@@ -299,7 +308,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
               >
                 {confirmando
                   ? <ActivityIndicator color={COLORS.white} />
-                  : <Text style={styles.confirmarBtnTxt}>✅ Confirmar entrega</Text>
+                  : <Text style={styles.confirmarBtnTxt}>Confirmar entrega</Text>
                 }
               </TouchableOpacity>
             </View>
@@ -315,9 +324,9 @@ const styles = StyleSheet.create({
   container:    { flex: 1, backgroundColor: COLORS.background },
   center:       { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header:       { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.white, elevation: 2 },
-  headerBtns:   { marginLeft: 'auto', flexDirection: 'row', gap: 4 },
-  chatBtn:      { padding: 6 },
-  chatIcon:     { fontSize: 22 },
+  headerBtns:   { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chatLabel:    { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
+  chatBtn:      { padding: 6, backgroundColor: COLORS.primary + '15', borderRadius: 8 },
   backBtn:      { padding: 4, marginRight: 12 },
   backIcon:     { fontSize: 22, color: COLORS.textPrimary },
   headerTitle:  { fontSize: 18, fontWeight: '700', color: COLORS.textPrimary },
@@ -342,7 +351,6 @@ const styles = StyleSheet.create({
   alertaBtnTxt:     { color: COLORS.white, fontWeight: '800', fontSize: 15 },
   codigoCard:        { backgroundColor: '#FFF8E1', borderRadius: 16, padding: 20, marginBottom: 12, alignItems: 'center', borderWidth: 2, borderColor: '#FDE68A' },
   codigoCardEntrega: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
-  codigoCardEmoji:   { fontSize: 40, marginBottom: 8 },
   codigoCardTitle:   { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 6 },
   codigoCardSub:     { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center', marginBottom: 20, lineHeight: 18 },
   codigoInput:       { width: 160, borderWidth: 2, borderColor: '#F59E0B', borderRadius: 14, paddingVertical: 14, fontSize: 36, fontWeight: '800', color: COLORS.textPrimary, backgroundColor: COLORS.white, letterSpacing: 10 },

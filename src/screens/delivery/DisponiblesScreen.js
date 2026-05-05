@@ -5,6 +5,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faMoneyBills, faMobileScreen, faMapLocationDot, faShop, faHouseChimney, faBox } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI, walletAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
@@ -37,8 +39,9 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
           <View style={ms.row}>
             <Text style={ms.label}>Método de pago</Text>
             <View style={[ms.pagoBadge, esEfectivo && ms.pagoBadgeEfectivo]}>
+              <FontAwesomeIcon icon={esEfectivo ? faMoneyBills : faMobileScreen} size={12} color={esEfectivo ? '#65530F' : '#1E40AF'} style={{ marginRight: 4 }} />
               <Text style={[ms.pagoTxt, esEfectivo && ms.pagoTxtEfectivo]}>
-                {esEfectivo ? '💵 Efectivo' : '🏦 Transferencia'}
+                {esEfectivo ? 'Efectivo' : 'Transferencia'}
               </Text>
             </View>
           </View>
@@ -47,16 +50,17 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
           {comercio?.latitud && comercio?.longitud && pedido.latitudEntrega && pedido.longitudEntrega && (
             <View style={ms.row}>
               <Text style={ms.label}>Distancia estimada</Text>
-              <Text style={ms.value}>
-                📍 {calcDistanciaKm(comercio.latitud, comercio.longitud, pedido.latitudEntrega, pedido.longitudEntrega).toFixed(1)} km
-              </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <FontAwesomeIcon icon={faMapLocationDot} size={12} color={COLORS.primary} />
+                <Text style={ms.value}>{calcDistanciaKm(comercio.latitud, comercio.longitud, pedido.latitudEntrega, pedido.longitudEntrega).toFixed(1)} km</Text>
+              </View>
             </View>
           )}
 
           {/* Dirección comercio */}
           {comercio && (
             <View style={ms.block}>
-              <Text style={ms.label}>🏪 Comercio (punto de retiro)</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faShop} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Comercio (punto de retiro)</Text></View>
               <Text style={ms.value}>{comercio.nombre}</Text>
               {comercio.direccion ? (
                 <Text style={ms.valueSub}>{comercio.direccion}</Text>
@@ -66,13 +70,13 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
 
           {/* Dirección destino */}
           <View style={ms.block}>
-            <Text style={ms.label}>🏠 Destino (entrega)</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faHouseChimney} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Destino (entrega)</Text></View>
             <Text style={ms.value}>{pedido.direccionEntrega}</Text>
           </View>
 
           {/* Productos */}
           <View style={ms.block}>
-            <Text style={ms.label}>📦 Productos</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faBox} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Productos</Text></View>
             {(pedido.detalles || []).map((d, i) => (
               <Text key={d.id || i} style={ms.detalle}>
                 · {d.cantidad}x {d.nombreProducto || d.producto?.nombre}
@@ -134,13 +138,20 @@ const PedidoDisponibleCard = ({ pedido, onVerDetalle, saldoPropio }) => {
         <Text style={styles.cardNum}>#{pedido.numeroPedido}</Text>
         <Text style={styles.cardTotal}>${fp(pedido.total)}</Text>
       </View>
-      <Text style={styles.comercio}>🏪 {pedido.comercio?.nombre || pedido.Comercio?.nombre}</Text>
-      <Text style={styles.direccion}>📍 {pedido.direccionEntrega}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+        <FontAwesomeIcon icon={faShop} size={13} color={COLORS.textPrimary} />
+        <Text style={styles.comercio}>{pedido.comercio?.nombre || pedido.Comercio?.nombre}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+        <FontAwesomeIcon icon={faMapLocationDot} size={13} color={COLORS.textSecondary} />
+        <Text style={styles.direccion}>{pedido.direccionEntrega}</Text>
+      </View>
       <View style={styles.metaRow}>
         <Text style={styles.items}>{pedido.detalles?.length || 0} items</Text>
         <View style={[styles.pagoBadge, esEfectivo && styles.pagoBadgeEfectivo]}>
+          <FontAwesomeIcon icon={esEfectivo ? faMoneyBills : faMobileScreen} size={12} color={esEfectivo ? '#65530F' : '#1E40AF'} style={{ marginRight: 4 }} />
           <Text style={[styles.pagoTxt, esEfectivo && styles.pagoTxtEfectivo]}>
-            {esEfectivo ? '💵 Efectivo' : '🏦 Transferencia'}
+            {esEfectivo ? 'Efectivo' : 'Transferencia'}
           </Text>
         </View>
       </View>
@@ -258,11 +269,11 @@ const styles = StyleSheet.create({
   cardTop:      { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
   cardNum:      { fontSize: 16, fontWeight: '800', color: COLORS.textPrimary },
   cardTotal:    { fontSize: 16, fontWeight: '800', color: COLORS.primary },
-  comercio:     { fontSize: 14, color: COLORS.textPrimary, marginBottom: 6 },
-  direccion:    { fontSize: 13, color: COLORS.textSecondary, marginBottom: 8 },
+  comercio:     { fontSize: 14, color: COLORS.textPrimary },
+  direccion:    { fontSize: 13, color: COLORS.textSecondary },
   metaRow:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   items:        { fontSize: 13, color: COLORS.textSecondary },
-  pagoBadge:         { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: COLORS.grayLight },
+  pagoBadge:         { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: COLORS.grayLight, flexDirection: 'row', alignItems: 'center' },
   pagoBadgeEfectivo: { backgroundColor: '#FFF8E1' },
   pagoTxt:           { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
   pagoTxtEfectivo:   { color: '#B45309' },
@@ -288,7 +299,7 @@ const ms = StyleSheet.create({
   valueSub: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
   detalle:  { fontSize: 14, color: COLORS.textPrimary, marginTop: 2 },
   total:    { fontSize: 20, fontWeight: '900', color: COLORS.primary },
-  pagoBadge:         { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: COLORS.grayLight },
+  pagoBadge:         { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, backgroundColor: COLORS.grayLight, flexDirection: 'row', alignItems: 'center' },
   pagoBadgeEfectivo: { backgroundColor: '#FFF8E1' },
   pagoTxt:           { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   pagoTxtEfectivo:   { color: '#B45309' },

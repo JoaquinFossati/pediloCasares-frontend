@@ -1,10 +1,11 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Text, DeviceEventEmitter } from 'react-native';
+import { DeviceEventEmitter } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faUser } from '@fortawesome/free-solid-svg-icons';
+import { faChartColumn, faCartShopping, faPizzaSlice, faClipboardList, faSackDollar } from '@fortawesome/free-solid-svg-icons';
+import { faUser } from '@fortawesome/free-regular-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
 
@@ -34,8 +35,8 @@ const PedidosStack = () => (
   </Stack.Navigator>
 );
 
-const icon = (emoji) => ({ focused }) => (
-  <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.5 }}>{emoji}</Text>
+const faIcon = (iconDef) => ({ color }) => (
+  <FontAwesomeIcon icon={iconDef} size={22} color={color} />
 );
 
 const ComercianteTabs = () => {
@@ -50,12 +51,12 @@ const ComercianteTabs = () => {
         tabBarStyle: { height: 60 + insets.bottom, paddingBottom: 8 + insets.bottom, paddingTop: 4 },
       })}
     >
-      <Tab.Screen name="Dashboard" component={DashboardStack}  options={{ tabBarIcon: icon('📊'), title: 'Dashboard' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
-      <Tab.Screen name="Pedidos"   component={PedidosStack}    options={{ tabBarIcon: icon('🛒'), title: 'Pedidos' }}   listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
-      <Tab.Screen name="Productos" component={ProductosScreen}  options={{ tabBarIcon: icon('🍕'), title: 'Productos' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
-      <Tab.Screen name="Historial" component={HistorialScreen}  options={{ tabBarIcon: icon('📋'), title: 'Historial' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
-      <Tab.Screen name="Billetera" component={BilleteraScreen}  options={{ tabBarIcon: icon('💰'), title: 'Billetera' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
-      <Tab.Screen name="Perfil"    component={PerfilScreen}     options={{ tabBarIcon: ({ color }) => <FontAwesomeIcon icon={faUser} size={22} color={color} />, title: 'Perfil' }}    listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Dashboard" component={DashboardStack}  options={{ tabBarIcon: faIcon(faChartColumn),   title: 'Dashboard' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Pedidos"   component={PedidosStack}    options={{ tabBarIcon: faIcon(faCartShopping),  title: 'Pedidos' }}   listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Productos" component={ProductosScreen}  options={{ tabBarIcon: faIcon(faPizzaSlice),    title: 'Productos' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Historial" component={HistorialScreen}  options={{ tabBarIcon: faIcon(faClipboardList), title: 'Historial' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Billetera" component={BilleteraScreen}  options={{ tabBarIcon: faIcon(faSackDollar),    title: 'Billetera' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
+      <Tab.Screen name="Perfil"    component={PerfilScreen}     options={{ tabBarIcon: faIcon(faUser),          title: 'Perfil' }}    listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />
     </Tab.Navigator>
   );
 };

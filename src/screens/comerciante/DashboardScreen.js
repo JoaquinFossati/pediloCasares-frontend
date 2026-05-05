@@ -5,15 +5,17 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faPenToSquare, faBell, faSackDollar, faBox, faStar } from '@fortawesome/free-solid-svg-icons';
 import { dashboardAPI, comerciosAPI } from '../../api';
 import { useSocket } from '../../hooks/useSocket';
 import Card from '../../components/common/Card';
 import StatsBar from '../../components/common/StatsBar';
 import { COLORS, fp } from '../../constants';
 
-const KPICard = ({ emoji, valor, label }) => (
+const KPICard = ({ icon, valor, label }) => (
   <Card style={styles.kpiCard}>
-    <Text style={styles.kpiEmoji}>{emoji}</Text>
+    <FontAwesomeIcon icon={icon} size={24} color={COLORS.primary} />
     <Text style={styles.kpiValor}>{valor}</Text>
     <Text style={styles.kpiLabel}>{label}</Text>
   </Card>
@@ -95,11 +97,12 @@ const DashboardComercioScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <ScrollView ref={scrollRef} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}>
         <View style={styles.header}>
-          <Text style={styles.title}>Dashboard 📊</Text>
+          <Text style={styles.title}>Dashboard</Text>
           {dashboard?.comercio && (
             <>
               <TouchableOpacity style={styles.editComercioBtn} onPress={() => navigation.navigate('MiComercio')}>
-                <Text style={styles.editComercioBtnTxt}>✏️ Editar</Text>
+                <FontAwesomeIcon icon={faPenToSquare} size={14} color={COLORS.textSecondary} />
+                <Text style={[styles.editComercioBtnTxt, { marginLeft: 4 }]}>Editar</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.estadoBadge, { backgroundColor: dashboard.comercio.estado === 'abierto' ? COLORS.success + '20' : '#F5F5F5' }]}
@@ -122,9 +125,9 @@ const DashboardComercioScreen = ({ navigation }) => {
         {dashboard && (
           <>
             <View style={styles.kpisRow}>
-              <KPICard emoji="💰" valor={`$${fp(dashboard.ventasHoy || 0)}`} label="Ventas hoy" />
-              <KPICard emoji="📦" valor={dashboard.pedidosHoy || 0}       label="Pedidos hoy" />
-              <KPICard emoji="⭐" valor={dashboard.comercio?.rating?.toFixed(1) || '—'} label="Rating" />
+              <KPICard icon={faSackDollar} valor={`$${fp(dashboard.ventasHoy || 0)}`} label="Ventas hoy" />
+              <KPICard icon={faBox}        valor={dashboard.pedidosHoy || 0}          label="Pedidos hoy" />
+              <KPICard icon={faStar}       valor={dashboard.comercio?.rating?.toFixed(1) || '—'} label="Rating" />
             </View>
 
             {dashboard.pedidosPendientes > 0 && (
@@ -132,8 +135,9 @@ const DashboardComercioScreen = ({ navigation }) => {
                 style={styles.alertBanner}
                 onPress={() => navigation.navigate('Pedidos')}
               >
+                <FontAwesomeIcon icon={faBell} size={16} color={COLORS.white} style={{ marginRight: 8 }} />
                 <Text style={styles.alertText}>
-                  🔔 Tenés {dashboard.pedidosPendientes} pedido{dashboard.pedidosPendientes > 1 ? 's' : ''} nuevo{dashboard.pedidosPendientes > 1 ? 's' : ''}
+                  Tenés {dashboard.pedidosPendientes} pedido{dashboard.pedidosPendientes > 1 ? 's' : ''} nuevo{dashboard.pedidosPendientes > 1 ? 's' : ''}
                 </Text>
                 <Text style={styles.alertArrow}>→</Text>
               </TouchableOpacity>
@@ -169,14 +173,13 @@ const styles = StyleSheet.create({
   container:   { flex: 1, backgroundColor: COLORS.background },
   header:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
   title:       { fontSize: 24, fontWeight: '800', color: COLORS.textPrimary },
-  editComercioBtn:    { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: COLORS.grayMid, marginRight: 8 },
+  editComercioBtn:    { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: COLORS.grayMid, marginRight: 8, flexDirection: 'row', alignItems: 'center' },
   editComercioBtnTxt: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
   estadoBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
   estadoText:  { fontSize: 13, fontWeight: '700' },
   statsBar:    { marginHorizontal: 20, marginBottom: 16 },
   kpisRow:     { flexDirection: 'row', paddingHorizontal: 20, gap: 10, marginVertical: 16 },
   kpiCard:     { flex: 1, alignItems: 'center', padding: 12 },
-  kpiEmoji:    { fontSize: 24 },
   kpiValor:    { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary, marginTop: 4 },
   kpiLabel:    { fontSize: 11, color: COLORS.textSecondary, marginTop: 2, textAlign: 'center' },
   alertBanner: { marginHorizontal: 20, marginBottom: 16, backgroundColor: COLORS.primary, borderRadius: 14, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },

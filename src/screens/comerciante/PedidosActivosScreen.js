@@ -7,7 +7,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faList, faTableCells } from '@fortawesome/free-solid-svg-icons';
+import { faList, faTableCells, faMotorcycle, faPersonWalking, faBell, faBox, faCalendarDays, faUser, faPhone, faMapLocationDot, faComment, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI } from '../../api';
 import { useSocket } from '../../hooks/useSocket';
 import { COLORS, fp, labelPago } from '../../constants';
@@ -59,7 +59,7 @@ const PedidoCardGrid = ({ pedido, onVerDetalle }) => {
       {/* Footer: total + tipo entrega */}
       <View style={styles.gridFooter}>
         <Text style={styles.gridTotal}>${fp(pedido.total)}</Text>
-        <Text style={styles.gridTipo}>{esRetiro ? '🚶' : '🛵'}</Text>
+        <FontAwesomeIcon icon={esRetiro ? faPersonWalking : faMotorcycle} size={14} color={COLORS.textSecondary} />
       </View>
     </TouchableOpacity>
   );
@@ -84,7 +84,7 @@ const PedidoCard = ({ pedido, onCambiarEstado, onCancelar, onChat, onCodigoRetir
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {esRetiro && (
               <View style={styles.retiroBadge}>
-                <Text style={styles.retiroBadgeTxt}>🚶 Retiro</Text>
+                <FontAwesomeIcon icon={faPersonWalking} size={12} color="#4A5568" style={{ marginRight: 4 }} /><Text style={styles.retiroBadgeTxt}>Retiro</Text>
               </View>
             )}
             <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
@@ -93,7 +93,10 @@ const PedidoCard = ({ pedido, onCambiarEstado, onCancelar, onChat, onCodigoRetir
           </View>
         </View>
 
-        <Text style={styles.clienteNombre}>👤 {pedido.cliente?.nombre || pedido.Cliente?.nombre}</Text>
+        <View style={styles.clienteRow}>
+          <FontAwesomeIcon icon={faUser} size={12} color={COLORS.textSecondary} style={{ marginRight: 4 }} />
+          <Text style={styles.clienteNombre}>{pedido.cliente?.nombre || pedido.Cliente?.nombre}</Text>
+        </View>
 
         {/* Preview de items */}
         <Text style={styles.itemsPreview} numberOfLines={2}>
@@ -121,11 +124,11 @@ const PedidoCard = ({ pedido, onCambiarEstado, onCancelar, onChat, onCodigoRetir
       {/* Acciones */}
       <View style={styles.actionsRow}>
         <TouchableOpacity style={[styles.actionBtn, styles.chatBtn]} onPress={() => onChat('cliente_comercio')}>
-          <Text style={styles.chatBtnText}>🧑</Text>
+          <FontAwesomeIcon icon={faUser} size={16} color={COLORS.primary} />
         </TouchableOpacity>
         {pedido.deliveryId && (
           <TouchableOpacity style={[styles.actionBtn, styles.chatBtn]} onPress={() => onChat('comercio_delivery')}>
-            <Text style={styles.chatBtnText}>🛵</Text>
+            <FontAwesomeIcon icon={faMotorcycle} size={16} color={COLORS.primary} />
           </TouchableOpacity>
         )}
         {['pendiente', 'preparando'].includes(pedido.estado) && (
@@ -183,7 +186,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
               {esRetiro && (
                 <View style={styles.retiroBadge}>
-                  <Text style={styles.retiroBadgeTxt}>🚶 Retiro</Text>
+                  <FontAwesomeIcon icon={faPersonWalking} size={12} color="#4A5568" style={{ marginRight: 4 }} /><Text style={styles.retiroBadgeTxt}>Retiro</Text>
                 </View>
               )}
               <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
@@ -196,9 +199,15 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
             {/* Cliente */}
             <View style={styles.detalleSeccion}>
               <Text style={styles.detalleSectionTitle}>CLIENTE</Text>
-              <Text style={styles.detalleValor}>👤 {pedido.cliente?.nombre || pedido.Cliente?.nombre}</Text>
+              <View style={styles.detalleValorRow}>
+                <FontAwesomeIcon icon={faUser} size={13} color={COLORS.textPrimary} style={{ marginRight: 6 }} />
+                <Text style={styles.detalleValor}>{pedido.cliente?.nombre || pedido.Cliente?.nombre}</Text>
+              </View>
               {pedido.cliente?.telefono && (
-                <Text style={styles.detalleValorSub}>📞 {pedido.cliente.telefono}</Text>
+                <View style={styles.detalleValorRow}>
+                  <FontAwesomeIcon icon={faPhone} size={13} color={COLORS.textSecondary} style={{ marginRight: 6 }} />
+                  <Text style={styles.detalleValorSub}>{pedido.cliente.telefono}</Text>
+                </View>
               )}
             </View>
 
@@ -206,7 +215,10 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
             {!esRetiro && pedido.direccionEntrega && (
               <View style={styles.detalleSeccion}>
                 <Text style={styles.detalleSectionTitle}>DIRECCIÓN DE ENTREGA</Text>
-                <Text style={styles.detalleValor}>📍 {pedido.direccionEntrega}</Text>
+                <View style={styles.detalleValorRow}>
+                  <FontAwesomeIcon icon={faMapLocationDot} size={13} color={COLORS.primary} style={{ marginRight: 6 }} />
+                  <Text style={styles.detalleValor}>{pedido.direccionEntrega}</Text>
+                </View>
               </View>
             )}
 
@@ -214,7 +226,10 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
             {fechaEncargue && (
               <View style={[styles.detalleSeccion, { backgroundColor: '#EEF2FF', borderRadius: 10, borderLeftWidth: 3, borderLeftColor: '#6366F1' }]}>
                 <Text style={[styles.detalleSectionTitle, { color: '#4338CA' }]}>PEDIDO PROGRAMADO</Text>
-                <Text style={[styles.detalleValor, { color: '#4338CA' }]}>🗓️ Para el {fechaEncargue}</Text>
+                <View style={styles.detalleValorRow}>
+                  <FontAwesomeIcon icon={faCalendarDays} size={13} color="#4338CA" style={{ marginRight: 6 }} />
+                  <Text style={[styles.detalleValor, { color: '#4338CA' }]}>Para el {fechaEncargue}</Text>
+                </View>
               </View>
             )}
 
@@ -222,7 +237,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
             {tiempoMax && pedido.estado === 'preparando' && (
               <View style={styles.detalleSeccion}>
                 <Text style={styles.detalleSectionTitle}>TIEMPO ESTIMADO</Text>
-                <Text style={[styles.detalleValor, { color: '#F59E0B' }]}>⏱ ~{tiempoMax} min</Text>
+                <Text style={[styles.detalleValor, { color: '#F59E0B' }]}>~{tiempoMax} min</Text>
               </View>
             )}
 
@@ -246,7 +261,10 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
                     </View>
                   )}
                   {d.observaciones ? (
-                    <Text style={styles.detalleObsTxt}>💬 {d.observaciones}</Text>
+                    <View style={styles.detalleValorRow}>
+                      <FontAwesomeIcon icon={faComment} size={11} color={COLORS.textSecondary} style={{ marginRight: 4 }} />
+                      <Text style={styles.detalleObsTxt}>{d.observaciones}</Text>
+                    </View>
                   ) : null}
                 </View>
               ))}
@@ -289,7 +307,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
               style={[styles.detalleAccionBtn, styles.detalleChatBtn]}
               onPress={() => { onClose(); onChat('cliente_comercio'); }}
             >
-              <Text style={styles.detalleChatIcon}>🧑</Text>
+              <FontAwesomeIcon icon={faUser} size={18} color={COLORS.primary} />
             </TouchableOpacity>
 
             {/* Chat delivery (solo si hay delivery asignado) */}
@@ -298,7 +316,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
                 style={[styles.detalleAccionBtn, styles.detalleChatBtn]}
                 onPress={() => { onClose(); onChat('comercio_delivery'); }}
               >
-                <Text style={styles.detalleChatIcon}>🛵</Text>
+                <FontAwesomeIcon icon={faMotorcycle} size={18} color={COLORS.primary} />
               </TouchableOpacity>
             )}
 
@@ -500,10 +518,10 @@ const PedidosActivosScreen = ({ navigation }) => {
 
   // En modo grilla agrupamos los items en pares para renderizar 2 columnas
   const SECCIONES = [
-    { key: 'sinAceptar',   title: 'Sin aceptar',          emoji: '🔔', color: '#E65100', bg: '#FFF3E0', rawData: sinAceptar },
-    { key: 'preparacion',  title: 'Preparación',           emoji: '👨‍🍳', color: '#1565C0', bg: '#E3F2FD', rawData: preparando },
-    { key: 'espera',       title: 'En espera de retiro',   emoji: '📦', color: '#6A1B9A', bg: '#F3E5F5', rawData: esperaRetiro },
-    { key: 'programados',  title: 'Programados',           emoji: '🗓️', color: '#4338CA', bg: '#EEF2FF', rawData: programados },
+    { key: 'sinAceptar',   title: 'Sin aceptar',          icon: faBell,         color: '#E65100', bg: '#FFF3E0', rawData: sinAceptar },
+    { key: 'preparacion',  title: 'Preparación',           icon: faBox,          color: '#1565C0', bg: '#E3F2FD', rawData: preparando },
+    { key: 'espera',       title: 'En espera de retiro',   icon: faBox,          color: '#6A1B9A', bg: '#F3E5F5', rawData: esperaRetiro },
+    { key: 'programados',  title: 'Programados',           icon: faCalendarDays, color: '#4338CA', bg: '#EEF2FF', rawData: programados },
   ]
     .filter(s => s.rawData.length > 0)
     .map(s => ({ ...s, data: vistaGrid ? toPairs(s.rawData) : s.rawData }));
@@ -536,7 +554,7 @@ const PedidosActivosScreen = ({ navigation }) => {
 
       {/* Buscador */}
       <View style={styles.searchRow}>
-        <Text style={styles.searchIcon}>🔍</Text>
+        <FontAwesomeIcon icon={faMagnifyingGlass} size={15} color={COLORS.gray} style={{ marginRight: 8 }} />
         <TextInput
           style={styles.searchInput}
           placeholder="Buscar por #pedido, cliente, dirección..."
@@ -574,7 +592,7 @@ const PedidosActivosScreen = ({ navigation }) => {
         ListHeaderComponent={listHeader}
         renderSectionHeader={({ section }) => (
           <View style={[styles.seccionHeader, { borderLeftColor: section.color }]}>
-            <Text style={styles.seccionEmoji}>{section.emoji}</Text>
+            <FontAwesomeIcon icon={section.icon} size={16} color={section.color} style={{ marginRight: 6 }} />
             <Text style={[styles.seccionTitulo, { color: section.color }]}>{section.title}</Text>
             <View style={[styles.seccionBadge, { backgroundColor: section.color }]}>
               <Text style={styles.seccionBadgeTxt}>{section.rawData.length}</Text>
@@ -604,7 +622,7 @@ const PedidosActivosScreen = ({ navigation }) => {
               onCambiarEstado={onCambiarEstado}
               onCancelar={() => abrirCancelar(item.id)}
               onCodigoRetiro={abrirCodigoRetiro}
-              onChat={(canal) => navigation.navigate('Chat', { pedidoId: item.id, numeroPedido: item.numeroPedido, canal, titulo: canal === 'comercio_delivery' ? '🛵 Delivery' : '🧑 Cliente' })}
+              onChat={(canal) => navigation.navigate('Chat', { pedidoId: item.id, numeroPedido: item.numeroPedido, canal, titulo: canal === 'comercio_delivery' ? 'Delivery' : 'Cliente' })}
               onVerDetalle={() => { setPedidoDetalle(item); setDetalleModal(true); }}
             />
           );
@@ -633,7 +651,7 @@ const PedidosActivosScreen = ({ navigation }) => {
           pedidoId: pedidoDetalle.id,
           numeroPedido: pedidoDetalle.numeroPedido,
           canal,
-          titulo: canal === 'comercio_delivery' ? '🛵 Delivery' : '🧑 Cliente',
+          titulo: canal === 'comercio_delivery' ? 'Delivery' : 'Cliente',
         })}
       />
 
@@ -715,7 +733,6 @@ const styles = StyleSheet.create({
   countText:   { color: COLORS.white, fontWeight: '800', fontSize: 14 },
   // Buscador
   searchRow:       { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, backgroundColor: COLORS.background, borderRadius: 12, paddingHorizontal: 12, borderWidth: 1, borderColor: COLORS.grayMid },
-  searchIcon:      { fontSize: 16, marginRight: 6 },
   searchInput:     { flex: 1, height: 42, fontSize: 14, color: COLORS.textPrimary },
   searchClearBtn:  { padding: 6 },
   searchClearTxt:  { fontSize: 14, color: COLORS.textSecondary, fontWeight: '700' },
@@ -727,7 +744,6 @@ const styles = StyleSheet.create({
   toggleBtnActivo: { backgroundColor: COLORS.primary },
   // Sección headers
   seccionHeader:    { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20, marginBottom: 10, paddingLeft: 12, borderLeftWidth: 4, borderRadius: 2 },
-  seccionEmoji:     { fontSize: 16 },
   seccionTitulo:    { flex: 1, fontSize: 15, fontWeight: '800', letterSpacing: 0.3 },
   seccionBadge:     { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   seccionBadgeTxt:  { color: '#fff', fontSize: 12, fontWeight: '800' },
@@ -749,7 +765,8 @@ const styles = StyleSheet.create({
   cardFecha:   { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
   estadoBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   estadoText:  { fontSize: 12, fontWeight: '700' },
-  clienteNombre: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 8 },
+  clienteRow:    { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  clienteNombre: { fontSize: 14, color: COLORS.textSecondary },
   detalle:        { fontSize: 13, color: COLORS.textPrimary, marginBottom: 2 },
   variantesDetalle:    { paddingLeft: 20, marginBottom: 4 },
   varianteDetalleText: { fontSize: 12, color: COLORS.textSecondary },
@@ -760,13 +777,12 @@ const styles = StyleSheet.create({
   verDetalleTxt: { fontSize: 12, color: COLORS.primary, fontWeight: '700' },
   actionsRow:  { flexDirection: 'row', gap: 8, marginTop: 12 },
   actionBtn:   { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  chatBtn:     { backgroundColor: COLORS.grayLight, flex: 0, paddingHorizontal: 14 },
-  chatBtnText: { fontSize: 16 },
+  chatBtn:     { backgroundColor: COLORS.primary + '15', flex: 0, paddingHorizontal: 14 },
   cancelBtn:   { backgroundColor: '#FFF0F0', borderWidth: 1, borderColor: COLORS.error },
   cancelBtnText: { color: COLORS.error, fontWeight: '700', fontSize: 13 },
   nextBtn:     { backgroundColor: COLORS.primary },
   nextBtnText: { color: COLORS.white, fontWeight: '700' },
-  retiroBadge:    { backgroundColor: '#E8F5E9', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
+  retiroBadge:    { backgroundColor: '#E8F5E9', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, flexDirection: 'row', alignItems: 'center' },
   retiroBadgeTxt: { fontSize: 11, fontWeight: '700', color: '#388E3C' },
   tiempoTxt:   { fontSize: 12, color: '#F59E0B', fontWeight: '700', marginBottom: 6 },
   encargueBox: { backgroundColor: '#EEF2FF', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 8, alignSelf: 'flex-start', borderLeftWidth: 3, borderLeftColor: '#6366F1' },
@@ -804,8 +820,8 @@ const styles = StyleSheet.create({
   // Acciones dentro del modal detalle
   detalleAcciones:    { flexDirection: 'row', gap: 8, marginTop: 14 },
   detalleAccionBtn:   { flex: 1, paddingVertical: 13, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  detalleChatBtn:     { flex: 0, paddingHorizontal: 16, backgroundColor: COLORS.grayLight },
-  detalleChatIcon:    { fontSize: 18 },
+  detalleChatBtn:     { flex: 0, paddingHorizontal: 16, backgroundColor: COLORS.primary + '15' },
+  detalleValorRow:    { flexDirection: 'row', alignItems: 'center', marginBottom: 2 },
   detalleCancelBtn:   { backgroundColor: '#FFF0F0', borderWidth: 1, borderColor: COLORS.error },
   detalleCancelTxt:   { color: COLORS.error, fontWeight: '700', fontSize: 13 },
   detalleNextBtn:     { backgroundColor: COLORS.primary },

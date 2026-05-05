@@ -5,6 +5,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faShop, faStar, faSackDollar, faCamera } from '@fortawesome/free-solid-svg-icons';
 import { dashboardAPI, comerciosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
@@ -59,10 +61,10 @@ const CardPreview = ({ form }) => {
   const nombre  = form.nombre      || 'Nombre del comercio';
   const desc    = form.descripcion || 'Descripción del comercio';
 
-  const Portada = ({ style, emojiSize }) => form.foto
+  const Portada = ({ style, iconSize }) => form.foto
     ? <Image source={{ uri: form.foto }} style={style} resizeMode="cover" />
     : <View style={[style, { justifyContent: 'center', alignItems: 'center', backgroundColor: accento + '22' }]}>
-        <Text style={{ fontSize: emojiSize }}>🏪</Text>
+        <FontAwesomeIcon icon={faShop} size={iconSize} color={accento} />
       </View>;
 
   const Logo = ({ size, borderWidth }) => (
@@ -70,7 +72,7 @@ const CardPreview = ({ form }) => {
       {form.logo
         ? <Image source={{ uri: form.logo }} style={{ width: '100%', height: '100%' }} />
         : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-            <Text style={{ fontSize: size * 0.45 }}>🏪</Text>
+            <FontAwesomeIcon icon={faShop} size={Math.round(size * 0.45)} color={accento} />
           </View>
       }
     </View>
@@ -82,7 +84,7 @@ const CardPreview = ({ form }) => {
       <Text style={pv.modeLabel}>Lista</Text>
       <View style={[pv.card, { backgroundColor: bg, borderColor: accento + '44' }]}>
         <View style={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden' }}>
-          <Portada style={pv.listImage} emojiSize={36} />
+          <Portada style={pv.listImage} iconSize={36} />
           <View style={[pv.estadoBadge, { backgroundColor: COLORS.success }]}>
             <Text style={pv.estadoTxt}>ABIERTO</Text>
           </View>
@@ -98,9 +100,11 @@ const CardPreview = ({ form }) => {
             </View>
             <Text style={[pv.desc, { color: txt + 'AA' }]} numberOfLines={1}>{desc}</Text>
             <View style={pv.meta}>
-              <Text style={[pv.metaItem, { color: txt + '99' }]}>⭐ 4.8</Text>
+              <FontAwesomeIcon icon={faStar} size={11} color={txt + '99'} style={{ marginRight: 2 }} />
+              <Text style={[pv.metaItem, { color: txt + '99' }]}>4.8</Text>
               <Text style={[pv.metaDot,  { color: txt + '55' }]}>·</Text>
-              <Text style={[pv.metaItem, { color: txt + '99' }]}>💰 Envío $300</Text>
+              <FontAwesomeIcon icon={faSackDollar} size={11} color={txt + '99'} style={{ marginRight: 2 }} />
+              <Text style={[pv.metaItem, { color: txt + '99' }]}>Envío $300</Text>
             </View>
           </View>
         </View>
@@ -112,7 +116,7 @@ const CardPreview = ({ form }) => {
         {[0, 1].map(i => (
           <View key={i} style={[pv.gridCard, { backgroundColor: bg, borderColor: accento + '44', flex: 1 }]}>
             <View style={{ borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden' }}>
-              <Portada style={pv.gridImage} emojiSize={28} />
+              <Portada style={pv.gridImage} iconSize={28} />
               <View style={[pv.gridDot, { backgroundColor: COLORS.success }]} />
             </View>
             <View style={[pv.gridBody, { flexDirection: 'row', alignItems: 'flex-start', padding: 8 }]}>
@@ -122,7 +126,10 @@ const CardPreview = ({ form }) => {
               <View style={{ flex: 1, paddingLeft: 7, paddingTop: 4 }}>
                 <Text style={[pv.gridName, { color: txt }]} numberOfLines={2}>{nombre}</Text>
                 {form.tipo ? <Text style={[pv.gridTipo, { color: accento }]}>{form.tipo}</Text> : null}
-                <Text style={[pv.gridRating, { color: txt + '99' }]}>⭐ 4.8</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <FontAwesomeIcon icon={faStar} size={11} color={txt + '99'} style={{ marginRight: 2 }} />
+                  <Text style={[pv.gridRating, { color: txt + '99' }]}>4.8</Text>
+                </View>
               </View>
             </View>
           </View>
@@ -332,7 +339,7 @@ const MiComercioScreen = ({ navigation }) => {
             {form.foto
               ? <Image source={{ uri: form.foto }} style={styles.fotoPortadaImg} />
               : <View style={styles.fotoPortadaPlaceholder}>
-                  <Text style={styles.fotoPortadaEmoji}>🏪</Text>
+                  <FontAwesomeIcon icon={faShop} size={40} color={COLORS.textSecondary} style={{ marginBottom: 8 }} />
                   <Text style={styles.fotoPortadaTexto}>Foto de portada</Text>
                   <Text style={styles.fotoPortadaHint}>Relación 16:9 recomendada</Text>
                 </View>
@@ -340,7 +347,10 @@ const MiComercioScreen = ({ navigation }) => {
             <View style={styles.fotoPortadaOverlay}>
               {subiendo
                 ? <ActivityIndicator color={COLORS.white} />
-                : <Text style={styles.fotoPortadaOverlayTxt}>📷  {form.foto ? 'Cambiar foto' : 'Agregar foto'}</Text>
+                : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <FontAwesomeIcon icon={faCamera} size={14} color={COLORS.white} />
+                    <Text style={styles.fotoPortadaOverlayTxt}>{form.foto ? 'Cambiar foto' : 'Agregar foto'}</Text>
+                  </View>
               }
             </View>
           </TouchableOpacity>
@@ -352,7 +362,7 @@ const MiComercioScreen = ({ navigation }) => {
               {form.logo
                 ? <Image source={{ uri: form.logo }} style={styles.logoCircleImg} />
                 : <View style={styles.logoCirclePlaceholder}>
-                    <Text style={styles.logoCircleEmoji}>🏪</Text>
+                    <FontAwesomeIcon icon={faShop} size={36} color={COLORS.textSecondary} />
                   </View>
               }
               {subiendoLogo && (
@@ -432,7 +442,7 @@ const MiComercioScreen = ({ navigation }) => {
 
           {/* ── Horarios por día ── */}
           <View style={styles.sectionDivider}>
-            <Text style={styles.sectionDividerTxt}>🕐 Horarios por día</Text>
+            <Text style={styles.sectionDividerTxt}>Horarios por día</Text>
           </View>
 
           {DIAS.map(({ key, label }) => {
@@ -482,7 +492,7 @@ const MiComercioScreen = ({ navigation }) => {
 
           {/* ── Diseño del card ── */}
           <View style={styles.sectionDivider}>
-            <Text style={styles.sectionDividerTxt}>🎨 Diseño del card</Text>
+            <Text style={styles.sectionDividerTxt}>Diseño del card</Text>
           </View>
 
           <Text style={styles.temaHint}>
@@ -572,7 +582,6 @@ const styles = StyleSheet.create({
   fotoPortada:           { width: '100%', height: 180, backgroundColor: COLORS.grayLight, borderRadius: 14, overflow: 'hidden', marginBottom: 20 },
   fotoPortadaImg:        { width: '100%', height: '100%' },
   fotoPortadaPlaceholder:{ flex: 1, justifyContent: 'center', alignItems: 'center' },
-  fotoPortadaEmoji:      { fontSize: 40 },
   fotoPortadaTexto:      { fontSize: 15, fontWeight: '700', color: COLORS.textSecondary, marginTop: 8 },
   fotoPortadaHint:       { fontSize: 12, color: COLORS.gray, marginTop: 4 },
   fotoPortadaOverlay:    { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.45)', paddingVertical: 10, alignItems: 'center' },
@@ -582,7 +591,6 @@ const styles = StyleSheet.create({
   logoCircle:            { width: 88, height: 88, borderRadius: 44, overflow: 'hidden', backgroundColor: COLORS.grayLight, borderWidth: 2, borderColor: COLORS.grayMid },
   logoCircleImg:         { width: '100%', height: '100%' },
   logoCirclePlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  logoCircleEmoji:       { fontSize: 36 },
   logoCircleOverlay:     { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
   logoInfo:              { flex: 1 },
   logoInfoTxt:           { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary, marginBottom: 3 },

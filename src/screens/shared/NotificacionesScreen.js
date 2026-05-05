@@ -5,6 +5,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faBell } from '@fortawesome/free-solid-svg-icons';
 import { notificacionesAPI } from '../../api';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import { COLORS } from '../../constants';
@@ -116,7 +118,7 @@ const NotificacionesScreen = ({ navigation }) => {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyEmoji}>🔔</Text>
+            <FontAwesomeIcon icon={faBell} size={56} color={COLORS.grayMid} style={{ marginBottom: 16 }} />
             <Text style={styles.emptyTitle}>Sin notificaciones</Text>
             <Text style={styles.emptySubtitle}>Acá aparecerán las novedades de tus pedidos</Text>
           </View>
@@ -153,7 +155,6 @@ const styles = StyleSheet.create({
   fecha:          { fontSize: 11, color: COLORS.grayMid, marginTop: 6 },
   // Empty
   empty:          { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 40 },
-  emptyEmoji:     { fontSize: 56, marginBottom: 16 },
   emptyTitle:     { fontSize: 18, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8 },
   emptySubtitle:  { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 20 },
 });
