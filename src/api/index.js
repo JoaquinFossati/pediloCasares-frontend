@@ -65,6 +65,7 @@ export const productosAPI = {
   subirFoto:        (formData) => api.post('/upload/producto', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   }),
+  importar:         (productos) => api.post('/productos/importar', { productos }),
 };
 
 // ── Pedidos ───────────────────────────────────────────────────────────

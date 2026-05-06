@@ -19,7 +19,7 @@ const FORM_VACIO = {
   tieneVariantes: false, variantes: [], unidadesMaximas: '',
 };
 
-const ProductosScreen = () => {
+const ProductosScreen = ({ navigation }) => {
   const [productos, setProductos]     = useState([]);
   const [categorias, setCategorias]   = useState([]);
   const [comercioId, setComercioId]   = useState(null);
@@ -378,9 +378,14 @@ const ProductosScreen = () => {
     <>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Mis productos</Text>
-        <TouchableOpacity style={styles.addBtn} onPress={abrirCrear}>
-          <Text style={styles.addBtnTxt}>+ Nuevo</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TouchableOpacity style={styles.importBtn} onPress={() => navigation.navigate('ImportarProductos')}>
+            <Text style={styles.importBtnTxt}>Importar</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.addBtn} onPress={abrirCrear}>
+            <Text style={styles.addBtnTxt}>+ Nuevo</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Categorías */}
@@ -651,6 +656,8 @@ const styles = StyleSheet.create({
   center:         { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header:         { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
   headerTitle:    { fontSize: 24, fontWeight: '800', color: COLORS.textPrimary },
+  importBtn:      { backgroundColor: COLORS.white, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, borderColor: COLORS.primary },
+  importBtnTxt:   { color: COLORS.primary, fontWeight: '700', fontSize: 14 },
   addBtn:         { backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
   addBtnTxt:      { color: COLORS.white, fontWeight: '700', fontSize: 14 },
   // Categorías header
