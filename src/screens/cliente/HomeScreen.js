@@ -348,7 +348,7 @@ const HomeScreen = ({ navigation }) => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <FlatList
         key={vistaGrid ? 'grid' : 'list'}
         ref={flatListRef}

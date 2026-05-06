@@ -390,7 +390,9 @@ const PedidosActivosScreen = ({ navigation }) => {
   const flatListRef = useRef(null);
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
-      flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
+      try {
+        flatListRef.current?.scrollToLocation?.({ sectionIndex: 0, itemIndex: 0, animated: true, viewOffset: 0 });
+      } catch (_) {}
     });
     return () => sub.remove();
   }, []);
@@ -583,7 +585,7 @@ const PedidosActivosScreen = ({ navigation }) => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <SectionList
         ref={flatListRef}
         sections={SECCIONES}

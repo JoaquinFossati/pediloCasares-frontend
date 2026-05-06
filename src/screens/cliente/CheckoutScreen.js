@@ -163,6 +163,12 @@ const CheckoutScreen = ({ navigation }) => {
     return Object.keys(e).length === 0;
   };
 
+  const enviarPedido = async (payload) => {
+    const { data } = await pedidosAPI.crear(payload);
+    clearCart();
+    navigation.replace('PedidoConfirmado', { pedidoId: data.id, numeroPedido: data.numeroPedido });
+  };
+
   const handleConfirmar = async () => {
     if (!items.length) return;
     if (!validate()) return;
@@ -203,11 +209,41 @@ const CheckoutScreen = ({ navigation }) => {
         })),
         ...(programadoPara ? { programadoPara } : {}),
       };
-      const { data } = await pedidosAPI.crear(payload);
-      clearCart();
-      navigation.replace('PedidoConfirmado', { pedidoId: data.id, numeroPedido: data.numeroPedido });
+      await enviarPedido(payload);
     } catch (err) {
-      Alert.alert('Error', err.response?.data?.error || err.response?.data?.message || 'No se pudo crear el pedido');
+      if (err.response?.status === 409) {
+        const { pedidoActivoId, pedidoActivoEstado } = err.response.data;
+        const puedeEditar = ['pendiente', 'preparando'].includes(pedidoActivoEstado);
+        const botones = [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Hacer nuevo pedido',
+            onPress: async () => {
+              setLoading(true);
+              try {
+                await enviarPedido({ ...payload, forzar: true });
+              } catch (e2) {
+                Alert.alert('Error', e2.response?.data?.error || 'No se pudo crear el pedido');
+              } finally {
+                setLoading(false);
+              }
+            },
+          },
+        ];
+        if (puedeEditar && pedidoActivoId) {
+          botones.splice(1, 0, {
+            text: 'Editar mi pedido actual',
+            onPress: () => navigation.navigate('EditarPedido', { pedidoId: pedidoActivoId }),
+          });
+        }
+        Alert.alert(
+          'Ya tenés un pedido activo',
+          'Tenés un pedido en curso en este comercio. ¿Qué querés hacer?',
+          botones
+        );
+      } else {
+        Alert.alert('Error', err.response?.data?.error || err.response?.data?.message || 'No se pudo crear el pedido');
+      }
     } finally {
       setLoading(false);
     }

@@ -16,6 +16,7 @@ import CheckoutScreen         from '../screens/cliente/CheckoutScreen';
 import PedidoConfirmadoScreen from '../screens/cliente/PedidoConfirmadoScreen';
 import TrackingScreen         from '../screens/cliente/TrackingScreen';
 import PedidosScreen          from '../screens/cliente/PedidosScreen';
+import EditarPedidoScreen     from '../screens/cliente/EditarPedidoScreen';
 import ChatScreen             from '../screens/shared/ChatScreen';
 import PerfilScreen           from '../screens/shared/PerfilScreen';
 import NotificacionesScreen   from '../screens/shared/NotificacionesScreen';
@@ -69,6 +70,7 @@ const ClienteNavigator = () => (
     <RootStack.Screen name="Checkout"        component={CheckoutScreen} />
     <RootStack.Screen name="PedidoConfirmado" component={PedidoConfirmadoScreen} />
     <RootStack.Screen name="Tracking"        component={TrackingScreen} />
+    <RootStack.Screen name="EditarPedido"   component={EditarPedidoScreen} />
     <RootStack.Screen name="Chat"            component={ChatScreen} />
     <RootStack.Screen name="Notificaciones"  component={NotificacionesScreen} />
   </RootStack.Navigator>

@@ -303,7 +303,7 @@ const MiComercioScreen = ({ navigation }) => {
   );
 
   if (!comercio) return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <View style={styles.center}>
         <Text style={styles.errorTxt}>No tenés un comercio asignado todavía.</Text>
       </View>
@@ -311,7 +311,7 @@ const MiComercioScreen = ({ navigation }) => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Text style={styles.backIcon}>←</Text>

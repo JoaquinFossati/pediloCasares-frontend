@@ -88,6 +88,7 @@ export const pedidosAPI = {
   confirmarEntrega:     (id, codigo) => api.post(`/pedidos/${id}/confirmar-entrega`, { codigo }),
   calificar:            (id, d)      => api.post(`/pedidos/${id}/calificar`, d),
   alertarLlegada:       (id)         => api.post(`/pedidos/${id}/alertar-llegada`),
+  editarItems:          (id, items)  => api.put(`/pedidos/${id}/items`, { items }),
 };
 
 // ── Dashboard ─────────────────────────────────────────────────────────

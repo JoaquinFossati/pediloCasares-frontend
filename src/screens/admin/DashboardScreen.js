@@ -53,7 +53,7 @@ const AdminDashboardScreen = () => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <ScrollView ref={scrollRef} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}>
         <View style={styles.header}>
           <Text style={styles.title}>Admin Dashboard</Text>

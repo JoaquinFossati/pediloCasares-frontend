@@ -409,7 +409,7 @@ const ProductosScreen = () => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <SectionList
         ref={listRef}
         ListHeaderComponent={listHeader}

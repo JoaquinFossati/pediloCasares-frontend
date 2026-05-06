@@ -145,7 +145,7 @@ const PedidosScreen = ({ navigation }) => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <FlatList
         ref={flatListRef}
         ListHeaderComponent={listHeader}

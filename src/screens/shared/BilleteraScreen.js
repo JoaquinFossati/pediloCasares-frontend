@@ -135,7 +135,7 @@ const BilleteraScreen = () => {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <FlatList
         ref={flatListRef}
         ListHeaderComponent={listHeader}
