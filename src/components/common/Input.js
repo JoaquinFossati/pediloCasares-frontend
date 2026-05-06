@@ -23,7 +23,7 @@ const Input = ({
         />
         {isPassword && (
           <TouchableOpacity onPress={() => setShowPassword(v => !v)} style={styles.iconBtn}>
-            <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} size={18} color={COLORS.gray} />
+            <FontAwesomeIcon icon={showPassword ? faEye : faEyeSlash} size={18} color={COLORS.gray} />
           </TouchableOpacity>
         )}
         {rightIcon && !isPassword && (
