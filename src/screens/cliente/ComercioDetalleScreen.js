@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  Image, ActivityIndicator, Alert, Modal, ScrollView,
+  Image, ActivityIndicator, Alert, Modal, ScrollView, Dimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -219,7 +219,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
 };
 
 /* ─── Product row ──────────────────────────────────────────────── */
-const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVarianteMedia, theme }) => (
+const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVarianteMedia, onFotoPress, theme }) => (
   <View style={[styles.productoRow, { backgroundColor: theme.bg }]}>
     <View style={styles.productoInfo}>
       <Text style={[styles.productoNombre, { color: theme.txt }]}>{producto.nombre}</Text>
@@ -237,7 +237,9 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
       )}
     </View>
     {producto.foto ? (
-      <Image source={{ uri: producto.foto }} style={styles.productoFoto} />
+      <TouchableOpacity onPress={() => onFotoPress(producto.foto)} activeOpacity={0.85}>
+        <Image source={{ uri: producto.foto }} style={styles.productoFoto} />
+      </TouchableOpacity>
     ) : (
       <View style={[styles.productoFoto, styles.productoFotoPlaceholder, { backgroundColor: theme.acc + '22' }]}>
         <Text style={{ fontSize: 28 }}>🍽️</Text>
@@ -272,6 +274,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
   const [comercio, setComercio]           = useState(null);
   const [loading, setLoading]             = useState(true);
   const [varModal, setVarModal]           = useState({ visible: false, producto: null, numProductosInicial: 1 });
+  const [fotoModal, setFotoModal]         = useState(null);
   const [categoriaFiltro, setCategoriaFiltro] = useState(null);
 
   useEffect(() => {
@@ -457,6 +460,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
                 onAddMedia={handleAddMedia}
                 onAddVariante={handleAddVariante}
                 onAddVarianteMedia={handleAddVarianteMedia}
+                onFotoPress={setFotoModal}
               />
             ))}
           </View>
@@ -478,6 +482,18 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
           <Text style={styles.floatingCartText}>Ver carrito ({totalItems} items)</Text>
         </TouchableOpacity>
       )}
+
+      {/* Foto ampliada */}
+      <Modal visible={!!fotoModal} transparent animationType="fade" onRequestClose={() => setFotoModal(null)}>
+        <TouchableOpacity style={styles.fotoOverlay} activeOpacity={1} onPress={() => setFotoModal(null)}>
+          <Image
+            source={{ uri: fotoModal }}
+            style={styles.fotoAmpliada}
+            resizeMode="contain"
+          />
+          <Text style={styles.fotoCerrarHint}>Tocá para cerrar</Text>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Variant modal */}
       <VarianteModal
@@ -538,6 +554,9 @@ const styles = StyleSheet.create({
   emptyText:          { fontSize: 15 },
   floatingCart:       { position: 'absolute', left: 20, right: 20, borderRadius: 16, paddingVertical: 16, alignItems: 'center', elevation: 6 },
   floatingCartText:   { color: COLORS.white, fontSize: 16, fontWeight: '800' },
+  fotoOverlay:        { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center' },
+  fotoAmpliada:       { width: Dimensions.get('window').width, height: Dimensions.get('window').width, maxHeight: '80%' },
+  fotoCerrarHint:     { marginTop: 20, fontSize: 13, color: 'rgba(255,255,255,0.5)', fontWeight: '500' },
 });
 
 /* ─── Variant modal styles ─────────────────────────────────────── */
