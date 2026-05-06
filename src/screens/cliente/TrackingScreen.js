@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { io } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faShop, faMotorcycle, faPersonWalking, faCalendarDays, faMapLocationDot } from '@fortawesome/free-solid-svg-icons';
+import { faShop, faMotorcycle, faPersonWalking, faCalendarDays, faMapLocationDot, faPenToSquare } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI } from '../../api';
 import { COLORS, WS_URL } from '../../constants';
 
@@ -283,6 +283,16 @@ const TrackingScreen = ({ route, navigation }) => {
         )}
 
         {['pendiente', 'preparando'].includes(pedido.estado) && (
+          <TouchableOpacity
+            style={styles.editarPedidoBtn}
+            onPress={() => navigation.navigate('EditarPedido', { pedidoId })}
+          >
+            <FontAwesomeIcon icon={faPenToSquare} size={15} color={COLORS.primary} style={{ marginRight: 8 }} />
+            <Text style={styles.editarPedidoBtnTxt}>Editar pedido</Text>
+          </TouchableOpacity>
+        )}
+
+        {['pendiente', 'preparando'].includes(pedido.estado) && (
           <TouchableOpacity style={styles.cancelarPedidoBtn} onPress={cancelarPedido} disabled={cancelando}>
             <Text style={styles.cancelarPedidoBtnTxt}>{cancelando ? 'Cancelando...' : '✕ Cancelar pedido'}</Text>
           </TouchableOpacity>
@@ -425,6 +435,8 @@ const styles = StyleSheet.create({
   stepLabelActive: { color: COLORS.primary, fontWeight: '800' },
   stepLabelFuture: { color: COLORS.textSecondary },
   stepSub:     { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  editarPedidoBtn:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 14, paddingVertical: 14, marginBottom: 10 },
+  editarPedidoBtnTxt:   { color: COLORS.primary, fontWeight: '700', fontSize: 15 },
   cancelarPedidoBtn:    { borderWidth: 1.5, borderColor: COLORS.error, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginBottom: 16 },
   cancelarPedidoBtnTxt: { color: COLORS.error, fontWeight: '700', fontSize: 15 },
   canceladoCard:  { backgroundColor: COLORS.white, borderRadius: 16, padding: 32, alignItems: 'center', elevation: 2 },
