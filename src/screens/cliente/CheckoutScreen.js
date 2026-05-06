@@ -480,7 +480,7 @@ const CheckoutScreen = ({ navigation }) => {
           </View>
           <TextInput
             style={styles.addressInput}
-            placeholder="Ej: sin cebolla, departamento 3B..."
+            placeholder="Ej: departamento 3B, timbre roto, portón verde..."
             placeholderTextColor={COLORS.gray}
             value={notas}
             onChangeText={setNotas}
