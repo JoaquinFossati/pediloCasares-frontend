@@ -16,7 +16,7 @@ import { COLORS, fp } from '../../constants';
 const FORM_VACIO = {
   nombre: '', descripcion: '', precio: '', categoriaId: null,
   disponible: true, permiteMedia: false, tiempoPreparacion: '',
-  tieneVariantes: false, variantes: [], unidadesMaximas: '',
+  tieneVariantes: false, precioVariable: false, variantes: [], unidadesMaximas: '',
 };
 
 const ProductosScreen = ({ navigation }) => {
@@ -85,10 +85,10 @@ const ProductosScreen = ({ navigation }) => {
     if (errors[key]) setErrors(e => ({ ...e, [key]: undefined }));
   };
 
-  const agregarVariante = () => setForm(f => ({ ...f, variantes: [...f.variantes, { nombre: '' }] }));
+  const agregarVariante = () => setForm(f => ({ ...f, variantes: [...f.variantes, { nombre: '', precio: '' }] }));
 
-  const setVariante = (idx, nombre) =>
-    setForm(f => ({ ...f, variantes: f.variantes.map((v, i) => i === idx ? { ...v, nombre } : v) }));
+  const setVariante = (idx, campo, valor) =>
+    setForm(f => ({ ...f, variantes: f.variantes.map((v, i) => i === idx ? { ...v, [campo]: valor } : v) }));
 
   const eliminarVariante = (idx) =>
     setForm(f => ({ ...f, variantes: f.variantes.filter((_, i) => i !== idx) }));
@@ -166,7 +166,8 @@ const ProductosScreen = ({ navigation }) => {
       permiteMedia:      producto.permiteMedia === true,
       tiempoPreparacion: producto.tiempoPreparacion ? String(producto.tiempoPreparacion) : '',
       tieneVariantes:    producto.tieneVariantes || false,
-      variantes:         (producto.variantes || []).map(v => ({ id: v.id, nombre: v.nombre })),
+      precioVariable:    producto.precioVariable || false,
+      variantes:         (producto.variantes || []).map(v => ({ id: v.id, nombre: v.nombre, precio: v.precio ? String(v.precio) : '' })),
       unidadesMaximas:   producto.unidadesMaximas ? String(producto.unidadesMaximas) : '',
     });
     setErrors({});
@@ -176,8 +177,13 @@ const ProductosScreen = ({ navigation }) => {
   const validar = () => {
     const e = {};
     if (!form.nombre.trim()) e.nombre = 'El nombre es requerido';
-    const p = parseFloat(form.precio);
-    if (!form.precio || isNaN(p) || p <= 0) e.precio = 'Ingresá un precio válido mayor a $0';
+    if (form.precioVariable) {
+      const variantesConPrecio = form.variantes.filter(v => v.nombre.trim() && parseFloat(v.precio) > 0);
+      if (!variantesConPrecio.length) e.precio = 'Con precio por variante, cada variante necesita un precio mayor a $0';
+    } else {
+      const p = parseFloat(form.precio);
+      if (!form.precio || isNaN(p) || p <= 0) e.precio = 'Ingresá un precio válido mayor a $0';
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -187,19 +193,28 @@ const ProductosScreen = ({ navigation }) => {
     setGuardando(true);
     try {
       const variantesLimpias = form.tieneVariantes
-        ? form.variantes.filter(v => v.nombre.trim()).map((v, i) => ({ nombre: v.nombre.trim(), orden: i }))
+        ? form.variantes
+            .filter(v => v.nombre.trim())
+            .map((v, i) => ({
+              nombre: v.nombre.trim(),
+              orden: i,
+              precio: form.precioVariable && v.precio ? parseFloat(v.precio) : null,
+            }))
         : [];
+
+      const precioBase = form.precioVariable ? 0 : parseFloat(form.precio);
 
       const payload = {
         nombre:            form.nombre.trim(),
         descripcion:       form.descripcion.trim(),
-        precio:            parseFloat(form.precio),
+        precio:            precioBase,
         categoriaId:       form.categoriaId || null,
         disponible:        form.disponible,
-        permiteMedia:      form.permiteMedia,
+        permiteMedia:      form.precioVariable ? false : form.permiteMedia,
         tiempoPreparacion: form.tiempoPreparacion ? parseInt(form.tiempoPreparacion, 10) : null,
         tieneVariantes:    form.tieneVariantes,
-        unidadesMaximas:   form.tieneVariantes && form.unidadesMaximas ? parseInt(form.unidadesMaximas, 10) : null,
+        precioVariable:    form.tieneVariantes ? form.precioVariable : false,
+        unidadesMaximas:   form.tieneVariantes && !form.precioVariable && form.unidadesMaximas ? parseInt(form.unidadesMaximas, 10) : null,
       };
 
       if (editando) {
@@ -556,13 +571,29 @@ const ProductosScreen = ({ navigation }) => {
                 </Text>
               </View>
 
+              {/* Precio — oculto si precioVariable */}
+              {!form.precioVariable && (
+                <View style={styles.field}>
+                  <Text style={styles.label}>Precio ($) *</Text>
+                  <TextInput
+                    style={[styles.input, errors.precio && styles.inputError]}
+                    value={form.precio}
+                    onChangeText={v => set('precio', v)}
+                    placeholder="Ej: 3500"
+                    placeholderTextColor={COLORS.gray}
+                    keyboardType="numeric"
+                  />
+                  {errors.precio && <Text style={styles.errorTxt}>{errors.precio}</Text>}
+                </View>
+              )}
+
               {/* Variantes */}
               <View style={styles.field}>
                 <View style={styles.switchRow}>
                   <Text style={styles.label}>Tiene variantes</Text>
                   <Switch
                     value={form.tieneVariantes}
-                    onValueChange={v => set('tieneVariantes', v)}
+                    onValueChange={v => { set('tieneVariantes', v); if (!v) set('precioVariable', false); }}
                     trackColor={{ false: COLORS.grayMid, true: COLORS.primary + '80' }}
                     thumbColor={form.tieneVariantes ? COLORS.primary : COLORS.gray}
                   />
@@ -573,39 +604,69 @@ const ProductosScreen = ({ navigation }) => {
 
                 {form.tieneVariantes && (
                   <View style={styles.variantesContainer}>
+
+                    {/* Toggle precio por variante */}
+                    <View style={[styles.switchRow, { marginBottom: 8 }]}>
+                      <Text style={styles.label}>Precio por variante</Text>
+                      <Switch
+                        value={form.precioVariable}
+                        onValueChange={v => set('precioVariable', v)}
+                        trackColor={{ false: COLORS.grayMid, true: COLORS.secondary + '80' }}
+                        thumbColor={form.precioVariable ? COLORS.secondary : COLORS.gray}
+                      />
+                    </View>
+                    <Text style={[styles.switchHint, { marginBottom: 12 }]}>
+                      {form.precioVariable
+                        ? 'Cada variante tiene su propio precio (ej: Coca 500ml $1500, 1L $2500)'
+                        : 'Todas las variantes comparten el mismo precio (ej: docena de empanadas)'}
+                    </Text>
+
                     {form.variantes.map((v, i) => (
                       <View key={i} style={styles.varianteRow}>
                         <TextInput
                           style={[styles.input, styles.varianteInput]}
                           value={v.nombre}
-                          onChangeText={nombre => setVariante(i, nombre)}
+                          onChangeText={n => setVariante(i, 'nombre', n)}
                           placeholder={`Variante ${i + 1} (ej: Carne)`}
                           placeholderTextColor={COLORS.gray}
                         />
+                        {form.precioVariable && (
+                          <TextInput
+                            style={[styles.input, styles.variantePrecioInput]}
+                            value={v.precio}
+                            onChangeText={p => setVariante(i, 'precio', p)}
+                            placeholder="$"
+                            placeholderTextColor={COLORS.gray}
+                            keyboardType="numeric"
+                          />
+                        )}
                         <TouchableOpacity style={styles.varianteDelBtn} onPress={() => eliminarVariante(i)}>
                           <Text style={styles.varianteDelTxt}>×</Text>
                         </TouchableOpacity>
                       </View>
                     ))}
+                    {errors.precio && <Text style={styles.errorTxt}>{errors.precio}</Text>}
                     <TouchableOpacity style={styles.varianteAddBtn} onPress={agregarVariante}>
                       <Text style={styles.varianteAddTxt}>+ Agregar variante</Text>
                     </TouchableOpacity>
 
-                    {/* Unidades máximas */}
-                    <View style={styles.unidadesBox}>
-                      <Text style={styles.unidadesLabel}>Unidades máximas</Text>
-                      <TextInput
-                        style={[styles.input, styles.unidadesInput]}
-                        value={form.unidadesMaximas}
-                        onChangeText={v => set('unidadesMaximas', v.replace(/\D/g, ''))}
-                        placeholder="Ej: 12 (docena)"
-                        placeholderTextColor={COLORS.gray}
-                        keyboardType="number-pad"
-                      />
-                      <Text style={styles.unidadesHint}>
-                        Total de unidades que el cliente distribuye entre las variantes. Dejá vacío si no aplica.
-                      </Text>
-                    </View>
+                    {/* Unidades máximas — solo para mismo precio */}
+                    {!form.precioVariable && (
+                      <View style={styles.unidadesBox}>
+                        <Text style={styles.unidadesLabel}>Unidades máximas</Text>
+                        <TextInput
+                          style={[styles.input, styles.unidadesInput]}
+                          value={form.unidadesMaximas}
+                          onChangeText={v => set('unidadesMaximas', v.replace(/\D/g, ''))}
+                          placeholder="Ej: 12 (docena)"
+                          placeholderTextColor={COLORS.gray}
+                          keyboardType="number-pad"
+                        />
+                        <Text style={styles.unidadesHint}>
+                          Total de unidades que el cliente distribuye entre las variantes. Dejá vacío si no aplica.
+                        </Text>
+                      </View>
+                    )}
                   </View>
                 )}
               </View>

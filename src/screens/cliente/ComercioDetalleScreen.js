@@ -22,6 +22,8 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
   const [cantidades, setCantidades]     = useState({});
   const [numProductos, setNumProductos] = useState(numProductosInicial);
 
+  const precioVariable = producto?.precioVariable === true;
+
   useEffect(() => {
     if (producto) {
       const init = {};
@@ -33,14 +35,23 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
 
   if (!producto) return null;
 
-  const permiteMedia  = producto.permiteMedia === true;
-  const maxUnidades   = producto.unidadesMaximas || null;
+  // precioVariable products: no per-product counter, no unidades limit, no media
+  const permiteMedia  = !precioVariable && producto.permiteMedia === true;
+  const maxUnidades   = !precioVariable ? (producto.unidadesMaximas || null) : null;
   const maxEfectivo   = maxUnidades !== null ? Math.ceil(maxUnidades * numProductos) : null;
   const total         = Object.values(cantidades).reduce((s, c) => s + c, 0);
   const precio        = parseFloat(producto.precio || 0);
   const restantes     = maxEfectivo !== null ? maxEfectivo - total : null;
   const agotado       = maxEfectivo !== null && total >= maxEfectivo;
   const minProductos  = permiteMedia ? 0.5 : 1;
+
+  // Total calculado para productos con precio por variante
+  const totalPrecioVariable = precioVariable
+    ? (producto.variantes || []).reduce(
+        (sum, v) => sum + (parseFloat(v.precio || 0) * (cantidades[v.id] || 0)),
+        0,
+      )
+    : 0;
 
   const formatNum = (n) => {
     if (n === 0.5) return '½';
@@ -98,7 +109,8 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
     const variantes = (producto.variantes || [])
       .filter(v => cantidades[v.id] > 0)
       .map(v => ({ varianteId: v.id, nombre: v.nombre, cantidad: cantidades[v.id] }));
-    onConfirm(variantes, numProductos);
+    // Para precioVariable pasamos el precio calculado; de lo contrario null
+    onConfirm(variantes, precioVariable ? 1 : numProductos, precioVariable ? totalPrecioVariable : null);
   };
 
   return (
@@ -108,37 +120,40 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
           <View style={mv.handle} />
           <Text style={mv.titulo}>{producto.nombre}</Text>
 
-          <View style={mv.cantRow}>
-            {permiteMedia && (
+          {/* Contador de productos — solo para precio fijo */}
+          {!precioVariable && (
+            <View style={mv.cantRow}>
+              {permiteMedia && (
+                <TouchableOpacity
+                  style={[mv.mediaBtn, numProductos <= minProductos && mv.mediaBtnDisabled]}
+                  onPress={() => cambiarNumProductos(-0.5)}
+                  disabled={numProductos <= minProductos}
+                >
+                  <Text style={[mv.mediaBtnTxt, numProductos <= minProductos && mv.mediaBtnTxtDisabled]}>− ½</Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity
-                style={[mv.mediaBtn, numProductos <= minProductos && mv.mediaBtnDisabled]}
-                onPress={() => cambiarNumProductos(-0.5)}
+                style={[mv.cantBtn, numProductos <= minProductos && mv.cantBtnDisabled]}
+                onPress={() => cambiarNumProductos(-1)}
                 disabled={numProductos <= minProductos}
               >
-                <Text style={[mv.mediaBtnTxt, numProductos <= minProductos && mv.mediaBtnTxtDisabled]}>− ½</Text>
+                <Text style={mv.cantBtnTxt}>−</Text>
               </TouchableOpacity>
-            )}
-            <TouchableOpacity
-              style={[mv.cantBtn, numProductos <= minProductos && mv.cantBtnDisabled]}
-              onPress={() => cambiarNumProductos(-1)}
-              disabled={numProductos <= minProductos}
-            >
-              <Text style={mv.cantBtnTxt}>−</Text>
-            </TouchableOpacity>
-            <Text style={mv.cantTxt}>
-              {formatNum(numProductos)} {numProductos <= 1 ? 'producto' : 'productos'}
-            </Text>
-            <TouchableOpacity style={mv.cantBtn} onPress={() => cambiarNumProductos(+1)}>
-              <Text style={mv.cantBtnTxt}>+</Text>
-            </TouchableOpacity>
-            {permiteMedia && (
-              <TouchableOpacity style={mv.mediaBtn} onPress={() => cambiarNumProductos(+0.5)}>
-                <Text style={mv.mediaBtnTxt}>+ ½</Text>
+              <Text style={mv.cantTxt}>
+                {formatNum(numProductos)} {numProductos <= 1 ? 'producto' : 'productos'}
+              </Text>
+              <TouchableOpacity style={mv.cantBtn} onPress={() => cambiarNumProductos(+1)}>
+                <Text style={mv.cantBtnTxt}>+</Text>
               </TouchableOpacity>
-            )}
-          </View>
+              {permiteMedia && (
+                <TouchableOpacity style={mv.mediaBtn} onPress={() => cambiarNumProductos(+0.5)}>
+                  <Text style={mv.mediaBtnTxt}>+ ½</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
 
-          {maxEfectivo !== null ? (
+          {!precioVariable && maxEfectivo !== null ? (
             <View style={mv.contadorBox}>
               <Text style={[mv.contadorTxt, total === maxEfectivo && { color: COLORS.success }]}>
                 {total} / {maxEfectivo} unidades
@@ -146,15 +161,22 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
               {restantes > 0 && <Text style={mv.restantesTxt}>Faltan {restantes}</Text>}
             </View>
           ) : (
-            <Text style={mv.subtitulo}>Elegí las variantes</Text>
+            <Text style={mv.subtitulo}>
+              {precioVariable ? 'Elegí la cantidad de cada variante' : 'Elegí las variantes'}
+            </Text>
           )}
 
           <ScrollView style={mv.lista} showsVerticalScrollIndicator={false}>
             {(producto.variantes || []).map(v => (
               <View key={v.id} style={mv.row}>
-                <Text style={mv.varNombre}>{v.nombre}</Text>
+                <View style={mv.varInfo}>
+                  <Text style={mv.varNombre}>{v.nombre}</Text>
+                  {precioVariable && v.precio != null && (
+                    <Text style={mv.varPrecio}>${fp(v.precio)}</Text>
+                  )}
+                </View>
                 <View style={mv.rowRight}>
-                  {maxEfectivo !== null && (
+                  {!precioVariable && maxEfectivo !== null && (
                     <View style={mv.quickBtns}>
                       <TouchableOpacity
                         style={[mv.quickBtn, (cantidades[v.id] || 0) === 0 && mv.quickBtnDisabled]}
@@ -199,9 +221,15 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
           </ScrollView>
 
           <View style={mv.footer}>
-            <Text style={mv.totalTxt}>
-              {total} {total === 1 ? 'unidad' : 'unidades'} · ${fp(precio * numProductos)}
-            </Text>
+            {precioVariable ? (
+              <Text style={mv.totalTxt}>
+                {total} {total === 1 ? 'unidad' : 'unidades'} · ${fp(totalPrecioVariable)}
+              </Text>
+            ) : (
+              <Text style={mv.totalTxt}>
+                {total} {total === 1 ? 'unidad' : 'unidades'} · ${fp(precio * numProductos)}
+              </Text>
+            )}
             <TouchableOpacity
               style={[mv.confirmBtn, total === 0 && mv.confirmBtnDisabled]}
               onPress={handleConfirm}
@@ -219,7 +247,19 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
 };
 
 /* ─── Product row ──────────────────────────────────────────────── */
-const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVarianteMedia, onFotoPress, theme }) => (
+const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVarianteMedia, onFotoPress, theme }) => {
+  // Para productos con precio variable, muestra "Desde $X" con el precio mínimo de variantes
+  const precioLabel = (() => {
+    if (producto.precioVariable && producto.variantes?.length > 0) {
+      const precios = producto.variantes
+        .map(v => parseFloat(v.precio || 0))
+        .filter(p => p > 0);
+      if (precios.length > 0) return `Desde $${fp(Math.min(...precios))}`;
+    }
+    return `$${fp(producto.precio)}`;
+  })();
+
+  return (
   <View style={[styles.productoRow, { backgroundColor: theme.bg }]}>
     <View style={styles.productoInfo}>
       <Text style={[styles.productoNombre, { color: theme.txt }]}>{producto.nombre}</Text>
@@ -228,7 +268,7 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
           {producto.descripcion}
         </Text>
       ) : null}
-      <Text style={[styles.productoPrecio, { color: theme.acc }]}>${fp(producto.precio)}</Text>
+      <Text style={[styles.productoPrecio, { color: theme.acc }]}>{precioLabel}</Text>
       {producto.tiempoPreparacion > 0 && (
         <Text style={[styles.productoTiempo, { color: theme.txt + '88' }]}>⏱ {producto.tiempoPreparacion} min</Text>
       )}
@@ -264,7 +304,8 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
       </TouchableOpacity>
     </View>
   </View>
-);
+  );
+};
 
 /* ─── Main screen ──────────────────────────────────────────────── */
 const ComercioDetalleScreen = ({ route, navigation }) => {
@@ -314,10 +355,14 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
     setVarModal({ visible: true, producto, numProductosInicial: 0.5 });
   }, []);
 
-  const handleConfirmVariantes = (variantes, numProductos) => {
+  const handleConfirmVariantes = (variantes, numProductos, precioCalculado) => {
     const producto = varModal.producto;
+    // Para precioVariable: usamos el precio calculado (suma de variantePrice × cantidad)
+    const precioFinal = precioCalculado !== null && precioCalculado !== undefined
+      ? precioCalculado
+      : producto.precio;
     addItem(
-      { id: producto.id, nombre: producto.nombre, precio: producto.precio, permiteMedia: producto.permiteMedia === true },
+      { id: producto.id, nombre: producto.nombre, precio: precioFinal, permiteMedia: producto.permiteMedia === true },
       comercioId,
       nombre,
       comercio?.costoEnvio ?? 50,
@@ -568,7 +613,9 @@ const mv = StyleSheet.create({
   subtitulo:   { fontSize: 13, color: COLORS.textSecondary, paddingHorizontal: 20, marginBottom: 12 },
   lista:       { paddingHorizontal: 20, maxHeight: 320 },
   row:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.grayLight },
-  varNombre:   { fontSize: 15, color: COLORS.textPrimary, flex: 1 },
+  varInfo:     { flex: 1, flexDirection: 'column', justifyContent: 'center' },
+  varNombre:   { fontSize: 15, color: COLORS.textPrimary },
+  varPrecio:   { fontSize: 13, color: COLORS.primary, fontWeight: '700', marginTop: 2 },
   stepper:     { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stepBtn:     { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' },
   stepBtnText: { color: COLORS.white, fontSize: 20, lineHeight: 24, fontWeight: '700' },

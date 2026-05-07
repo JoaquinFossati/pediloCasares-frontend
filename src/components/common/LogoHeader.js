@@ -31,7 +31,7 @@ const LogoHeader = ({ onPress }) => {
         onPress={() => navigation.navigate('Notificaciones')}
         activeOpacity={0.7}
       >
-        <FontAwesomeIcon icon={faBell} size={22} color={COLORS.textPrimary} />
+        <FontAwesomeIcon icon={faBell} size={22} color={COLORS.gray} />
         {noLeidas > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeTxt}>{noLeidas > 9 ? '9+' : noLeidas}</Text>
