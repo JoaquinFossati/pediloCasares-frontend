@@ -17,7 +17,10 @@ const FORM_VACIO = {
   nombre: '', descripcion: '', precio: '', categoriaId: null,
   disponible: true, permiteMedia: false, tiempoPreparacion: '',
   tieneVariantes: false, precioVariable: false, variantes: [], unidadesMaximas: '',
+  vendePorPeso: false, unidadPeso: 'kg', pasoPeso: '0.25', pesoMinimo: '',
 };
+
+const UNIDADES_PESO = ['kg', 'g', 'lt', 'ml', 'unidad'];
 
 const ProductosScreen = ({ navigation }) => {
   const [productos, setProductos]     = useState([]);
@@ -169,6 +172,10 @@ const ProductosScreen = ({ navigation }) => {
       precioVariable:    producto.precioVariable || false,
       variantes:         (producto.variantes || []).map(v => ({ id: v.id, nombre: v.nombre, precio: v.precio ? String(v.precio) : '' })),
       unidadesMaximas:   producto.unidadesMaximas ? String(producto.unidadesMaximas) : '',
+      vendePorPeso:      producto.vendePorPeso === true,
+      unidadPeso:        producto.unidadPeso || 'kg',
+      pasoPeso:          producto.pasoPeso ? String(producto.pasoPeso) : '0.25',
+      pesoMinimo:        producto.pesoMinimo ? String(producto.pesoMinimo) : '',
     });
     setErrors({});
     setModalVisible(true);
@@ -177,7 +184,12 @@ const ProductosScreen = ({ navigation }) => {
   const validar = () => {
     const e = {};
     if (!form.nombre.trim()) e.nombre = 'El nombre es requerido';
-    if (form.precioVariable) {
+    if (form.vendePorPeso) {
+      const p = parseFloat(form.precio);
+      if (!form.precio || isNaN(p) || p <= 0) e.precio = 'Ingresá el precio por unidad (ej: precio por kg)';
+      const paso = parseFloat(form.pasoPeso);
+      if (!form.pasoPeso || isNaN(paso) || paso <= 0) e.pasoPeso = 'El paso debe ser mayor a 0';
+    } else if (form.precioVariable) {
       const variantesConPrecio = form.variantes.filter(v => v.nombre.trim() && parseFloat(v.precio) > 0);
       if (!variantesConPrecio.length) e.precio = 'Con precio por variante, cada variante necesita un precio mayor a $0';
     } else {
@@ -202,6 +214,7 @@ const ProductosScreen = ({ navigation }) => {
             }))
         : [];
 
+      const esPeso    = form.vendePorPeso;
       const precioBase = form.precioVariable ? 0 : parseFloat(form.precio);
 
       const payload = {
@@ -210,11 +223,16 @@ const ProductosScreen = ({ navigation }) => {
         precio:            precioBase,
         categoriaId:       form.categoriaId || null,
         disponible:        form.disponible,
-        permiteMedia:      form.precioVariable ? false : form.permiteMedia,
+        // vendePorPeso es incompatible con permiteMedia y tieneVariantes
+        permiteMedia:      (esPeso || form.precioVariable) ? false : form.permiteMedia,
         tiempoPreparacion: form.tiempoPreparacion ? parseInt(form.tiempoPreparacion, 10) : null,
-        tieneVariantes:    form.tieneVariantes,
-        precioVariable:    form.tieneVariantes ? form.precioVariable : false,
-        unidadesMaximas:   form.tieneVariantes && !form.precioVariable && form.unidadesMaximas ? parseInt(form.unidadesMaximas, 10) : null,
+        tieneVariantes:    esPeso ? false : form.tieneVariantes,
+        precioVariable:    (!esPeso && form.tieneVariantes) ? form.precioVariable : false,
+        unidadesMaximas:   (!esPeso && form.tieneVariantes && !form.precioVariable && form.unidadesMaximas) ? parseInt(form.unidadesMaximas, 10) : null,
+        vendePorPeso:      esPeso,
+        unidadPeso:        esPeso ? (form.unidadPeso || 'kg') : null,
+        pasoPeso:          esPeso ? (parseFloat(form.pasoPeso) || 0.25) : null,
+        pesoMinimo:        (esPeso && form.pesoMinimo) ? parseFloat(form.pesoMinimo) : null,
       };
 
       if (editando) {
@@ -360,7 +378,9 @@ const ProductosScreen = ({ navigation }) => {
             {item.categoria ? item.categoria.nombre : categorias.length > 0 ? 'Sin categoría ›' : ''}
           </Text>
         </TouchableOpacity>
-        <Text style={styles.productPrecio}>${fp(item.precio)}</Text>
+        <Text style={styles.productPrecio}>
+          {item.vendePorPeso ? `$${fp(item.precio)}/${item.unidadPeso || 'kg'}` : `$${fp(item.precio)}`}
+        </Text>
       </View>
 
       <View style={styles.cardRight}>
@@ -494,19 +514,6 @@ const ProductosScreen = ({ navigation }) => {
               </View>
 
               <View style={styles.field}>
-                <Text style={styles.label}>Precio ($) *</Text>
-                <TextInput
-                  style={[styles.input, errors.precio && styles.inputError]}
-                  value={form.precio}
-                  onChangeText={v => set('precio', v)}
-                  placeholder="Ej: 3500"
-                  placeholderTextColor={COLORS.gray}
-                  keyboardType="numeric"
-                />
-                {errors.precio && <Text style={styles.errorTxt}>{errors.precio}</Text>}
-              </View>
-
-              <View style={styles.field}>
                 <Text style={styles.label}>Tiempo de preparación (minutos)</Text>
                 <TextInput
                   style={styles.input}
@@ -556,23 +563,98 @@ const ProductosScreen = ({ navigation }) => {
                 </Text>
               </View>
 
+              {/* Media porción — oculto si vende por peso */}
+              {!form.vendePorPeso && (
+                <View style={styles.field}>
+                  <View style={styles.switchRow}>
+                    <Text style={styles.label}>Permite media porción</Text>
+                    <Switch
+                      value={form.permiteMedia}
+                      onValueChange={v => set('permiteMedia', v)}
+                      trackColor={{ false: COLORS.grayMid, true: COLORS.primary + '80' }}
+                      thumbColor={form.permiteMedia ? COLORS.primary : COLORS.gray}
+                    />
+                  </View>
+                  <Text style={styles.switchHint}>
+                    {form.permiteMedia ? 'Los clientes podrán pedir ½ porción' : 'Solo se vende en porciones enteras'}
+                  </Text>
+                </View>
+              )}
+
+              {/* Vender por peso */}
               <View style={styles.field}>
                 <View style={styles.switchRow}>
-                  <Text style={styles.label}>Permite media porción</Text>
+                  <Text style={styles.label}>Vender por peso / volumen</Text>
                   <Switch
-                    value={form.permiteMedia}
-                    onValueChange={v => set('permiteMedia', v)}
-                    trackColor={{ false: COLORS.grayMid, true: COLORS.primary + '80' }}
-                    thumbColor={form.permiteMedia ? COLORS.primary : COLORS.gray}
+                    value={form.vendePorPeso}
+                    onValueChange={v => set('vendePorPeso', v)}
+                    trackColor={{ false: COLORS.grayMid, true: COLORS.warning + '80' }}
+                    thumbColor={form.vendePorPeso ? COLORS.warning : COLORS.gray}
                   />
                 </View>
                 <Text style={styles.switchHint}>
-                  {form.permiteMedia ? 'Los clientes podrán pedir ½ porción' : 'Solo se vende en porciones enteras'}
+                  {form.vendePorPeso
+                    ? 'El cliente elige la cantidad (ej: 500 g, 1 kg)'
+                    : 'Activar para productos como carne, queso, etc.'}
                 </Text>
+
+                {form.vendePorPeso && (
+                  <View style={styles.pesoBox}>
+                    {/* Unidad */}
+                    <Text style={[styles.label, { marginTop: 14, marginBottom: 8 }]}>Unidad de medida</Text>
+                    <View style={styles.unidadRow}>
+                      {UNIDADES_PESO.map(u => (
+                        <TouchableOpacity
+                          key={u}
+                          style={[styles.unidadChip, form.unidadPeso === u && styles.unidadChipActivo]}
+                          onPress={() => set('unidadPeso', u)}
+                        >
+                          <Text style={[styles.unidadChipTxt, form.unidadPeso === u && styles.unidadChipTxtActivo]}>{u}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+
+                    {/* Precio por unidad */}
+                    <Text style={[styles.label, { marginTop: 14 }]}>Precio por {form.unidadPeso} ($) *</Text>
+                    <TextInput
+                      style={[styles.input, { marginTop: 6 }, errors.precio && styles.inputError]}
+                      value={form.precio}
+                      onChangeText={v => set('precio', v)}
+                      placeholder={`Ej: 1200 (precio por ${form.unidadPeso})`}
+                      placeholderTextColor={COLORS.gray}
+                      keyboardType="numeric"
+                    />
+                    {errors.precio && <Text style={styles.errorTxt}>{errors.precio}</Text>}
+
+                    {/* Paso */}
+                    <Text style={[styles.label, { marginTop: 14 }]}>Paso mínimo ({form.unidadPeso}) *</Text>
+                    <TextInput
+                      style={[styles.input, { marginTop: 6 }, errors.pasoPeso && styles.inputError]}
+                      value={form.pasoPeso}
+                      onChangeText={v => set('pasoPeso', v)}
+                      placeholder="Ej: 0.25 (pasos de 250 g)"
+                      placeholderTextColor={COLORS.gray}
+                      keyboardType="decimal-pad"
+                    />
+                    {errors.pasoPeso && <Text style={styles.errorTxt}>{errors.pasoPeso}</Text>}
+                    <Text style={styles.switchHint}>Incremento mínimo de selección para el cliente</Text>
+
+                    {/* Mínimo opcional */}
+                    <Text style={[styles.label, { marginTop: 14 }]}>Pedido mínimo ({form.unidadPeso}) <Text style={{ fontWeight: '400', color: COLORS.gray }}>(opcional)</Text></Text>
+                    <TextInput
+                      style={[styles.input, { marginTop: 6 }]}
+                      value={form.pesoMinimo}
+                      onChangeText={v => set('pesoMinimo', v)}
+                      placeholder={`Ej: 0.5 — si vacío, usa el paso como mínimo`}
+                      placeholderTextColor={COLORS.gray}
+                      keyboardType="decimal-pad"
+                    />
+                  </View>
+                )}
               </View>
 
-              {/* Precio — oculto si precioVariable */}
-              {!form.precioVariable && (
+              {/* Precio — oculto si precioVariable o si vendePorPeso (ya se muestra arriba) */}
+              {!form.precioVariable && !form.vendePorPeso && (
                 <View style={styles.field}>
                   <Text style={styles.label}>Precio ($) *</Text>
                   <TextInput
@@ -587,8 +669,8 @@ const ProductosScreen = ({ navigation }) => {
                 </View>
               )}
 
-              {/* Variantes */}
-              <View style={styles.field}>
+              {/* Variantes — ocultas si vende por peso */}
+              {!form.vendePorPeso && <View style={styles.field}>
                 <View style={styles.switchRow}>
                   <Text style={styles.label}>Tiene variantes</Text>
                   <Switch
@@ -669,7 +751,7 @@ const ProductosScreen = ({ navigation }) => {
                     )}
                   </View>
                 )}
-              </View>
+              </View>}
 
             </ScrollView>
           </SafeAreaView>
@@ -785,6 +867,14 @@ const styles = StyleSheet.create({
   varianteDelTxt:     { fontSize: 22, color: COLORS.error, fontWeight: '700', lineHeight: 26 },
   varianteAddBtn:     { paddingVertical: 10, alignItems: 'center', borderWidth: 1, borderColor: COLORS.primary + '60', borderRadius: 10, borderStyle: 'dashed', marginTop: 4 },
   varianteAddTxt:     { fontSize: 14, color: COLORS.primary, fontWeight: '600' },
+  // Peso / volumen
+  pesoBox:            { marginTop: 4, padding: 14, backgroundColor: COLORS.warning + '08', borderRadius: 10, borderWidth: 1, borderColor: COLORS.warning + '40' },
+  unidadRow:          { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  unidadChip:         { paddingVertical: 7, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: COLORS.grayMid, backgroundColor: COLORS.white },
+  unidadChipActivo:   { borderColor: COLORS.warning, backgroundColor: COLORS.warning + '15' },
+  unidadChipTxt:      { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary },
+  unidadChipTxtActivo:{ color: COLORS.warning },
+  variantePrecioInput:{ width: 80, marginBottom: 0 },
   // Unidades máximas
   unidadesBox:        { marginTop: 14, padding: 14, backgroundColor: COLORS.primary + '08', borderRadius: 10, borderWidth: 1, borderColor: COLORS.primary + '30' },
   unidadesLabel:      { fontSize: 13, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8 },

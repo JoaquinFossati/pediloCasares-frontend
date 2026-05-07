@@ -8,6 +8,18 @@ import { faTrashCan, faCartShopping, faShop, faNoteSticky } from '@fortawesome/f
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
 
+// Formatea un valor de peso con su unidad de forma legible
+const formatPeso = (valor, unidad) => {
+  const num = parseFloat(valor);
+  if (isNaN(num)) return `0 ${unidad || ''}`;
+  if ((unidad === 'kg' || unidad === 'lt') && num > 0 && num < 1) {
+    const sub = unidad === 'kg' ? 'g' : 'ml';
+    return `${Math.round(num * 1000)} ${sub}`;
+  }
+  const str = num % 1 === 0 ? String(num) : parseFloat(num.toFixed(3)).toString();
+  return `${str} ${unidad || ''}`;
+};
+
 const CarritoScreen = ({ navigation }) => {
   const { items, removeItem, updateCantidad, updateObservaciones, clearCart, subtotal, costoEnvio } = useCart();
   const { bottom: bottomInset } = useSafeAreaInsets();
@@ -61,12 +73,32 @@ const CarritoScreen = ({ navigation }) => {
       <FlatList
         data={items}
         keyExtractor={i => i.id}
-        renderItem={({ item }) => (
+        renderItem={({ item }) => {
+          const esPeso  = item.vendePorPeso === true;
+          const paso    = esPeso ? (parseFloat(item.pasoPeso) || 0.25) : (item.permiteMedia ? 0.5 : 1);
+          const minCant = esPeso ? (parseFloat(item.pesoMinimo) || paso) : (item.permiteMedia ? 0.5 : 1);
+
+          const handleMenos = () => {
+            const nueva = Math.round((item.cantidad - paso) * 1000) / 1000;
+            if (nueva < minCant - 0.0001) { removeItem(item.id); return; }
+            updateCantidad(item.id, nueva);
+          };
+          const handleMas = () => {
+            updateCantidad(item.id, Math.round((item.cantidad + paso) * 1000) / 1000);
+          };
+
+          return (
           <View style={styles.itemContainer}>
             <View style={styles.itemRow}>
               <View style={styles.itemInfo}>
                 <Text style={styles.itemNombre}>{item.nombre}</Text>
-                <Text style={styles.itemPrecio}>${fp(item.precio * item.cantidad)}</Text>
+                {esPeso ? (
+                  <Text style={styles.itemPrecio}>
+                    {formatPeso(item.cantidad, item.unidadPeso)} × ${fp(item.precio)}/{item.unidadPeso} = ${fp(item.precio * item.cantidad)}
+                  </Text>
+                ) : (
+                  <Text style={styles.itemPrecio}>${fp(item.precio * item.cantidad)}</Text>
+                )}
                 {/* Variantes */}
                 {item.variantes?.length > 0 && (
                   <View style={styles.variantesRow}>
@@ -87,29 +119,24 @@ const CarritoScreen = ({ navigation }) => {
                   </TouchableOpacity>
                 )}
               </View>
-              <View style={styles.cantidadRow}>
-                <TouchableOpacity
-                  style={styles.cantBtn}
-                  onPress={() => {
-                    const step = item.permiteMedia ? 0.5 : 1;
-                    const nueva = item.cantidad - step;
-                    nueva <= 0 ? removeItem(item.id) : updateCantidad(item.id, nueva);
-                  }}
-                >
-                  {item.cantidad <= (item.permiteMedia ? 0.5 : 1)
-                    ? <FontAwesomeIcon icon={faTrashCan} size={14} color={COLORS.error} />
-                    : <Text style={styles.cantBtnText}>−</Text>
-                  }
-                </TouchableOpacity>
-                <Text style={styles.cantidad}>
-                  {item.cantidad % 1 !== 0 ? `${Math.floor(item.cantidad) || ''}½` : item.cantidad}
-                </Text>
-                <TouchableOpacity
-                  style={styles.cantBtn}
-                  onPress={() => updateCantidad(item.id, item.cantidad + (item.permiteMedia ? 0.5 : 1))}
-                >
-                  <Text style={styles.cantBtnText}>+</Text>
-                </TouchableOpacity>
+              <View style={styles.cantidadCol}>
+                <View style={styles.cantidadRow}>
+                  <TouchableOpacity style={styles.cantBtn} onPress={handleMenos}>
+                    {item.cantidad <= minCant + 0.0001
+                      ? <FontAwesomeIcon icon={faTrashCan} size={14} color={COLORS.error} />
+                      : <Text style={styles.cantBtnText}>−</Text>
+                    }
+                  </TouchableOpacity>
+                  <Text style={[styles.cantidad, esPeso && styles.cantidadPeso]}>
+                    {esPeso
+                      ? formatPeso(item.cantidad, item.unidadPeso)
+                      : (item.cantidad % 1 !== 0 ? `${Math.floor(item.cantidad) || ''}½` : item.cantidad)
+                    }
+                  </Text>
+                  <TouchableOpacity style={styles.cantBtn} onPress={handleMas}>
+                    <Text style={styles.cantBtnText}>+</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
             {/* Input de nota expandible */}
@@ -127,7 +154,8 @@ const CarritoScreen = ({ navigation }) => {
               </View>
             )}
           </View>
-        )}
+          );
+        }}
         contentContainerStyle={{ paddingBottom: 160 }}
       />
 
@@ -176,10 +204,12 @@ const styles = StyleSheet.create({
   notaAgregar:    { fontSize: 12, color: COLORS.primary, marginTop: 6, fontWeight: '600' },
   notaInputContainer: { paddingHorizontal: 16, paddingBottom: 12 },
   notaInput:      { backgroundColor: COLORS.background, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, fontSize: 13, color: COLORS.textPrimary, borderWidth: 1, borderColor: COLORS.grayMid },
-  cantidadRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cantBtn:     { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.grayLight, justifyContent: 'center', alignItems: 'center' },
-  cantBtnText: { fontSize: 16, color: COLORS.textPrimary },
-  cantidad:    { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, minWidth: 20, textAlign: 'center' },
+  cantidadCol:  { alignItems: 'flex-end' },
+  cantidadRow:  { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  cantBtn:      { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.grayLight, justifyContent: 'center', alignItems: 'center' },
+  cantBtnText:  { fontSize: 16, color: COLORS.textPrimary },
+  cantidad:     { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, minWidth: 20, textAlign: 'center' },
+  cantidadPeso: { fontSize: 13, minWidth: 52 },
   footer:      { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: COLORS.white, elevation: 8, borderTopWidth: 1, borderTopColor: COLORS.grayLight },
   subtotalRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   subtotalLabel: { fontSize: 14, color: COLORS.textSecondary },

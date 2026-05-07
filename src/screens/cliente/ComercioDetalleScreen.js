@@ -17,6 +17,83 @@ const getTheme = (comercio) => ({
   acc: (comercio?.colorAccento || COLORS.primary).toUpperCase(),
 });
 
+/* ─── Utilidad de formato de peso ──────────────────────────────── */
+const formatPeso = (valor, unidad) => {
+  const num = parseFloat(valor);
+  if (isNaN(num)) return `0 ${unidad || ''}`;
+  // kg/lt con valor < 1 → mostrar en g/ml
+  if ((unidad === 'kg' || unidad === 'lt') && num > 0 && num < 1) {
+    const sub = unidad === 'kg' ? 'g' : 'ml';
+    return `${Math.round(num * 1000)} ${sub}`;
+  }
+  const str = num % 1 === 0 ? String(num) : parseFloat(num.toFixed(3)).toString();
+  return `${str} ${unidad || ''}`;
+};
+
+/* ─── Weight picker modal ───────────────────────────────────────── */
+const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
+  const paso     = parseFloat(producto?.pasoPeso  || 0.25);
+  const minPeso  = parseFloat(producto?.pesoMinimo || paso);
+  const unidad   = producto?.unidadPeso || 'kg';
+  const [peso, setPeso] = useState(minPeso);
+
+  useEffect(() => {
+    if (producto) setPeso(parseFloat(producto.pesoMinimo || producto.pasoPeso || 0.25));
+  }, [producto]);
+
+  if (!producto) return null;
+
+  const precioUnit = parseFloat(producto.precio || 0);
+  const subtotal   = Math.round(precioUnit * peso * 100) / 100;
+
+  const incrementar = () => setPeso(prev => Math.round((prev + paso) * 1000) / 1000);
+  const decrementar = () => {
+    const nuevo = Math.round((peso - paso) * 1000) / 1000;
+    if (nuevo >= minPeso - 0.0001) setPeso(nuevo);
+  };
+
+  const handleConfirm = () => {
+    onConfirm(peso);
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={pv.overlay}>
+        <View style={pv.sheet}>
+          <View style={pv.handle} />
+          <Text style={pv.titulo}>{producto.nombre}</Text>
+          <Text style={pv.precioUnit}>${fp(precioUnit)} / {unidad}</Text>
+
+          <View style={pv.stepperRow}>
+            <TouchableOpacity
+              style={[pv.stepBtn, peso <= minPeso + 0.0001 && pv.stepBtnDisabled]}
+              onPress={decrementar}
+              disabled={peso <= minPeso + 0.0001}
+            >
+              <Text style={pv.stepBtnTxt}>−</Text>
+            </TouchableOpacity>
+            <Text style={pv.pesoTxt}>{formatPeso(peso, unidad)}</Text>
+            <TouchableOpacity style={pv.stepBtn} onPress={incrementar}>
+              <Text style={pv.stepBtnTxt}>+</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={pv.subtotalTxt}>Subtotal: ${fp(subtotal)}</Text>
+
+          <View style={pv.footer}>
+            <TouchableOpacity style={pv.confirmBtn} onPress={handleConfirm}>
+              <Text style={pv.confirmBtnTxt}>Agregar al carrito</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={pv.cancelBtn} onPress={onClose}>
+              <Text style={pv.cancelBtnTxt}>Cancelar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
 /* ─── Variant picker modal ─────────────────────────────────────── */
 const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInicial = 1 }) => {
   const [cantidades, setCantidades]     = useState({});
@@ -247,9 +324,12 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
 };
 
 /* ─── Product row ──────────────────────────────────────────────── */
-const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVarianteMedia, onFotoPress, theme }) => {
-  // Para productos con precio variable, muestra "Desde $X" con el precio mínimo de variantes
+const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVarianteMedia, onAddPeso, onFotoPress, theme }) => {
+  const esPeso = producto.vendePorPeso === true;
+
+  // Label de precio según el tipo de producto
   const precioLabel = (() => {
+    if (esPeso) return `$${fp(producto.precio)} / ${producto.unidadPeso || 'kg'}`;
     if (producto.precioVariable && producto.variantes?.length > 0) {
       const precios = producto.variantes
         .map(v => parseFloat(v.precio || 0))
@@ -258,6 +338,13 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
     }
     return `$${fp(producto.precio)}`;
   })();
+
+  const handlePress = () => {
+    if (!producto.disponible) return;
+    if (esPeso) return onAddPeso(producto);
+    if (producto.tieneVariantes) return onAddVariante(producto);
+    onAdd(producto);
+  };
 
   return (
   <View style={[styles.productoRow, { backgroundColor: theme.bg }]}>
@@ -272,7 +359,10 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
       {producto.tiempoPreparacion > 0 && (
         <Text style={[styles.productoTiempo, { color: theme.txt + '88' }]}>⏱ {producto.tiempoPreparacion} min</Text>
       )}
-      {producto.tieneVariantes && (
+      {esPeso && (
+        <Text style={[styles.variantesHint, { color: theme.acc }]}>Elegí el peso →</Text>
+      )}
+      {!esPeso && producto.tieneVariantes && (
         <Text style={[styles.variantesHint, { color: theme.acc }]}>Elegí variantes →</Text>
       )}
     </View>
@@ -286,7 +376,8 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
       </View>
     )}
     <View style={styles.addBtns}>
-      {producto.permiteMedia && (
+      {/* Media porción solo para productos normales (no peso, no precio-variable) */}
+      {!esPeso && producto.permiteMedia && (
         <TouchableOpacity
           style={[styles.addBtnMedia, { backgroundColor: theme.acc + 'BB' }, !producto.disponible && styles.addBtnDisabled]}
           onPress={() => producto.tieneVariantes ? onAddVarianteMedia(producto) : onAddMedia(producto)}
@@ -297,7 +388,7 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
       )}
       <TouchableOpacity
         style={[styles.addBtn, { backgroundColor: theme.acc }, !producto.disponible && styles.addBtnDisabled]}
-        onPress={() => producto.tieneVariantes ? onAddVariante(producto) : onAdd(producto)}
+        onPress={handlePress}
         disabled={!producto.disponible}
       >
         <Text style={styles.addBtnText}>+</Text>
@@ -315,6 +406,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
   const [comercio, setComercio]           = useState(null);
   const [loading, setLoading]             = useState(true);
   const [varModal, setVarModal]           = useState({ visible: false, producto: null, numProductosInicial: 1 });
+  const [pesoModal, setPesoModal]         = useState({ visible: false, producto: null });
   const [fotoModal, setFotoModal]         = useState(null);
   const [categoriaFiltro, setCategoriaFiltro] = useState(null);
 
@@ -337,7 +429,14 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
 
   const handleAdd = (producto, cantidad = 1) => {
     addItem(
-      { id: producto.id, nombre: producto.nombre, precio: producto.precio, permiteMedia: producto.permiteMedia === true },
+      {
+        id: producto.id, nombre: producto.nombre, precio: producto.precio,
+        permiteMedia: producto.permiteMedia === true,
+        vendePorPeso: producto.vendePorPeso === true,
+        unidadPeso: producto.unidadPeso || null,
+        pasoPeso: producto.pasoPeso || null,
+        pesoMinimo: producto.pesoMinimo || null,
+      },
       comercioId,
       nombre,
       comercio?.costoEnvio ?? 50,
@@ -346,6 +445,15 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
   };
 
   const handleAddMedia = (producto) => handleAdd(producto, 0.5);
+
+  const handleAddPeso = useCallback((producto) => {
+    setPesoModal({ visible: true, producto });
+  }, []);
+
+  const handleConfirmPeso = (pesoSeleccionado) => {
+    handleAdd(pesoModal.producto, pesoSeleccionado);
+    setPesoModal({ visible: false, producto: null });
+  };
 
   const handleAddVariante = useCallback((producto) => {
     setVarModal({ visible: true, producto, numProductosInicial: 1 });
@@ -505,6 +613,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
                 onAddMedia={handleAddMedia}
                 onAddVariante={handleAddVariante}
                 onAddVarianteMedia={handleAddVarianteMedia}
+                onAddPeso={handleAddPeso}
                 onFotoPress={setFotoModal}
               />
             ))}
@@ -539,6 +648,14 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
           <Text style={styles.fotoCerrarHint}>Tocá para cerrar</Text>
         </TouchableOpacity>
       </Modal>
+
+      {/* Peso modal */}
+      <PesoModal
+        visible={pesoModal.visible}
+        producto={pesoModal.producto}
+        onClose={() => setPesoModal({ visible: false, producto: null })}
+        onConfirm={handleConfirmPeso}
+      />
 
       {/* Variant modal */}
       <VarianteModal
@@ -649,6 +766,26 @@ const mv = StyleSheet.create({
   quickBtnTxtDisabled:{ color: COLORS.grayMid },
   rellenarBtn:       { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 10, borderWidth: 1.5, borderColor: COLORS.success, backgroundColor: COLORS.success + '15' },
   rellenarBtnTxt:    { fontSize: 12, fontWeight: '700', color: COLORS.success },
+});
+
+/* ─── Peso modal styles ────────────────────────────────────────── */
+const pv = StyleSheet.create({
+  overlay:      { flex: 1, backgroundColor: '#00000066', justifyContent: 'flex-end' },
+  sheet:        { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 36, maxHeight: '60%' },
+  handle:       { width: 40, height: 4, backgroundColor: COLORS.grayMid, borderRadius: 2, alignSelf: 'center', marginTop: 10, marginBottom: 16 },
+  titulo:       { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary, paddingHorizontal: 24, marginBottom: 4 },
+  precioUnit:   { fontSize: 14, color: COLORS.textSecondary, paddingHorizontal: 24, marginBottom: 28 },
+  stepperRow:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24, marginBottom: 20 },
+  stepBtn:      { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' },
+  stepBtnDisabled: { backgroundColor: COLORS.grayMid },
+  stepBtnTxt:   { color: COLORS.white, fontSize: 28, lineHeight: 34, fontWeight: '700' },
+  pesoTxt:      { fontSize: 26, fontWeight: '800', color: COLORS.textPrimary, minWidth: 110, textAlign: 'center' },
+  subtotalTxt:  { fontSize: 16, fontWeight: '700', color: COLORS.primary, textAlign: 'center', marginBottom: 28 },
+  footer:       { paddingHorizontal: 24 },
+  confirmBtn:   { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginBottom: 8 },
+  confirmBtnTxt:{ color: COLORS.white, fontSize: 16, fontWeight: '800' },
+  cancelBtn:    { alignItems: 'center', paddingVertical: 10 },
+  cancelBtnTxt: { fontSize: 14, color: COLORS.textSecondary },
 });
 
 export default ComercioDetalleScreen;

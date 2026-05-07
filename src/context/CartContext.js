@@ -75,7 +75,8 @@ export const CartProvider = ({ children }) => {
   const [state, dispatch] = useReducer(reducer, initialState);
 
   const subtotal = state.items.reduce((acc, i) => acc + parseFloat(i.precio) * i.cantidad, 0);
-  const totalItems = state.items.reduce((acc, i) => acc + i.cantidad, 0);
+  // Items por peso cuentan como 1 en el badge (para no mostrar "0.5 items")
+  const totalItems = state.items.reduce((acc, i) => acc + (i.vendePorPeso ? 1 : i.cantidad), 0);
 
   const addItem    = (producto, comercioId, comercioNombre, costoEnvio = 0, cantidad = 1, variantes = null) =>
     dispatch({ type: 'ADD_ITEM', payload: { producto, comercioId, comercioNombre, costoEnvio, cantidad, variantes } });
