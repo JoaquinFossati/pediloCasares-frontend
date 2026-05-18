@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  Image, ActivityIndicator, Alert, Modal, ScrollView, Dimensions,
+  Image, ActivityIndicator, Alert, Modal, ScrollView, Dimensions, TextInput,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -22,7 +22,7 @@ const formatPeso = (valor, unidad) => {
   const num = parseFloat(valor);
   if (isNaN(num)) return `0 ${unidad || ''}`;
   // kg/lt con valor < 1 → mostrar en g/ml
-  if ((unidad === 'kg' || unidad === 'lt') && num > 0 && num < 1) {
+  if ((unidad === 'kg' || unidad === 'L') && num > 0 && num < 1) {
     const sub = unidad === 'kg' ? 'g' : 'ml';
     return `${Math.round(num * 1000)} ${sub}`;
   }
@@ -409,6 +409,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
   const [pesoModal, setPesoModal]         = useState({ visible: false, producto: null });
   const [fotoModal, setFotoModal]         = useState(null);
   const [categoriaFiltro, setCategoriaFiltro] = useState(null);
+  const [busqueda, setBusqueda] = useState('');
 
   useEffect(() => {
     const fetchComercio = async () => {
@@ -494,12 +495,21 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
     return Math.max(...tiempos);
   }, [comercio]);
 
-  const productosPorCategoria = useMemo(
-    () => categoriasConProductos
+  const productosPorCategoria = useMemo(() => {
+    const query = busqueda.trim().toLowerCase();
+    return categoriasConProductos
       .filter(cat => !categoriaFiltro || cat.id === categoriaFiltro)
-      .map(cat => ({ categoria: cat, items: cat.productos })),
-    [categoriasConProductos, categoriaFiltro],
-  );
+      .map(cat => ({
+        categoria: cat,
+        items: query
+          ? cat.productos.filter(p =>
+              p.nombre.toLowerCase().includes(query) ||
+              p.descripcion?.toLowerCase().includes(query)
+            )
+          : cat.productos,
+      }))
+      .filter(g => g.items.length > 0);
+  }, [categoriasConProductos, categoriaFiltro, busqueda]);
 
   if (loading) return (
     <View style={styles.center}>
@@ -596,6 +606,25 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
                 ))}
               </ScrollView>
             )}
+
+            {/* Búsqueda de productos */}
+            <View style={[styles.menuSearch, { backgroundColor: theme.bg }]}>
+              <View style={[styles.menuSearchBox, { borderColor: theme.acc + '55' }]}>
+                <Text style={styles.menuSearchIcon}>🔍</Text>
+                <TextInput
+                  style={[styles.menuSearchInput, { color: theme.txt }]}
+                  placeholder="Buscar en el menú..."
+                  placeholderTextColor={theme.txt + '66'}
+                  value={busqueda}
+                  onChangeText={setBusqueda}
+                />
+                {busqueda.length > 0 && (
+                  <TouchableOpacity onPress={() => setBusqueda('')}>
+                    <Text style={[styles.menuSearchClear, { color: theme.txt + '88' }]}>✕</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
           </View>
         ) : null}
         renderItem={({ item: grupo }) => (
@@ -694,6 +723,11 @@ const styles = StyleSheet.create({
   filtroChip:          { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 20, backgroundColor: 'transparent', borderWidth: 1.5 },
   filtroChipTxt:       { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   filtroChipTxtActivo: { color: COLORS.white },
+  menuSearch:      { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
+  menuSearchBox:   { flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
+  menuSearchIcon:  { fontSize: 16 },
+  menuSearchInput: { flex: 1, fontSize: 14 },
+  menuSearchClear: { fontSize: 16 },
   grupo:              { marginBottom: 4 },
   grupoTitleRow:      { borderLeftWidth: 4, paddingHorizontal: 16, paddingVertical: 11 },
   grupoTitle:         { fontSize: 15, fontWeight: '800' },

@@ -6,7 +6,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { useCart } from '../../context/CartContext';
-import { pedidosAPI, usuariosAPI } from '../../api';
+import { pedidosAPI, usuariosAPI, cuponesAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faMoneyBills, faMobileScreen, faMotorcycle, faPersonWalking, faBolt, faCalendarDays, faMapLocationDot, faNoteSticky, faClock } from '@fortawesome/free-solid-svg-icons';
@@ -30,6 +30,12 @@ const CheckoutScreen = ({ navigation }) => {
   const [notas, setNotas]           = useState('');
   const [loading, setLoading]       = useState(false);
   const [errors, setErrors]         = useState({});
+
+  // Cupón
+  const [cuponCodigo, setCuponCodigo]   = useState('');
+  const [cuponInfo, setCuponInfo]       = useState(null); // { cuponId, descuento, descripcion, tipo, valor }
+  const [cuponError, setCuponError]     = useState('');
+  const [aplicandoCupon, setAplicandoCupon] = useState(false);
 
   // Programar encargue
   const [esProgramado, setEsProgramado] = useState(false);
@@ -56,8 +62,9 @@ const CheckoutScreen = ({ navigation }) => {
   const [guardarDir, setGuardarDir]         = useState(false);
   const [nombreDir, setNombreDir]           = useState('Casa');
 
-  const envio = tipoEntrega === 'retiro' ? 0 : costoEnvio;
-  const total = subtotal + envio;
+  const envio      = tipoEntrega === 'retiro' ? 0 : costoEnvio;
+  const descuento  = cuponInfo?.descuento || 0;
+  const total      = subtotal + envio - descuento;
 
   useEffect(() => {
     usuariosAPI.listarDirecciones()
@@ -147,6 +154,28 @@ const CheckoutScreen = ({ navigation }) => {
     setCoordsSeleccionada(null);
   };
 
+  const aplicarCupon = async () => {
+    const codigo = cuponCodigo.trim().toUpperCase();
+    if (!codigo) return;
+    setAplicandoCupon(true);
+    setCuponError('');
+    setCuponInfo(null);
+    try {
+      const { data } = await cuponesAPI.validar({ codigo, comercioId, subtotal });
+      setCuponInfo(data);
+    } catch (err) {
+      setCuponError(err.response?.data?.error || 'Cupón inválido o no aplicable');
+    } finally {
+      setAplicandoCupon(false);
+    }
+  };
+
+  const quitarCupon = () => {
+    setCuponInfo(null);
+    setCuponCodigo('');
+    setCuponError('');
+  };
+
   const validate = () => {
     const e = {};
     if (tipoEntrega === 'delivery') {
@@ -208,6 +237,7 @@ const CheckoutScreen = ({ navigation }) => {
           ...(i.observaciones ? { observaciones: i.observaciones } : {}),
         })),
         ...(programadoPara ? { programadoPara } : {}),
+        ...(cuponInfo ? { cuponCodigo: cuponCodigo.trim().toUpperCase() } : {}),
       };
       await enviarPedido(payload);
     } catch (err) {
@@ -379,6 +409,16 @@ const CheckoutScreen = ({ navigation }) => {
               {tipoEntrega === 'retiro' ? 'Gratis' : `$${fp(costoEnvio)}`}
             </Text>
           </View>
+          {cuponInfo && (
+            <View style={styles.itemRow}>
+              <Text style={[styles.itemNombre, { color: COLORS.success }]}>
+                🎟️ {cuponInfo.descripcion || cuponInfo.codigo || 'Cupón aplicado'}
+              </Text>
+              <Text style={[styles.itemPrecio, { color: COLORS.success }]}>
+                −${fp(cuponInfo.descuento)}
+              </Text>
+            </View>
+          )}
           <View style={[styles.itemRow, { marginTop: 8 }]}>
             <Text style={styles.totalLabel}>Total</Text>
             <Text style={styles.totalVal}>${fp(total)}</Text>
@@ -488,6 +528,53 @@ const CheckoutScreen = ({ navigation }) => {
           />
         </View>
 
+        {/* Cupón de descuento */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>¿Tenés un cupón?</Text>
+          {cuponInfo ? (
+            <View style={styles.cuponAplicado}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cuponAplicadoTxt}>
+                  🎟️ {cuponInfo.tipo === 'porcentaje' ? `${cuponInfo.valor}% de descuento` : `$${fp(cuponInfo.valor)} de descuento`}
+                </Text>
+                {cuponInfo.descripcion ? (
+                  <Text style={styles.cuponAplicadoSub}>{cuponInfo.descripcion}</Text>
+                ) : null}
+                <Text style={styles.cuponAplicadoAhorro}>Ahorrás ${fp(cuponInfo.descuento)}</Text>
+              </View>
+              <TouchableOpacity onPress={quitarCupon} style={styles.cuponQuitarBtn}>
+                <Text style={styles.cuponQuitarTxt}>✕</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              <View style={styles.cuponRow}>
+                <TextInput
+                  style={styles.cuponInput}
+                  placeholder="Código de cupón"
+                  placeholderTextColor={COLORS.gray}
+                  value={cuponCodigo}
+                  onChangeText={v => { setCuponCodigo(v.toUpperCase()); setCuponError(''); }}
+                  autoCapitalize="characters"
+                  returnKeyType="done"
+                  onSubmitEditing={aplicarCupon}
+                />
+                <TouchableOpacity
+                  style={[styles.cuponBtn, (!cuponCodigo.trim() || aplicandoCupon) && styles.cuponBtnDisabled]}
+                  onPress={aplicarCupon}
+                  disabled={!cuponCodigo.trim() || aplicandoCupon}
+                >
+                  {aplicandoCupon
+                    ? <ActivityIndicator size="small" color={COLORS.white} />
+                    : <Text style={styles.cuponBtnTxt}>Aplicar</Text>
+                  }
+                </TouchableOpacity>
+              </View>
+              {cuponError ? <Text style={styles.errorText}>{cuponError}</Text> : null}
+            </>
+          )}
+        </View>
+
         {/* Método de pago */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Método de pago</Text>
@@ -582,6 +669,18 @@ const styles = StyleSheet.create({
   timeArrowTxt:{ fontSize: 28, color: COLORS.primary, fontWeight: '300' },
   timeValue:   { fontSize: 32, fontWeight: '900', color: COLORS.textPrimary, minWidth: 56, textAlign: 'center' },
   timeSep:     { fontSize: 32, fontWeight: '900', color: COLORS.textPrimary },
+  // Cupón
+  cuponRow:           { flexDirection: 'row', gap: 10, marginTop: 10 },
+  cuponInput:         { flex: 1, borderWidth: 1.5, borderColor: COLORS.grayMid, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: COLORS.textPrimary, letterSpacing: 1 },
+  cuponBtn:           { backgroundColor: COLORS.primary, paddingHorizontal: 18, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
+  cuponBtnDisabled:   { opacity: 0.5 },
+  cuponBtnTxt:        { color: COLORS.white, fontWeight: '700', fontSize: 14 },
+  cuponAplicado:      { flexDirection: 'row', alignItems: 'center', marginTop: 10, backgroundColor: COLORS.success + '12', borderRadius: 12, padding: 14, borderWidth: 1.5, borderColor: COLORS.success + '40' },
+  cuponAplicadoTxt:   { fontSize: 14, fontWeight: '700', color: COLORS.success },
+  cuponAplicadoSub:   { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  cuponAplicadoAhorro:{ fontSize: 13, fontWeight: '600', color: COLORS.success, marginTop: 4 },
+  cuponQuitarBtn:     { padding: 6 },
+  cuponQuitarTxt:     { fontSize: 16, color: COLORS.textSecondary, fontWeight: '700' },
   // Sin delivery
   sinDeliveryBanner: { marginTop: 12, backgroundColor: '#FFF8E1', borderRadius: 10, padding: 12, borderLeftWidth: 3, borderLeftColor: '#F59E0B' },
   sinDeliveryTxt:    { fontSize: 13, color: '#92400E', fontWeight: '500', lineHeight: 18 },

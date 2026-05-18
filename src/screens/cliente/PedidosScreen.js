@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter,
+  RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter, Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBox } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI } from '../../api';
+import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
 
 const STORAGE_KEY = 'pedidos_ocultos';
@@ -25,7 +26,74 @@ const ESTADO_CONFIG = {
 
 const ESTADOS_ACTIVOS = ['programado', 'pendiente', 'preparando', 'listo', 'en_entrega'];
 
-const PedidoCard = ({ pedido, onPress }) => {
+/* ─── Modal de calificación ─────────────────────────────────────── */
+const Estrellas = ({ value, onChange }) => (
+  <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 16 }}>
+    {[1, 2, 3, 4, 5].map(n => (
+      <TouchableOpacity key={n} onPress={() => onChange(n)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <Text style={{ fontSize: 34 }}>{n <= value ? '⭐' : '☆'}</Text>
+      </TouchableOpacity>
+    ))}
+  </View>
+);
+
+const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
+  const [estrellasComer,    setEstrellasComer]    = useState(5);
+  const [estrellasDelivery, setEstrellasDelivery] = useState(5);
+  const [enviando,          setEnviando]          = useState(false);
+  const tieneDelivery = !!pedido?.deliveryId;
+  const comercioNombre = pedido?.Comercio?.nombre || pedido?.comercio?.nombre || 'este comercio';
+
+  const handleConfirm = async () => {
+    setEnviando(true);
+    try {
+      await pedidosAPI.calificar(pedido.id, {
+        calificacionComercio:  estrellasComer,
+        calificacionDelivery:  tieneDelivery ? estrellasDelivery : undefined,
+      });
+      onConfirm();
+    } catch {
+      Alert.alert('Error', 'No se pudo enviar la calificación. Intentá de nuevo.');
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  if (!pedido) return null;
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={qs.overlay}>
+        <View style={qs.sheet}>
+          <View style={qs.handle} />
+          <Text style={qs.titulo}>¿Cómo estuvo tu pedido?</Text>
+          <Text style={qs.subtitulo}>{comercioNombre}</Text>
+
+          <Text style={qs.label}>Comercio</Text>
+          <Estrellas value={estrellasComer} onChange={setEstrellasComer} />
+
+          {tieneDelivery && (
+            <>
+              <Text style={qs.label}>Delivery</Text>
+              <Estrellas value={estrellasDelivery} onChange={setEstrellasDelivery} />
+            </>
+          )}
+
+          <TouchableOpacity style={qs.confirmBtn} onPress={handleConfirm} disabled={enviando}>
+            {enviando
+              ? <ActivityIndicator color={COLORS.white} />
+              : <Text style={qs.confirmBtnTxt}>Enviar calificación ✓</Text>
+            }
+          </TouchableOpacity>
+          <TouchableOpacity style={qs.cancelBtn} onPress={onClose}>
+            <Text style={qs.cancelBtnTxt}>Ahora no</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const PedidoCard = ({ pedido, onPress, onRepetir, onCalificar }) => {
   const cfg = ESTADO_CONFIG[pedido.estado] || ESTADO_CONFIG.pendiente;
   const fecha = new Date(pedido.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   const fechaProgramada = pedido.programadoPara
@@ -50,6 +118,18 @@ const PedidoCard = ({ pedido, onPress }) => {
         <Text style={styles.cardItems}>{pedido.detalles?.length || 0} items</Text>
         <Text style={styles.cardTotal}>${fp(pedido.total)}</Text>
       </View>
+      {pedido.estado === 'entregado' && (
+        <View style={styles.cardActions}>
+          {!pedido.calificacionComercio && (
+            <TouchableOpacity style={styles.actionBtnSecondary} onPress={() => onCalificar?.(pedido)}>
+              <Text style={styles.actionBtnSecondaryTxt}>⭐ Calificar</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity style={styles.actionBtn} onPress={() => onRepetir?.(pedido)}>
+            <Text style={styles.actionBtnTxt}>🔁 Repetir</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </TouchableOpacity>
   );
 };
@@ -59,6 +139,8 @@ const PedidosScreen = ({ navigation }) => {
   const [ocultos, setOcultos]       = useState(new Set());
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [calModal, setCalModal]     = useState({ visible: false, pedido: null });
+  const { addItem, clearCart }      = useCart();
   const flatListRef = useRef(null);
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
@@ -94,6 +176,38 @@ const PedidosScreen = ({ navigation }) => {
 
   useFocusEffect(useCallback(() => { fetchPedidos(); }, []));
   const onRefresh = useCallback(() => { setRefreshing(true); fetchPedidos(); }, []);
+
+  const handleRepetir = (pedido) => {
+    Alert.alert(
+      'Repetir pedido',
+      `¿Agregar los mismos items de ${pedido.Comercio?.nombre || 'este comercio'} al carrito?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Repetir',
+          onPress: () => {
+            clearCart();
+            const costoEnvio = parseFloat(pedido.costoEnvio) || 0;
+            (pedido.detalles || []).forEach(d => {
+              addItem(
+                {
+                  id: d.productoId,
+                  nombre: d.nombreProducto,
+                  precio: parseFloat(d.precioUnitario),
+                },
+                pedido.comercioId,
+                pedido.Comercio?.nombre || pedido.comercio?.nombre || '',
+                costoEnvio,
+                parseFloat(d.cantidad),
+                d.variantes || null,
+              );
+            });
+            navigation.navigate('Carrito');
+          },
+        },
+      ]
+    );
+  };
 
   const limpiarHistorial = () => {
     // Solo oculta pedidos finalizados (entregado/cancelado), no los activos
@@ -159,6 +273,8 @@ const PedidosScreen = ({ navigation }) => {
                 navigation.navigate('Tracking', { pedidoId: item.id });
               }
             }}
+            onRepetir={handleRepetir}
+            onCalificar={(p) => setCalModal({ visible: true, pedido: p })}
           />
         )}
         contentContainerStyle={styles.list}
@@ -169,6 +285,15 @@ const PedidosScreen = ({ navigation }) => {
             <Text style={styles.emptyTitle}>Todavía no hiciste pedidos</Text>
           </View>
         }
+      />
+      <CalificarModal
+        visible={calModal.visible}
+        pedido={calModal.pedido}
+        onClose={() => setCalModal({ visible: false, pedido: null })}
+        onConfirm={() => {
+          setCalModal({ visible: false, pedido: null });
+          fetchPedidos();
+        }}
       />
     </SafeAreaView>
   );
@@ -194,6 +319,25 @@ const styles = StyleSheet.create({
   cardTotal:   { fontSize: 15, fontWeight: '800', color: COLORS.primary },
   empty:       { alignItems: 'center', paddingTop: 80 },
   emptyTitle:  { fontSize: 18, fontWeight: '600', color: COLORS.textSecondary, marginTop: 14 },
+  cardActions: { flexDirection: 'row', gap: 8, marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.grayLight },
+  actionBtn:            { flex: 1, backgroundColor: COLORS.primary, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  actionBtnTxt:         { color: COLORS.white, fontSize: 13, fontWeight: '700' },
+  actionBtnSecondary:   { flex: 1, borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  actionBtnSecondaryTxt:{ color: COLORS.primary, fontSize: 13, fontWeight: '700' },
+});
+
+/* ─── Calificar modal styles ─────────────────────────────────────── */
+const qs = StyleSheet.create({
+  overlay:     { flex: 1, backgroundColor: '#00000066', justifyContent: 'flex-end' },
+  sheet:       { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 36, paddingTop: 8 },
+  handle:      { width: 40, height: 4, backgroundColor: COLORS.grayMid, borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
+  titulo:      { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center', marginBottom: 4 },
+  subtitulo:   { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginBottom: 24 },
+  label:       { fontSize: 14, fontWeight: '600', color: COLORS.textPrimary, textAlign: 'center', marginBottom: 8 },
+  confirmBtn:  { marginHorizontal: 24, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginBottom: 10 },
+  confirmBtnTxt:{ color: COLORS.white, fontSize: 16, fontWeight: '800' },
+  cancelBtn:   { alignItems: 'center', paddingVertical: 8 },
+  cancelBtnTxt:{ fontSize: 14, color: COLORS.textSecondary },
 });
 
 export default PedidosScreen;

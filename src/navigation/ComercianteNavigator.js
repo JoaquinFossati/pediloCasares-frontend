@@ -19,6 +19,7 @@ import PerfilScreen            from '../screens/shared/PerfilScreen';
 import BilleteraScreen         from '../screens/shared/BilleteraScreen';
 import NotificacionesScreen    from '../screens/shared/NotificacionesScreen';
 import ImportarProductosScreen from '../screens/comerciante/ImportarProductosScreen';
+import CuponesScreen          from '../screens/comerciante/CuponesScreen';
 
 const Tab   = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -72,6 +73,7 @@ const ComercianteNavigator = () => (
     <RootStack.Screen name="Chat"              component={ChatScreen} />
     <RootStack.Screen name="Notificaciones"    component={NotificacionesScreen} />
     <RootStack.Screen name="ImportarProductos" component={ImportarProductosScreen} />
+    <RootStack.Screen name="Cupones"           component={CuponesScreen} />
   </RootStack.Navigator>
 );
 

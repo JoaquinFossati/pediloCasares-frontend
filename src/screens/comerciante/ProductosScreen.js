@@ -20,7 +20,7 @@ const FORM_VACIO = {
   vendePorPeso: false, unidadPeso: 'kg', pasoPeso: '0.25', pesoMinimo: '',
 };
 
-const UNIDADES_PESO = ['kg', 'g', 'lt', 'ml', 'unidad'];
+const UNIDADES_PESO = ['kg', 'g', 'L', 'ml', 'unidad'];
 
 const ProductosScreen = ({ navigation }) => {
   const [productos, setProductos]     = useState([]);
@@ -414,6 +414,9 @@ const ProductosScreen = ({ navigation }) => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Mis productos</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TouchableOpacity style={styles.importBtn} onPress={() => navigation.navigate('Cupones')}>
+            <Text style={styles.importBtnTxt}>🎟️ Cupones</Text>
+          </TouchableOpacity>
           <TouchableOpacity style={styles.importBtn} onPress={() => navigation.navigate('ImportarProductos')}>
             <Text style={styles.importBtnTxt}>Importar</Text>
           </TouchableOpacity>
@@ -627,17 +630,16 @@ const ProductosScreen = ({ navigation }) => {
                     {errors.precio && <Text style={styles.errorTxt}>{errors.precio}</Text>}
 
                     {/* Paso */}
-                    <Text style={[styles.label, { marginTop: 14 }]}>Paso mínimo ({form.unidadPeso}) *</Text>
+                    <Text style={[styles.label, { marginTop: 14 }]}>Incremento ({form.unidadPeso}) *</Text>
                     <TextInput
                       style={[styles.input, { marginTop: 6 }, errors.pasoPeso && styles.inputError]}
                       value={form.pasoPeso}
                       onChangeText={v => set('pasoPeso', v)}
-                      placeholder="Ej: 0.25 (pasos de 250 g)"
+                      placeholder={`Ej: 0.25 → el cliente elige 0.25, 0.5, 0.75 ${form.unidadPeso}...`}
                       placeholderTextColor={COLORS.gray}
                       keyboardType="decimal-pad"
                     />
                     {errors.pasoPeso && <Text style={styles.errorTxt}>{errors.pasoPeso}</Text>}
-                    <Text style={styles.switchHint}>Incremento mínimo de selección para el cliente</Text>
 
                     {/* Mínimo opcional */}
                     <Text style={[styles.label, { marginTop: 14 }]}>Pedido mínimo ({form.unidadPeso}) <Text style={{ fontWeight: '400', color: COLORS.gray }}>(opcional)</Text></Text>
@@ -645,7 +647,7 @@ const ProductosScreen = ({ navigation }) => {
                       style={[styles.input, { marginTop: 6 }]}
                       value={form.pesoMinimo}
                       onChangeText={v => set('pesoMinimo', v)}
-                      placeholder={`Ej: 0.5 — si vacío, usa el paso como mínimo`}
+                      placeholder={`Ej: 0.5 — si vacío, usa el peso mínimo del paso`}
                       placeholderTextColor={COLORS.gray}
                       keyboardType="decimal-pad"
                     />

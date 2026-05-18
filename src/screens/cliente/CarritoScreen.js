@@ -12,7 +12,7 @@ import { COLORS, fp } from '../../constants';
 const formatPeso = (valor, unidad) => {
   const num = parseFloat(valor);
   if (isNaN(num)) return `0 ${unidad || ''}`;
-  if ((unidad === 'kg' || unidad === 'lt') && num > 0 && num < 1) {
+  if ((unidad === 'kg' || unidad === 'L') && num > 0 && num < 1) {
     const sub = unidad === 'kg' ? 'g' : 'ml';
     return `${Math.round(num * 1000)} ${sub}`;
   }

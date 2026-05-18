@@ -125,6 +125,15 @@ export const notificacionesAPI = {
   marcarTodasLeidas: ()   => api.patch('/notificaciones/leer-todo'),
 };
 
+// ── Cupones ───────────────────────────────────────────────────────────
+export const cuponesAPI = {
+  listar:       ()      => api.get('/cupones'),
+  crear:        (data)  => api.post('/cupones', data),
+  toggleActivo: (id)    => api.patch(`/cupones/${id}/toggle`),
+  eliminar:     (id)    => api.delete(`/cupones/${id}`),
+  validar:      (data)  => api.post('/cupones/validar', data),
+};
+
 // ── Wallet ─────────────────────────────────────────────────────────────
 export const walletAPI = {
   miBilletera:  ()     => api.get('/wallet/mi-billetera'),

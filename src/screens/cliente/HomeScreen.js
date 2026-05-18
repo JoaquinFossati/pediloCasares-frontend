@@ -6,11 +6,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faList, faTableCells, faShop, faSackDollar, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faList, faTableCells, faShop, faSackDollar, faStar, faHeart } from '@fortawesome/free-solid-svg-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { comerciosAPI } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import StatsBar from '../../components/common/StatsBar';
 import { COLORS, fp } from '../../constants';
+
+const FAVORITOS_KEY = 'comercios_favoritos';
 
 const CATEGORIAS = ['Todos', 'Comida', 'Bebidas', 'Farmacia', 'Supermercado', 'Otros'];
 
@@ -38,7 +41,7 @@ const EstadoBadge = ({ abierto }) => (
   </View>
 );
 
-const ComercioCard = ({ comercio, onPress }) => {
+const ComercioCard = ({ comercio, onPress, esFavorito, onToggleFavorito }) => {
   const bg      = comercio.colorFondo   || COLORS.white;
   const txt     = comercio.colorTexto   || COLORS.textPrimary;
   const accento = comercio.colorAccento || COLORS.primary;
@@ -52,6 +55,9 @@ const ComercioCard = ({ comercio, onPress }) => {
             </View>
         }
         <EstadoBadge abierto={estaAbiertoAhora(comercio)} />
+        <TouchableOpacity style={styles.heartBtn} onPress={() => onToggleFavorito?.(comercio.id)}>
+          <FontAwesomeIcon icon={faHeart} size={16} color={esFavorito ? '#E53E3E' : 'rgba(255,255,255,0.6)'} />
+        </TouchableOpacity>
       </View>
       <View style={styles.cardBody}>
         <View style={[styles.cardLogo, { borderColor: bg, backgroundColor: accento + '22' }]}>
@@ -82,7 +88,7 @@ const ComercioCard = ({ comercio, onPress }) => {
 };
 
 // ── Card grilla (2 columnas) ─────────────────────────────────────────────────
-const ComercioCardGrid = ({ comercio, onPress }) => {
+const ComercioCardGrid = ({ comercio, onPress, esFavorito, onToggleFavorito }) => {
   const bg      = comercio.colorFondo   || COLORS.white;
   const txt     = comercio.colorTexto   || COLORS.textPrimary;
   const accento = comercio.colorAccento || COLORS.primary;
@@ -96,6 +102,9 @@ const ComercioCardGrid = ({ comercio, onPress }) => {
             </View>
         }
         <View style={[styles.gridBadgeDot, { backgroundColor: estaAbiertoAhora(comercio) ? COLORS.success : COLORS.gray }]} />
+        <TouchableOpacity style={styles.heartBtnSm} onPress={() => onToggleFavorito?.(comercio.id)}>
+          <FontAwesomeIcon icon={faHeart} size={13} color={esFavorito ? '#E53E3E' : 'rgba(255,255,255,0.6)'} />
+        </TouchableOpacity>
       </View>
       <View style={styles.gridBody}>
         <View style={[styles.gridLogo, { borderColor: bg, backgroundColor: accento + '22' }]}>
@@ -117,7 +126,7 @@ const ComercioCardGrid = ({ comercio, onPress }) => {
 };
 
 // ── Card horizontal (scroll por categoría) ───────────────────────────────────
-const ComercioCardH = ({ comercio, onPress }) => {
+const ComercioCardH = ({ comercio, onPress, esFavorito, onToggleFavorito }) => {
   const bg      = comercio.colorFondo   || COLORS.white;
   const txt     = comercio.colorTexto   || COLORS.textPrimary;
   const accento = comercio.colorAccento || COLORS.primary;
@@ -131,6 +140,9 @@ const ComercioCardH = ({ comercio, onPress }) => {
             </View>
         }
         <View style={[styles.hBadgeDot, { backgroundColor: estaAbiertoAhora(comercio) ? COLORS.success : COLORS.gray }]} />
+        <TouchableOpacity style={styles.heartBtnSm} onPress={() => onToggleFavorito?.(comercio.id)}>
+          <FontAwesomeIcon icon={faHeart} size={13} color={esFavorito ? '#E53E3E' : 'rgba(255,255,255,0.6)'} />
+        </TouchableOpacity>
       </View>
       <View style={styles.hBody}>
         <View style={[styles.hLogo, { borderColor: bg, backgroundColor: accento + '22' }]}>
@@ -151,13 +163,15 @@ const ComercioCardH = ({ comercio, onPress }) => {
 };
 
 // ── Sección por categoría ─────────────────────────────────────────────────────
-const SeccionCategoria = ({ categoria, items, onVerTodos, onPressComer }) => (
+const SeccionCategoria = ({ categoria, items, onVerTodos, onPressComer, favoritos, onToggleFavorito }) => (
   <View style={styles.seccion}>
     <View style={styles.secHeader}>
       <Text style={styles.secTitle}>{categoria}</Text>
-      <TouchableOpacity onPress={onVerTodos}>
-        <Text style={styles.secLink}>Ver todos →</Text>
-      </TouchableOpacity>
+      {onVerTodos && (
+        <TouchableOpacity onPress={onVerTodos}>
+          <Text style={styles.secLink}>Ver todos →</Text>
+        </TouchableOpacity>
+      )}
     </View>
     <FlatList
       horizontal
@@ -165,7 +179,12 @@ const SeccionCategoria = ({ categoria, items, onVerTodos, onPressComer }) => (
       data={items}
       keyExtractor={i => i.id}
       renderItem={({ item }) => (
-        <ComercioCardH comercio={item} onPress={() => onPressComer(item)} />
+        <ComercioCardH
+          comercio={item}
+          onPress={() => onPressComer(item)}
+          esFavorito={favoritos?.has(item.id)}
+          onToggleFavorito={onToggleFavorito}
+        />
       )}
       contentContainerStyle={styles.secScroll}
     />
@@ -184,7 +203,23 @@ const HomeScreen = ({ navigation }) => {
   const [statsKey, setStatsKey]        = useState(0);
   const [vistaGrid, setVistaGrid]      = useState(false);
   const [mostrarCerrados, setMostrarCerrados] = useState(false);
+  const [favoritos, setFavoritos]      = useState(new Set());
   const flatListRef = useRef(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem(FAVORITOS_KEY)
+      .then(raw => { if (raw) setFavoritos(new Set(JSON.parse(raw))); })
+      .catch(() => {});
+  }, []);
+
+  const toggleFavorito = useCallback(async (id) => {
+    setFavoritos(prev => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(id)) nuevo.delete(id); else nuevo.add(id);
+      AsyncStorage.setItem(FAVORITOS_KEY, JSON.stringify([...nuevo])).catch(() => {});
+      return nuevo;
+    });
+  }, []);
 
   const fetchComerciosFn = async () => {
     try {
@@ -306,6 +341,21 @@ const HomeScreen = ({ navigation }) => {
       {/* ── Modo agrupado por categoría ── */}
       {showGrouped && (
         <View style={{ marginTop: 4 }}>
+          {/* Sección de favoritos */}
+          {(() => {
+            const favItems = comercios.filter(c => favoritos.has(c.id) && (mostrarCerrados || estaAbiertoAhora(c)));
+            if (!favItems.length) return null;
+            return (
+              <SeccionCategoria
+                key="favoritos"
+                categoria="❤️ Mis favoritos"
+                items={favItems}
+                onPressComer={goToComercio}
+                favoritos={favoritos}
+                onToggleFavorito={toggleFavorito}
+              />
+            );
+          })()}
           {CATEGORIAS.filter(c => c !== 'Todos').map(cat => {
             const items = comercios.filter(c =>
               c.tipo === cat && (mostrarCerrados || estaAbiertoAhora(c))
@@ -318,6 +368,8 @@ const HomeScreen = ({ navigation }) => {
                 items={items}
                 onVerTodos={() => setCategoriaActiva(cat)}
                 onPressComer={goToComercio}
+                favoritos={favoritos}
+                onToggleFavorito={toggleFavorito}
               />
             );
           })}
@@ -357,8 +409,18 @@ const HomeScreen = ({ navigation }) => {
         keyExtractor={item => item.id}
         numColumns={vistaGrid ? 2 : 1}
         renderItem={({ item }) => vistaGrid
-          ? <ComercioCardGrid comercio={item} onPress={() => goToComercio(item)} />
-          : <ComercioCard     comercio={item} onPress={() => goToComercio(item)} />
+          ? <ComercioCardGrid
+              comercio={item}
+              onPress={() => goToComercio(item)}
+              esFavorito={favoritos.has(item.id)}
+              onToggleFavorito={toggleFavorito}
+            />
+          : <ComercioCard
+              comercio={item}
+              onPress={() => goToComercio(item)}
+              esFavorito={favoritos.has(item.id)}
+              onToggleFavorito={toggleFavorito}
+            />
         }
         columnWrapperStyle={vistaGrid ? styles.gridRow : undefined}
         ListHeaderComponent={listHeader}
@@ -402,6 +464,8 @@ const styles = StyleSheet.create({
   cardImage: { width: '100%', aspectRatio: 16/9, backgroundColor: COLORS.grayLight },
   cardImagePlaceholder: { justifyContent: 'center', alignItems: 'center' },
   badge:     { position: 'absolute', top: 10, right: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  heartBtn:  { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 18, padding: 8 },
+  heartBtnSm:{ position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 14, padding: 6 },
   badgeText: { color: COLORS.white, fontSize: 11, fontWeight: '800' },
   cardBody:    { flexDirection: 'row', alignItems: 'flex-start', padding: 10 },
   cardLogo:    { width: 88, height: 88, borderRadius: 44, borderWidth: 3, overflow: 'hidden', marginTop: -52, elevation: 4, flexShrink: 0 },
