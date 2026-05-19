@@ -134,6 +134,13 @@ export const cuponesAPI = {
   validar:      (data)  => api.post('/cupones/validar', data),
 };
 
+// ── Pagos online ──────────────────────────────────────────────────────────
+export const pagosAPI = {
+  crearPreferenciaMP: (pedidoId)  => api.post('/pagos/mp/preferencia', { pedidoId }),
+  confirmarManual:    (pedidoId)  => api.patch(`/pagos/${pedidoId}/confirmar`),
+  rechazarManual:     (pedidoId)  => api.patch(`/pagos/${pedidoId}/rechazar`),
+};
+
 // ── Wallet ─────────────────────────────────────────────────────────────
 export const walletAPI = {
   miBilletera:  ()     => api.get('/wallet/mi-billetera'),

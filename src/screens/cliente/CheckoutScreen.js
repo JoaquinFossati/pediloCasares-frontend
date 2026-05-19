@@ -7,7 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Location from 'expo-location';
 import { useCart } from '../../context/CartContext';
 import { pedidosAPI, usuariosAPI, cuponesAPI } from '../../api';
-import { COLORS, fp } from '../../constants';
+import { COLORS, fp, BILLETERAS } from '../../constants';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faMoneyBills, faMobileScreen, faMotorcycle, faPersonWalking, faBolt, faCalendarDays, faMapLocationDot, faNoteSticky, faClock } from '@fortawesome/free-solid-svg-icons';
 
@@ -25,6 +25,7 @@ const CheckoutScreen = ({ navigation }) => {
   const { items, subtotal, clearCart, comercioId, costoEnvio, tipoEntrega, setTipoEntrega } = useCart();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const [metodoPago, setMetodoPago]         = useState('efectivo');
+  const [billetera, setBilletera]           = useState(null); // sub-tipo cuando metodoPago='transferencia'
   const [sinDelivery, setSinDelivery]       = useState(false);
   const [direccion, setDireccion]   = useState('');
   const [notas, setNotas]           = useState('');
@@ -188,6 +189,9 @@ const CheckoutScreen = ({ navigation }) => {
         e.nombreDir = 'Ponele un nombre a la dirección (ej: Casa)';
       }
     }
+    if (metodoPago === 'transferencia' && !billetera) {
+      e.billetera = 'Elegí una billetera o banco para pagar';
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -195,7 +199,13 @@ const CheckoutScreen = ({ navigation }) => {
   const enviarPedido = async (payload) => {
     const { data } = await pedidosAPI.crear(payload);
     clearCart();
-    navigation.replace('PedidoConfirmado', { pedidoId: data.id, numeroPedido: data.numeroPedido });
+    navigation.replace('PedidoConfirmado', {
+      pedidoId:     data.id,
+      numeroPedido: data.numeroPedido,
+      metodoPago:   payload.metodoPago,
+      billetera:    payload.billetera || null,
+      total,
+    });
   };
 
   const handleConfirmar = async () => {
@@ -238,6 +248,7 @@ const CheckoutScreen = ({ navigation }) => {
         })),
         ...(programadoPara ? { programadoPara } : {}),
         ...(cuponInfo ? { cuponCodigo: cuponCodigo.trim().toUpperCase() } : {}),
+        ...(billetera ? { billetera } : {}),
       };
       await enviarPedido(payload);
     } catch (err) {
@@ -578,20 +589,52 @@ const CheckoutScreen = ({ navigation }) => {
         {/* Método de pago */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Método de pago</Text>
-          <View style={styles.metodosGrid}>
-            {METODOS_PAGO.map(m => (
-              <TouchableOpacity
-                key={m.id}
-                style={[styles.metodoBtn, metodoPago === m.id && styles.metodoBtnActive]}
-                onPress={() => setMetodoPago(m.id)}
-              >
-                <FontAwesomeIcon icon={m.icon} size={26} color={metodoPago === m.id ? COLORS.primary : COLORS.gray} style={{ marginBottom: 6 }} />
-                <Text style={[styles.metodoLabel, metodoPago === m.id && styles.metodoLabelActive]}>
-                  {m.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+
+          {/* Nivel 1 — Efectivo vs Online */}
+          <View style={styles.tipoRow}>
+            <TouchableOpacity
+              style={[styles.tipoBtn, metodoPago === 'efectivo' && styles.tipoBtnActive]}
+              onPress={() => { setMetodoPago('efectivo'); setBilletera(null); if (errors.billetera) setErrors(e => ({ ...e, billetera: undefined })); }}
+            >
+              <FontAwesomeIcon icon={faMoneyBills} size={26} color={metodoPago === 'efectivo' ? COLORS.primary : COLORS.gray} style={{ marginBottom: 6 }} />
+              <Text style={[styles.tipoLabel, metodoPago === 'efectivo' && styles.tipoLabelActive]}>Efectivo</Text>
+              <Text style={[styles.tipoSublabel, metodoPago === 'efectivo' && { color: COLORS.primary + '99' }]}>Al recibir</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.tipoBtn, metodoPago === 'transferencia' && styles.tipoBtnActive]}
+              onPress={() => setMetodoPago('transferencia')}
+            >
+              <FontAwesomeIcon icon={faMobileScreen} size={26} color={metodoPago === 'transferencia' ? COLORS.primary : COLORS.gray} style={{ marginBottom: 6 }} />
+              <Text style={[styles.tipoLabel, metodoPago === 'transferencia' && styles.tipoLabelActive]}>Online</Text>
+              <Text style={[styles.tipoSublabel, metodoPago === 'transferencia' && { color: COLORS.primary + '99' }]}>MP / Transferencia</Text>
+            </TouchableOpacity>
           </View>
+
+          {/* Nivel 2 — Selector de billetera */}
+          {metodoPago === 'transferencia' && (
+            <>
+              <Text style={styles.billeteraLabel}>Elegí cómo pagás:</Text>
+              <View style={styles.billeterasGrid}>
+                {BILLETERAS.map(b => (
+                  <TouchableOpacity
+                    key={b.id}
+                    style={[
+                      styles.billeteraBtn,
+                      billetera === b.id && { borderColor: b.color, backgroundColor: b.color + '12' },
+                    ]}
+                    onPress={() => { setBilletera(b.id); if (errors.billetera) setErrors(e => ({ ...e, billetera: undefined })); }}
+                  >
+                    <Text style={styles.billeteraEmoji}>{b.emoji}</Text>
+                    <Text style={[styles.billeteraName, billetera === b.id && { color: b.color, fontWeight: '700' }]}>
+                      {b.label}
+                    </Text>
+                    <Text style={styles.billeteraDesc}>{b.desc}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {errors.billetera ? <Text style={styles.errorText}>{errors.billetera}</Text> : null}
+            </>
+          )}
         </View>
       </ScrollView>
 
@@ -652,12 +695,14 @@ const styles = StyleSheet.create({
   guardarDirRow:   { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 8, flexWrap: 'wrap' },
   guardarDirLabel: { fontSize: 14, color: COLORS.textPrimary, fontWeight: '500' },
   nombreDirInput:  { flex: 1, minWidth: 120, borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 13, color: COLORS.textPrimary },
-  // Métodos pago
-  metodosGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  metodoBtn:      { flex: 1, minWidth: '45%', borderWidth: 2, borderColor: COLORS.grayLight, borderRadius: 12, padding: 14, alignItems: 'center' },
-  metodoBtnActive:{ borderColor: COLORS.primary, backgroundColor: COLORS.primary + '12' },
-  metodoLabel:    { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary, marginTop: 6 },
-  metodoLabelActive: { color: COLORS.primary },
+  // Billeteras
+  tipoSublabel:     { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
+  billeteraLabel:   { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary, marginTop: 14, marginBottom: 10 },
+  billeterasGrid:   { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  billeteraBtn:     { width: '31%', borderWidth: 1.5, borderColor: COLORS.grayMid, borderRadius: 12, padding: 10, alignItems: 'center' },
+  billeteraEmoji:   { fontSize: 22, marginBottom: 4 },
+  billeteraName:    { fontSize: 11, fontWeight: '600', color: COLORS.textPrimary, textAlign: 'center' },
+  billeteraDesc:    { fontSize: 10, color: COLORS.textSecondary, textAlign: 'center', marginTop: 2 },
   footer:         { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: COLORS.white, elevation: 8 },
   confirmBtn:     { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
   confirmBtnDisabled: { opacity: 0.6 },

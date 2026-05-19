@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faList, faTableCells, faMotorcycle, faPersonWalking, faBell, faBox, faCalendarDays, faUser, faPhone, faMapLocationDot, faComment, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
-import { pedidosAPI } from '../../api';
+import { pedidosAPI, pagosAPI } from '../../api';
 import { useSocket } from '../../hooks/useSocket';
 import { COLORS, fp, labelPago } from '../../constants';
 
@@ -107,7 +107,19 @@ const PedidoCard = ({ pedido, onCambiarEstado, onCancelar, onChat, onCodigoRetir
 
         <View style={styles.cardFooter}>
           <Text style={styles.cardTotal}>${fp(pedido.total)}</Text>
-          <Text style={styles.metodoPago}>{labelPago(pedido.metodoPago)}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={styles.metodoPago}>{labelPago(pedido.metodoPago, pedido.billetera)}</Text>
+            {pedido.pagoEstado === 'pendiente' && (
+              <View style={styles.pagoBadge}>
+                <Text style={styles.pagoBadgeTxt}>⏳ Sin confirmar</Text>
+              </View>
+            )}
+            {pedido.pagoEstado === 'pagado' && (
+              <View style={[styles.pagoBadge, { backgroundColor: COLORS.success + '20' }]}>
+                <Text style={[styles.pagoBadgeTxt, { color: COLORS.success }]}>✅ Pagado</Text>
+              </View>
+            )}
+          </View>
           <Text style={styles.verDetalleTxt}>Ver detalle →</Text>
         </View>
       </TouchableOpacity>
@@ -152,7 +164,7 @@ const PedidoCard = ({ pedido, onCambiarEstado, onCancelar, onChat, onCodigoRetir
 };
 
 // ── Modal detalle de pedido ───────────────────────────────────────────────────
-const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCancelar, onCodigoRetiro, onChat }) => {
+const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCancelar, onCodigoRetiro, onChat, onConfirmarPago }) => {
   if (!pedido) return null;
   const cfg      = ESTADO_CONFIG[pedido.estado];
   const esRetiro = pedido.tipoEntrega === 'retiro';
@@ -285,8 +297,22 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
               </View>
               <View style={styles.detalleResumenRow}>
                 <Text style={styles.detalleResumenLabel}>Método de pago</Text>
-                <Text style={styles.detalleResumenVal}>{labelPago(pedido.metodoPago)}</Text>
+                <Text style={styles.detalleResumenVal}>{labelPago(pedido.metodoPago, pedido.billetera)}</Text>
               </View>
+              {pedido.pagoEstado && (
+                <View style={styles.detalleResumenRow}>
+                  <Text style={styles.detalleResumenLabel}>Estado del pago</Text>
+                  <Text style={[
+                    styles.detalleResumenVal,
+                    pedido.pagoEstado === 'pagado' ? { color: COLORS.success, fontWeight: '700' } :
+                    pedido.pagoEstado === 'rechazado' ? { color: COLORS.error, fontWeight: '700' } :
+                    { color: COLORS.warning, fontWeight: '700' },
+                  ]}>
+                    {pedido.pagoEstado === 'pagado' ? '✅ Confirmado' :
+                     pedido.pagoEstado === 'rechazado' ? '❌ Rechazado' : '⏳ Pendiente'}
+                  </Text>
+                </View>
+              )}
             </View>
 
             {/* Código retiro delivery */}
@@ -317,6 +343,16 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
                 onPress={() => { onClose(); onChat('comercio_delivery'); }}
               >
                 <FontAwesomeIcon icon={faMotorcycle} size={18} color={COLORS.primary} />
+              </TouchableOpacity>
+            )}
+
+            {/* Confirmar pago manual (transferencia pendiente) */}
+            {pedido.metodoPago === 'transferencia' && pedido.pagoEstado === 'pendiente' && (
+              <TouchableOpacity
+                style={[styles.detalleAccionBtn, { backgroundColor: COLORS.success, flex: 1 }]}
+                onPress={() => { onClose(); onConfirmarPago(pedido.id); }}
+              >
+                <Text style={[styles.detalleNextTxt]}>✅ Confirmar pago</Text>
               </TouchableOpacity>
             )}
 
@@ -427,6 +463,28 @@ const PedidosActivosScreen = ({ navigation }) => {
       disconnect();
     };
   }, []));
+
+  const confirmarPago = async (pedidoId) => {
+    Alert.alert(
+      'Confirmar pago',
+      '¿Confirmás que recibiste la transferencia de este pedido?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Sí, confirmar',
+          onPress: async () => {
+            try {
+              await pagosAPI.confirmarManual(pedidoId);
+              fetchPedidos();
+              Alert.alert('✅ Pago confirmado', 'El cliente fue notificado.');
+            } catch (err) {
+              Alert.alert('Error', err.response?.data?.error || 'No se pudo confirmar el pago');
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const onCambiarEstado = async (pedidoId, nuevoEstado) => {
     try {
@@ -649,6 +707,7 @@ const PedidosActivosScreen = ({ navigation }) => {
         onCambiarEstado={onCambiarEstado}
         onCancelar={() => pedidoDetalle && abrirCancelar(pedidoDetalle.id)}
         onCodigoRetiro={abrirCodigoRetiro}
+        onConfirmarPago={confirmarPago}
         onChat={(canal) => pedidoDetalle && navigation.navigate('Chat', {
           pedidoId: pedidoDetalle.id,
           numeroPedido: pedidoDetalle.numeroPedido,
@@ -776,6 +835,8 @@ const styles = StyleSheet.create({
   cardFooter:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.grayLight },
   cardTotal:   { fontSize: 15, fontWeight: '800', color: COLORS.primary },
   metodoPago:  { fontSize: 13, color: COLORS.textSecondary, textTransform: 'capitalize' },
+  pagoBadge:   { backgroundColor: '#FFF3CD', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  pagoBadgeTxt:{ fontSize: 10, fontWeight: '700', color: '#856404' },
   verDetalleTxt: { fontSize: 12, color: COLORS.primary, fontWeight: '700' },
   actionsRow:  { flexDirection: 'row', gap: 8, marginTop: 12 },
   actionBtn:   { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },

@@ -11,11 +11,40 @@ export const API_URL = `${BASE_URL}/api`;
 export const fp = (n) => Math.round(parseFloat(n) || 0).toString();
 
 /** Devuelve el label legible del método de pago */
-export const labelPago = (mp) => {
-  if (mp === 'efectivo')      return 'Efectivo';
-  if (mp === 'transferencia') return 'Transferencia';
+export const labelPago = (mp, billetera) => {
+  if (mp === 'efectivo') return 'Efectivo';
+  if (mp === 'transferencia') {
+    const LABELS = {
+      mercadopago:  'MercadoPago',
+      banco_nacion: 'Banco Nación',
+      cuenta_dni:   'Cuenta DNI',
+      naranjax:     'Naranja X',
+      uala:         'Ualá',
+      otro:         'Transferencia',
+    };
+    return LABELS[billetera] || 'Transferencia';
+  }
   return mp || '-';
 };
+
+// ── Datos de la cuenta bancaria principal de la app ───────────────────────
+// ⚠️  Completar antes de salir a producción
+export const PAYMENT_INFO = {
+  cbu:     '0000000000000000000000', // CBU o CVU de la cuenta principal
+  alias:   'PEDILO.CASARES',         // Alias de la cuenta
+  titular: 'Nombre Apellido',        // Nombre del titular
+  banco:   'MercadoPago',            // Banco o billetera donde está la cuenta
+};
+
+// ── Config billeteras disponibles ────────────────────────────────────────
+export const BILLETERAS = [
+  { id: 'mercadopago',  label: 'MercadoPago',  emoji: '💚', color: '#009EE3', desc: 'Link de pago seguro' },
+  { id: 'banco_nacion', label: 'Banco Nación', emoji: '🏛️', color: '#003BA5', desc: 'CBU / QR' },
+  { id: 'cuenta_dni',   label: 'Cuenta DNI',   emoji: '🪪', color: '#7B3FA0', desc: 'App Banco Provincia' },
+  { id: 'naranjax',     label: 'Naranja X',    emoji: '🟠', color: '#FF6900', desc: 'CVU / alias' },
+  { id: 'uala',         label: 'Ualá',         emoji: '🔵', color: '#1B2DDB', desc: 'CVU / alias' },
+  { id: 'otro',         label: 'Otro banco',   emoji: '🏦', color: '#555555', desc: 'CBU / alias' },
+];
 export const WS_URL  = BASE_URL;
 
 export const COLORS = {
