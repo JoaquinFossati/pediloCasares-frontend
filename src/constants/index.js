@@ -30,10 +30,10 @@ export const labelPago = (mp, billetera) => {
 // ── Datos de la cuenta bancaria principal de la app ───────────────────────
 // ⚠️  Completar antes de salir a producción
 export const PAYMENT_INFO = {
-  cbu:     '0000000000000000000000', // CBU o CVU de la cuenta principal
-  alias:   'PEDILO.CASARES',         // Alias de la cuenta
-  titular: 'Nombre Apellido',        // Nombre del titular
-  banco:   'MercadoPago',            // Banco o billetera donde está la cuenta
+  cbu:     '0000003100009421377193',
+  alias:   'monto.joaquin.466.mp',
+  titular: 'Joaquin Fossa',
+  banco:   'MercadoPago',
 };
 
 // ── Config billeteras disponibles ────────────────────────────────────────
