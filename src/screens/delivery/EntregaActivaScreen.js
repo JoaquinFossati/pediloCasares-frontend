@@ -135,7 +135,25 @@ const EntregaActivaScreen = ({ route, navigation }) => {
     setConfirmando(true); setError('');
     try {
       await pedidosAPI.confirmarEntrega(pedidoId, codigo);
-      navigation.navigate('DashboardDelivery');
+
+      // Detener GPS y socket — la entrega terminó
+      locationSub.current?.remove();
+      locationSub.current = null;
+      socketRef.current?.disconnect();
+      socketRef.current = null;
+
+      Alert.alert(
+        '🎉 ¡Entrega completada!',
+        `El pedido #${pedido?.numeroPedido} fue entregado exitosamente.\n\nTu ganancia ya fue acreditada en tu billetera.`,
+        [{
+          text: 'Ver mi billetera',
+          onPress: () => navigation.navigate('Tabs', { screen: 'Billetera' }),
+        }, {
+          text: 'Seguir repartiendo',
+          onPress: () => navigation.navigate('Tabs', { screen: 'Inicio' }),
+        }],
+        { cancelable: false }
+      );
     } catch (err) {
       setError(err.response?.data?.error || 'Código incorrecto');
     } finally {
