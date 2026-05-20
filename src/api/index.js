@@ -143,9 +143,14 @@ export const pagosAPI = {
 
 // ── Wallet ─────────────────────────────────────────────────────────────
 export const walletAPI = {
-  miBilletera:  ()     => api.get('/wallet/mi-billetera'),
-  depositar:    (data) => api.post('/wallet/deposito', data),
-  retirar:      (data) => api.post('/wallet/retiro', data),
-  resumenAdmin: ()     => api.get('/wallet/admin/resumen'),
-  ajuste:       (data) => api.post('/wallet/admin/ajuste', data),
+  miBilletera:    ()      => api.get('/wallet/mi-billetera'),
+  depositar:      (data)  => api.post('/wallet/deposito', data),
+  retirar:        (data)  => api.post('/wallet/retiro', data),
+  configurarAlias:(alias) => api.patch('/wallet/alias', { alias }),
+  resumenAdmin:   ()      => api.get('/wallet/admin/resumen'),
+  ajuste:         (data)  => api.post('/wallet/admin/ajuste', data),
+  listarSocios:   ()      => api.get('/wallet/admin/socios'),
+  guardarSocio:   (data)  => api.post('/wallet/admin/socios', data),
+  eliminarSocio:  (id)    => api.delete(`/wallet/admin/socios/${id}`),
+  retirarSocio:   (data)  => api.post('/wallet/admin/retiro-socio', data),
 };

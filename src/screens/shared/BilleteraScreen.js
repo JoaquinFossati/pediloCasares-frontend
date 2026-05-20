@@ -35,6 +35,7 @@ const BilleteraScreen = () => {
   const { user } = useAuth();
   const esDelivery = user?.rol === 'delivery';
   const flatListRef = useRef(null);
+
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
       flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
@@ -42,23 +43,32 @@ const BilleteraScreen = () => {
     return () => sub.remove();
   }, []);
 
-  const [saldo, setSaldo]             = useState(null);
-  const [movimientos, setMovimientos] = useState([]);
-  const [loading, setLoading]         = useState(true);
-  const [refreshing, setRefreshing]   = useState(false);
+  const [saldo, setSaldo]               = useState(null);
+  const [aliasRetiro, setAliasRetiro]   = useState(null);
+  const [movimientos, setMovimientos]   = useState([]);
+  const [loading, setLoading]           = useState(true);
+  const [refreshing, setRefreshing]     = useState(false);
 
+  // Modal carga saldo (delivery)
   const [modalVisible, setModalVisible] = useState(false);
   const [monto, setMonto]               = useState('');
   const [cargando, setCargando]         = useState(false);
 
-  const [retiroVisible, setRetiroVisible] = useState(false);
-  const [montoRetiro, setMontoRetiro]     = useState('');
-  const [cargandoRetiro, setCargandoRetiro] = useState(false);
+  // Modal retiro
+  const [retiroVisible, setRetiroVisible]     = useState(false);
+  const [montoRetiro, setMontoRetiro]         = useState('');
+  const [cargandoRetiro, setCargandoRetiro]   = useState(false);
+
+  // Modal alias
+  const [aliasVisible, setAliasVisible]   = useState(false);
+  const [aliasInput, setAliasInput]       = useState('');
+  const [guardandoAlias, setGuardandoAlias] = useState(false);
 
   const fetchData = async () => {
     try {
       const { data } = await walletAPI.miBilletera();
       setSaldo(data.saldo);
+      setAliasRetiro(data.aliasRetiro);
       setMovimientos(data.movimientos);
     } catch (err) {
       console.error(err);
@@ -70,6 +80,25 @@ const BilleteraScreen = () => {
 
   useFocusEffect(useCallback(() => { fetchData(); }, []));
   const onRefresh = useCallback(() => { setRefreshing(true); fetchData(); }, []);
+
+  const abrirModalAlias = () => {
+    setAliasInput(aliasRetiro || '');
+    setAliasVisible(true);
+  };
+
+  const confirmarAlias = async () => {
+    if (!aliasInput.trim()) return Alert.alert('Error', 'Ingresá un alias válido');
+    setGuardandoAlias(true);
+    try {
+      const { data } = await walletAPI.configurarAlias(aliasInput.trim());
+      setAliasRetiro(data.aliasRetiro);
+      setAliasVisible(false);
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar el alias');
+    } finally {
+      setGuardandoAlias(false);
+    }
+  };
 
   const confirmarCarga = async () => {
     const valor = parseFloat(monto);
@@ -86,6 +115,22 @@ const BilleteraScreen = () => {
     } finally {
       setCargando(false);
     }
+  };
+
+  const abrirRetiro = () => {
+    if (!aliasRetiro) {
+      Alert.alert(
+        'Sin alias configurado',
+        'Antes de retirar fondos, configurá tu alias de retiro para que podamos saber a dónde enviarte el dinero.',
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Configurar alias', onPress: abrirModalAlias },
+        ]
+      );
+      return;
+    }
+    setMontoRetiro('');
+    setRetiroVisible(true);
   };
 
   const confirmarRetiro = async () => {
@@ -113,23 +158,34 @@ const BilleteraScreen = () => {
 
   const listHeader = (
     <>
+      {/* Saldo card */}
       <View style={styles.saldoCard}>
         <Text style={styles.saldoLabel}>Saldo disponible</Text>
         <Text style={[styles.saldoMonto, saldo < 0 && styles.saldoNegativo]}>
           ${fp(saldo)}
         </Text>
         <Text style={styles.saldoHint}>Se actualiza automáticamente al completar cada entrega</Text>
+
+        {/* Alias row */}
+        <TouchableOpacity style={styles.aliasRow} onPress={abrirModalAlias} activeOpacity={0.75}>
+          <Text style={styles.aliasLabel}>
+            {aliasRetiro ? `📲 ${aliasRetiro}` : '⚠️ Sin alias de retiro'}
+          </Text>
+          <Text style={styles.aliasEdit}>Editar</Text>
+        </TouchableOpacity>
+
         <View style={styles.botonesCard}>
           {esDelivery && (
             <TouchableOpacity style={styles.cargarBtn} onPress={() => { setMonto(''); setModalVisible(true); }}>
               <Text style={styles.cargarBtnTxt}>+ Cargar Saldo</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={styles.retirarBtn} onPress={() => { setMontoRetiro(''); setRetiroVisible(true); }}>
+          <TouchableOpacity style={styles.retirarBtn} onPress={abrirRetiro}>
             <Text style={styles.retirarBtnTxt}>↓ Retirar</Text>
           </TouchableOpacity>
         </View>
       </View>
+
       <Text style={styles.histTitle}>Historial de movimientos</Text>
     </>
   );
@@ -170,15 +226,55 @@ const BilleteraScreen = () => {
         }
       />
 
+      {/* Modal alias */}
+      <Modal visible={aliasVisible} animationType="slide" transparent onRequestClose={() => setAliasVisible(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>Alias de retiro</Text>
+            <Text style={styles.modalHint}>
+              Ingresá tu alias de MercadoPago, CVU, CBU o alias bancario. Ahí te enviaremos los fondos cuando hagas un retiro.
+            </Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Ej: juan.perez.mp"
+              placeholderTextColor={COLORS.gray}
+              value={aliasInput}
+              onChangeText={setAliasInput}
+              autoCapitalize="none"
+              autoFocus
+            />
+            <View style={styles.modalBtns}>
+              <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setAliasVisible(false)}>
+                <Text style={styles.modalCancelTxt}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.modalConfirmBtn} onPress={confirmarAlias} disabled={guardandoAlias}>
+                {guardandoAlias
+                  ? <ActivityIndicator color={COLORS.white} />
+                  : <Text style={styles.modalConfirmTxt}>Guardar</Text>
+                }
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
       {/* Modal retirar */}
       <Modal visible={retiroVisible} animationType="slide" transparent onRequestClose={() => setRetiroVisible(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>Retirar Fondos</Text>
-            <Text style={styles.modalHint}>Ingresá el monto que querés retirar de tu billetera.</Text>
+            {aliasRetiro && (
+              <View style={styles.destinoRow}>
+                <Text style={styles.destinoLabel}>Se enviará a:</Text>
+                <Text style={styles.destinoAlias}>{aliasRetiro}</Text>
+              </View>
+            )}
+            <Text style={styles.modalHint}>
+              Saldo disponible: <Text style={{ fontWeight: '800', color: COLORS.textPrimary }}>${fp(saldo)}</Text>
+            </Text>
             <TextInput
-              style={styles.modalInput}
-              placeholder="Ej: 10000"
+              style={styles.modalInputBig}
+              placeholder="Monto a retirar"
               placeholderTextColor={COLORS.gray}
               value={montoRetiro}
               onChangeText={setMontoRetiro}
@@ -207,7 +303,7 @@ const BilleteraScreen = () => {
             <Text style={styles.modalTitle}>Cargar Saldo</Text>
             <Text style={styles.modalHint}>Ingresá el monto que querés acreditar a tu billetera.</Text>
             <TextInput
-              style={styles.modalInput}
+              style={styles.modalInputBig}
               placeholder="Ej: 10000"
               placeholderTextColor={COLORS.gray}
               value={monto}
@@ -241,6 +337,11 @@ const styles = StyleSheet.create({
   saldoMonto:   { fontSize: 38, fontWeight: '900', color: COLORS.white, letterSpacing: -1 },
   saldoNegativo:{ color: '#FFCDD2' },
   saldoHint:    { fontSize: 11, color: COLORS.white + '99', marginTop: 8, textAlign: 'center' },
+  // Alias
+  aliasRow:     { flexDirection: 'row', alignItems: 'center', marginTop: 14, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 14, gap: 8 },
+  aliasLabel:   { flex: 1, fontSize: 13, fontWeight: '600', color: COLORS.white },
+  aliasEdit:    { fontSize: 12, fontWeight: '700', color: COLORS.white + 'CC', textDecorationLine: 'underline' },
+  // Botones
   histTitle:    { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', paddingHorizontal: 16, marginBottom: 8 },
   list:         { paddingHorizontal: 16, paddingBottom: 24 },
   row:          { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginBottom: 8, elevation: 1, gap: 12 },
@@ -253,7 +354,6 @@ const styles = StyleSheet.create({
   empty:        { alignItems: 'center', paddingTop: 60 },
   emptyEmoji:   { fontSize: 48 },
   emptyText:    { fontSize: 15, color: COLORS.textSecondary, marginTop: 12 },
-  // Botones saldo card
   botonesCard:     { flexDirection: 'row', gap: 10, marginTop: 16 },
   cargarBtn:       { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 20, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)' },
   cargarBtnTxt:    { color: COLORS.white, fontSize: 15, fontWeight: '800' },
@@ -264,12 +364,16 @@ const styles = StyleSheet.create({
   modalBox:        { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 },
   modalTitle:      { fontSize: 20, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 6 },
   modalHint:       { fontSize: 13, color: COLORS.textSecondary, marginBottom: 16 },
-  modalInput:      { borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, fontSize: 22, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 16, textAlign: 'center' },
+  modalInput:      { borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, fontSize: 16, color: COLORS.textPrimary, marginBottom: 16 },
+  modalInputBig:   { borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, fontSize: 22, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 16, textAlign: 'center' },
   modalBtns:       { flexDirection: 'row', gap: 12 },
   modalCancelBtn:  { flex: 1, paddingVertical: 14, alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: COLORS.grayMid },
   modalCancelTxt:  { fontSize: 15, fontWeight: '600', color: COLORS.textSecondary },
   modalConfirmBtn: { flex: 1, paddingVertical: 14, alignItems: 'center', borderRadius: 12, backgroundColor: COLORS.primary },
   modalConfirmTxt: { fontSize: 15, fontWeight: '800', color: COLORS.white },
+  destinoRow:      { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.success + '15', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 12, gap: 8 },
+  destinoLabel:    { fontSize: 13, color: COLORS.textSecondary },
+  destinoAlias:    { fontSize: 14, fontWeight: '800', color: COLORS.success },
 });
 
 export default BilleteraScreen;
