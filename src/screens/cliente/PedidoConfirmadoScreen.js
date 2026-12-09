@@ -1,15 +1,25 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet,
   ScrollView, Alert, ActivityIndicator, Share, Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { pagosAPI } from '../../api';
-import { COLORS, fp, PAYMENT_INFO, BILLETERAS } from '../../constants';
+import { COLORS, fp, BILLETERAS } from '../../constants';
 
 const PedidoConfirmadoScreen = ({ route, navigation }) => {
   const { pedidoId, numeroPedido, metodoPago, billetera, total } = route.params || {};
   const [loadingMP, setLoadingMP] = useState(false);
+  const [cuenta, setCuenta]         = useState(null);
+  const [cuentaError, setCuentaError] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    pagosAPI.infoCuenta()
+      .then(({ data }) => { if (mounted) setCuenta(data); })
+      .catch(() => { if (mounted) setCuentaError(true); });
+    return () => { mounted = false; };
+  }, []);
 
   const billetera_info = BILLETERAS.find(b => b.id === billetera);
 
@@ -35,14 +45,20 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
 
   // ── Transferencia: comparte los datos bancarios ───────────────────────
   const compartirDatos = async () => {
+    if (!cuenta?.alias) {
+      return Alert.alert(
+        'Datos no disponibles',
+        'No pudimos obtener los datos bancarios. Contactá al comercio para coordinar el pago.'
+      );
+    }
     try {
       await Share.share({
         title: 'Datos para transferir',
         message:
-          `Pedido #${numeroPedido} — PediloCasares\n\n` +
-          `Alias: ${PAYMENT_INFO.alias}\n` +
-          `CBU/CVU: ${PAYMENT_INFO.cbu}\n` +
-          `Titular: ${PAYMENT_INFO.titular}\n` +
+          `Pedido #${numeroPedido} — Pintó\n\n` +
+          `Alias: ${cuenta.alias}\n` +
+          `CBU/CVU: ${cuenta.cbu || '-'}\n` +
+          `Titular: ${cuenta.titular || '-'}\n` +
           `Monto: $${fp(total)}\n\n` +
           `Guardá el comprobante una vez que hagas la transferencia.`,
       });
@@ -105,19 +121,27 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
               El comercio comenzará a preparar tu pedido una vez verificado el pago.
             </Text>
 
-            {/* Datos bancarios */}
-            <View style={styles.transferBox}>
-              <DataRow label="Alias"   value={PAYMENT_INFO.alias} />
-              <DataRow label="CBU/CVU" value={PAYMENT_INFO.cbu} mono />
-              <DataRow label="Titular" value={PAYMENT_INFO.titular} />
-              <DataRow label="Banco"   value={PAYMENT_INFO.banco} />
-              <View style={styles.montoRow}>
-                <Text style={styles.montoLabel}>Monto a transferir</Text>
-                <Text style={styles.montoVal}>${fp(total)}</Text>
+            {/* Datos bancarios (se cargan desde el backend, nunca del bundle) */}
+            {cuenta ? (
+              <View style={styles.transferBox}>
+                <DataRow label="Alias"   value={cuenta.alias   || '-'} />
+                <DataRow label="CBU/CVU" value={cuenta.cbu     || '-'} mono />
+                <DataRow label="Titular" value={cuenta.titular || '-'} />
+                <DataRow label="Banco"   value={cuenta.banco   || '-'} />
+                <View style={styles.montoRow}>
+                  <Text style={styles.montoLabel}>Monto a transferir</Text>
+                  <Text style={styles.montoVal}>${fp(total)}</Text>
+                </View>
               </View>
-            </View>
+            ) : (
+              <Text style={styles.infoCardSub}>
+                {cuentaError
+                  ? 'No pudimos cargar los datos bancarios. Contactá al comercio para coordinar el pago.'
+                  : 'Cargando datos de transferencia...'}
+              </Text>
+            )}
 
-            <TouchableOpacity style={styles.shareBtn} onPress={compartirDatos}>
+            <TouchableOpacity style={styles.shareBtn} onPress={compartirDatos} disabled={!cuenta}>
               <Text style={styles.shareBtnTxt}>📋  Compartir datos</Text>
             </TouchableOpacity>
 

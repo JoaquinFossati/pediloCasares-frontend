@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { io } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';
+import MapView, { Marker } from 'react-native-maps';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faShop, faMotorcycle, faPersonWalking, faCalendarDays, faMapLocationDot, faPenToSquare } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI } from '../../api';
@@ -52,6 +53,21 @@ const TrackingScreen = ({ route, navigation }) => {
   const [deliveryPos, setDeliveryPos]     = useState(null); // { lat, lng }
   const modalShown = useRef(false);
   const socketRef  = useRef(null);
+  const mapRef     = useRef(null);
+
+  // La cámara sigue al delivery a medida que llegan nuevas posiciones.
+  useEffect(() => {
+    if (!deliveryPos || !mapRef.current) return;
+    mapRef.current.animateToRegion(
+      {
+        latitude: deliveryPos.lat,
+        longitude: deliveryPos.lng,
+        latitudeDelta: 0.015,
+        longitudeDelta: 0.015,
+      },
+      800
+    );
+  }, [deliveryPos]);
 
   const checkMostrarModal = useCallback((p) => {
     if (p?.estado === 'entregado' && !p.calificacionComercio && !modalShown.current) {
@@ -175,6 +191,9 @@ const TrackingScreen = ({ route, navigation }) => {
   })();
 
   const comercio = pedido.comercio || pedido.Comercio;
+  const destino = pedido.latitudEntrega && pedido.longitudEntrega
+    ? { latitude: Number(pedido.latitudEntrega), longitude: Number(pedido.longitudEntrega) }
+    : null;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -306,11 +325,36 @@ const TrackingScreen = ({ route, navigation }) => {
               <Text style={styles.trackingTitle}>Tu delivery está en camino</Text>
             </View>
             {deliveryPos ? (
-              <View style={styles.trackingVivo}>
-                <FontAwesomeIcon icon={faMotorcycle} size={28} color={COLORS.primary} style={{ marginRight: 12 }} />
-                <View>
-                  <Text style={styles.trackingVivoTxt}>Posición actualizada en tiempo real</Text>
-                  <Text style={styles.trackingVivoSub}>El repartidor está en movimiento</Text>
+              <View style={styles.mapWrap}>
+                <MapView
+                  ref={mapRef}
+                  style={styles.map}
+                  initialRegion={{
+                    latitude: deliveryPos.lat,
+                    longitude: deliveryPos.lng,
+                    latitudeDelta: 0.015,
+                    longitudeDelta: 0.015,
+                  }}
+                  showsUserLocation={false}
+                  toolbarEnabled={false}
+                >
+                  <Marker
+                    coordinate={{ latitude: deliveryPos.lat, longitude: deliveryPos.lng }}
+                    title="Tu delivery"
+                    description="Posición en tiempo real"
+                    pinColor={COLORS.primary}
+                  />
+                  {destino && (
+                    <Marker
+                      coordinate={destino}
+                      title="Punto de entrega"
+                      pinColor="#16A34A"
+                    />
+                  )}
+                </MapView>
+                <View style={styles.mapHintRow}>
+                  <FontAwesomeIcon icon={faMotorcycle} size={14} color={COLORS.primary} />
+                  <Text style={styles.mapHintTxt}>El repartidor está en movimiento</Text>
                 </View>
               </View>
             ) : (
@@ -453,6 +497,10 @@ const styles = StyleSheet.create({
   trackingVivoTxt:       { fontSize: 14, fontWeight: '700', color: '#15803D' },
   trackingVivoSub:       { fontSize: 12, color: '#16A34A', marginTop: 2 },
   trackingEspera:        { fontSize: 13, color: COLORS.textSecondary, marginBottom: 14 },
+  mapWrap:               { borderRadius: 14, overflow: 'hidden', marginBottom: 14, borderWidth: 1, borderColor: COLORS.grayLight },
+  map:                   { width: '100%', height: 220 },
+  mapHintRow:            { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', paddingHorizontal: 12, paddingVertical: 10 },
+  mapHintTxt:            { fontSize: 13, fontWeight: '700', color: '#15803D' },
   trackingDireccion:     { borderTopWidth: 1, borderTopColor: COLORS.grayLight, paddingTop: 12 },
   trackingDireccionLabel:{ fontSize: 12, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 4 },
   trackingDireccionTxt:  { fontSize: 14, color: COLORS.textPrimary, fontWeight: '500' },

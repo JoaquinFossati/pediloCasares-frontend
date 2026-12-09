@@ -136,6 +136,7 @@ export const cuponesAPI = {
 
 // ── Pagos online ──────────────────────────────────────────────────────────
 export const pagosAPI = {
+  infoCuenta:         ()          => api.get('/pagos/info-cuenta'),
   crearPreferenciaMP: (pedidoId)  => api.post('/pagos/mp/preferencia', { pedidoId }),
   confirmarManual:    (pedidoId)  => api.patch(`/pagos/${pedidoId}/confirmar`),
   rechazarManual:     (pedidoId)  => api.patch(`/pagos/${pedidoId}/rechazar`),
@@ -144,7 +145,6 @@ export const pagosAPI = {
 // ── Wallet ─────────────────────────────────────────────────────────────
 export const walletAPI = {
   miBilletera:    ()      => api.get('/wallet/mi-billetera'),
-  depositar:      (data)  => api.post('/wallet/deposito', data),
   retirar:        (data)  => api.post('/wallet/retiro', data),
   configurarAlias:(alias) => api.patch('/wallet/alias', { alias }),
   resumenAdmin:   ()      => api.get('/wallet/admin/resumen'),

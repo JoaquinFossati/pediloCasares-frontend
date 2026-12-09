@@ -49,11 +49,6 @@ const BilleteraScreen = () => {
   const [loading, setLoading]           = useState(true);
   const [refreshing, setRefreshing]     = useState(false);
 
-  // Modal carga saldo (delivery)
-  const [modalVisible, setModalVisible] = useState(false);
-  const [monto, setMonto]               = useState('');
-  const [cargando, setCargando]         = useState(false);
-
   // Modal retiro
   const [retiroVisible, setRetiroVisible]     = useState(false);
   const [montoRetiro, setMontoRetiro]         = useState('');
@@ -97,23 +92,6 @@ const BilleteraScreen = () => {
       Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar el alias');
     } finally {
       setGuardandoAlias(false);
-    }
-  };
-
-  const confirmarCarga = async () => {
-    const valor = parseFloat(monto);
-    if (!valor || valor <= 0) return Alert.alert('Error', 'Ingresá un monto válido mayor a $0');
-    setCargando(true);
-    try {
-      const { data } = await walletAPI.depositar({ monto: valor });
-      setSaldo(data.saldoNuevo);
-      setModalVisible(false);
-      setMonto('');
-      fetchData();
-    } catch (err) {
-      Alert.alert('Error', err.response?.data?.error || 'No se pudo cargar el saldo');
-    } finally {
-      setCargando(false);
     }
   };
 
@@ -175,15 +153,15 @@ const BilleteraScreen = () => {
         </TouchableOpacity>
 
         <View style={styles.botonesCard}>
-          {esDelivery && (
-            <TouchableOpacity style={styles.cargarBtn} onPress={() => { setMonto(''); setModalVisible(true); }}>
-              <Text style={styles.cargarBtnTxt}>+ Cargar Saldo</Text>
-            </TouchableOpacity>
-          )}
           <TouchableOpacity style={styles.retirarBtn} onPress={abrirRetiro}>
             <Text style={styles.retirarBtnTxt}>↓ Retirar</Text>
           </TouchableOpacity>
         </View>
+        {esDelivery && (
+          <Text style={styles.depositoHint}>
+            Si cobraste efectivo, el depósito de ese dinero lo registra el administrador.
+          </Text>
+        )}
       </View>
 
       <Text style={styles.histTitle}>Historial de movimientos</Text>
@@ -296,35 +274,6 @@ const BilleteraScreen = () => {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Modal cargar saldo */}
-      <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={() => setModalVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>Cargar Saldo</Text>
-            <Text style={styles.modalHint}>Ingresá el monto que querés acreditar a tu billetera.</Text>
-            <TextInput
-              style={styles.modalInputBig}
-              placeholder="Ej: 10000"
-              placeholderTextColor={COLORS.gray}
-              value={monto}
-              onChangeText={setMonto}
-              keyboardType="numeric"
-              autoFocus
-            />
-            <View style={styles.modalBtns}>
-              <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setModalVisible(false)}>
-                <Text style={styles.modalCancelTxt}>Cancelar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.modalConfirmBtn} onPress={confirmarCarga} disabled={cargando}>
-                {cargando
-                  ? <ActivityIndicator color={COLORS.white} />
-                  : <Text style={styles.modalConfirmTxt}>Confirmar</Text>
-                }
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
     </SafeAreaView>
   );
 };
@@ -354,11 +303,10 @@ const styles = StyleSheet.create({
   empty:        { alignItems: 'center', paddingTop: 60 },
   emptyEmoji:   { fontSize: 48 },
   emptyText:    { fontSize: 15, color: COLORS.textSecondary, marginTop: 12 },
-  botonesCard:     { flexDirection: 'row', gap: 10, marginTop: 16 },
-  cargarBtn:       { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 20, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)' },
-  cargarBtnTxt:    { color: COLORS.white, fontSize: 15, fontWeight: '800' },
+  botonesCard:     { flexDirection: 'row', gap: 10, marginTop: 16, justifyContent: 'center' },
   retirarBtn:      { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 20, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)' },
   retirarBtnTxt:   { color: COLORS.white, fontSize: 15, fontWeight: '800' },
+  depositoHint:    { fontSize: 11, color: COLORS.white + 'AA', marginTop: 12, textAlign: 'center', lineHeight: 16 },
   // Modal
   modalOverlay:    { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
   modalBox:        { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 },

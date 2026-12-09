@@ -27,16 +27,10 @@ export const labelPago = (mp, billetera) => {
   return mp || '-';
 };
 
-// ── Datos de la cuenta bancaria principal de la app ───────────────────────
-// ⚠️  Completar antes de salir a producción
-export const PAYMENT_INFO = {
-  cbu:     '0000003100009421377193',
-  alias:   'monto.joaquin.466.mp',
-  titular: 'Joaquin Fossa',
-  banco:   'MercadoPago',
-};
-
 // ── Config billeteras disponibles ────────────────────────────────────────
+// Los datos bancarios (CBU, alias, titular) NO van en el frontend.
+// Se obtienen desde GET /api/pagos/info-cuenta, que lee las variables
+// CUENTA_CBU, CUENTA_ALIAS, CUENTA_TITULAR y CUENTA_BANCO del backend.
 export const BILLETERAS = [
   { id: 'mercadopago',  label: 'MercadoPago',  emoji: '💚', color: '#009EE3', desc: 'Link de pago seguro' },
   { id: 'banco_nacion', label: 'Banco Nación', emoji: '🏛️', color: '#003BA5', desc: 'CBU / QR' },
