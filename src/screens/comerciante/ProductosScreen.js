@@ -5,7 +5,7 @@ import {
   ScrollView, Modal, TextInput, KeyboardAvoidingView, Platform,
   DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -29,6 +29,7 @@ const ProductosScreen = ({ navigation }) => {
   const [loading, setLoading]         = useState(true);
   const [refreshing, setRefreshing]   = useState(false);
   const [uploadingId, setUploadingId] = useState(null);
+  const { bottom: bottomInset } = useSafeAreaInsets();
 
   // Modal crear/editar producto
   const [modalVisible, setModalVisible] = useState(false);
@@ -476,7 +477,7 @@ const ProductosScreen = ({ navigation }) => {
 
       {/* ── Modal crear / editar producto ─────────────────────── */}
       <Modal visible={modalVisible} animationType="slide" onRequestClose={() => setModalVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <SafeAreaView style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
@@ -762,8 +763,8 @@ const ProductosScreen = ({ navigation }) => {
 
       {/* ── Modal categoría ────────────────────────────────────── */}
       <Modal visible={catModal} transparent animationType="slide" onRequestClose={() => setCatModal(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.catModalOverlay}>
-          <View style={styles.catModalBox}>
+        <KeyboardAvoidingView behavior="padding" style={styles.catModalOverlay}>
+          <View style={[styles.catModalBox, { paddingBottom: 40 + bottomInset }]}>
             <Text style={styles.catModalTitle}>
               {catModalEditar ? 'Editar categoría' : 'Nueva categoría'}
             </Text>

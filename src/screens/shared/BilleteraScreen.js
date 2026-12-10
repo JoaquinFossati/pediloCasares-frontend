@@ -5,7 +5,7 @@ import {
   Alert, KeyboardAvoidingView, Platform, DeviceEventEmitter,
   Linking, AppState,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { walletAPI } from '../../api';
 import { useAuth } from '../../context/AuthContext';
@@ -36,6 +36,7 @@ const BilleteraScreen = () => {
   const { user } = useAuth();
   const puedeCargar = user?.rol === 'delivery' || user?.rol === 'comerciante';
   const flatListRef = useRef(null);
+  const { bottom: bottomInset } = useSafeAreaInsets();
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
@@ -278,8 +279,8 @@ const BilleteraScreen = () => {
 
       {/* Modal alias */}
       <Modal visible={aliasVisible} animationType="slide" transparent onRequestClose={() => setAliasVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Alias de retiro</Text>
             <Text style={styles.modalHint}>
               Ingresá tu alias de MercadoPago, CVU, CBU o alias bancario. Ahí te enviaremos los fondos cuando hagas un retiro.
@@ -310,8 +311,8 @@ const BilleteraScreen = () => {
 
       {/* Modal retirar */}
       <Modal visible={retiroVisible} animationType="slide" transparent onRequestClose={() => setRetiroVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Retirar Fondos</Text>
             {aliasRetiro && (
               <View style={styles.destinoRow}>
@@ -348,8 +349,8 @@ const BilleteraScreen = () => {
 
       {/* Modal cargar saldo (MercadoPago) */}
       <Modal visible={cargaVisible} animationType="slide" transparent onRequestClose={() => setCargaVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Cargar saldo</Text>
             <Text style={styles.modalHint}>
               Elegí el monto y pagá con MercadoPago. El saldo se acredita automáticamente cuando el pago se confirma.

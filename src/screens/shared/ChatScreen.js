@@ -136,7 +136,7 @@ const ChatScreen = ({ route, navigation }) => {
         <Text style={styles.escribiendo}>{escribiendo} está escribiendo...</Text>
       )}
 
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView behavior="padding">
         <View style={styles.inputRow}>
           <TextInput
             style={styles.input}

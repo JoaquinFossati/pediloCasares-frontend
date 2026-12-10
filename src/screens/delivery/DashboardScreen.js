@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, Switch, Modal,
   RefreshControl, ScrollView, Alert, DeviceEventEmitter, ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faSackDollar, faBox, faTrophy, faStar, faMotorcycle, faMoneyBills, faMobileScreen, faMapLocationDot, faShop, faHouseChimney, faMagnifyingGlass, faClipboardList } from '@fortawesome/free-solid-svg-icons';
@@ -33,6 +33,7 @@ const calcDistanciaKm = (lat1, lon1, lat2, lon2) => {
 
 /* ── Modal con info completa del pedido ─────────────────────────── */
 const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) => {
+  const { bottom: bottomInset } = useSafeAreaInsets();
   if (!pedido) return null;
   const esEfectivo        = pedido.metodoPago === 'efectivo';
   const totalNum          = parseFloat(pedido.total);
@@ -42,7 +43,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={ms.overlay}>
-        <View style={ms.sheet}>
+        <View style={[ms.sheet, { paddingBottom: 32 + bottomInset }]}>
           <View style={ms.handle} />
           <Text style={ms.titulo}>#{pedido.numeroPedido}</Text>
           <ScrollView showsVerticalScrollIndicator={false}>

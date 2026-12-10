@@ -20,7 +20,7 @@ export default function App() {
       */}
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <AuthProvider>
           <NotificacionesProvider>

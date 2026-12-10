@@ -32,6 +32,7 @@ const formatPeso = (valor, unidad) => {
 
 /* ─── Weight picker modal ───────────────────────────────────────── */
 const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const paso     = parseFloat(producto?.pasoPeso  || 0.25);
   const minPeso  = parseFloat(producto?.pesoMinimo || paso);
   const unidad   = producto?.unidadPeso || 'kg';
@@ -59,7 +60,7 @@ const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={pv.overlay}>
-        <View style={pv.sheet}>
+        <View style={[pv.sheet, { paddingBottom: 36 + bottomInset }]}>
           <View style={pv.handle} />
           <Text style={pv.titulo}>{producto.nombre}</Text>
           <Text style={pv.precioUnit}>${fp(precioUnit)} / {unidad}</Text>
@@ -96,6 +97,7 @@ const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
 
 /* ─── Variant picker modal ─────────────────────────────────────── */
 const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInicial = 1 }) => {
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const [cantidades, setCantidades]     = useState({});
   const [numProductos, setNumProductos] = useState(numProductosInicial);
 
@@ -193,7 +195,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={mv.overlay}>
-        <View style={mv.sheet}>
+        <View style={[mv.sheet, { paddingBottom: 32 + bottomInset }]}>
           <View style={mv.handle} />
           <Text style={mv.titulo}>{producto.nombre}</Text>
 

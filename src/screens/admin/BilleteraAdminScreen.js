@@ -4,7 +4,7 @@ import {
   ActivityIndicator, Modal, TextInput, Alert, ScrollView,
   KeyboardAvoidingView, Platform, DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { walletAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
@@ -45,6 +45,7 @@ const BilleteraAdminScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [filtroMov, setFiltroMov]   = useState('todos');
   const scrollRef = useRef(null);
+  const { bottom: bottomInset } = useSafeAreaInsets();
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
@@ -330,8 +331,8 @@ const BilleteraAdminScreen = () => {
 
       {/* ── Modal retiro por socio ─────────────────────────────────────────── */}
       <Modal visible={retiroSocioVisible} animationType="slide" transparent onRequestClose={() => setRetiroSocioVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Retirar — {socioSeleccionado?.nombre}</Text>
             <View style={styles.socioInfoModal}>
               <Text style={styles.socioInfoLine}>📲 {socioSeleccionado?.alias}</Text>
@@ -369,8 +370,8 @@ const BilleteraAdminScreen = () => {
 
       {/* ── Modal gestión socio (crear/editar) ────────────────────────────── */}
       <Modal visible={gestionVisible} animationType="slide" transparent onRequestClose={() => setGestionVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>{socioEditando ? 'Editar socio' : 'Nuevo socio'}</Text>
             <Text style={styles.modalHint}>
               Configurá el nombre, alias de retiro y el porcentaje del saldo total al que tiene derecho este socio.
@@ -415,8 +416,8 @@ const BilleteraAdminScreen = () => {
 
       {/* ── Modal ajuste de usuario ──────────────────────────────────────── */}
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={() => setModalVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Ajuste — {ajusteUsuario?.nombre}</Text>
             <Text style={styles.modalHint}>Usá negativo para debitar, positivo para acreditar.</Text>
             <TextInput

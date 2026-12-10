@@ -3,7 +3,7 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, Alert, ActivityIndicator, Modal, ScrollView,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faMoneyBills, faMobileScreen, faMapLocationDot, faShop, faHouseChimney, faBox } from '@fortawesome/free-solid-svg-icons';
@@ -21,6 +21,7 @@ const calcDistanciaKm = (lat1, lon1, lat2, lon2) => {
 
 /* ── Modal con info completa del pedido ─────────────────────────── */
 const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) => {
+  const { bottom: bottomInset } = useSafeAreaInsets();
   if (!pedido) return null;
   const esEfectivo       = pedido.metodoPago === 'efectivo';
   const totalNum         = parseFloat(pedido.total);
@@ -30,7 +31,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={ms.overlay}>
-        <View style={ms.sheet}>
+        <View style={[ms.sheet, { paddingBottom: 32 + bottomInset }]}>
           <View style={ms.handle} />
           <Text style={ms.titulo}>#{pedido.numeroPedido}</Text>
           <ScrollView showsVerticalScrollIndicator={false}>

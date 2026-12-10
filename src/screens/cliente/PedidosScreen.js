@@ -3,7 +3,7 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter, Modal,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -38,6 +38,7 @@ const Estrellas = ({ value, onChange }) => (
 );
 
 const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const [estrellasComer,    setEstrellasComer]    = useState(5);
   const [estrellasDelivery, setEstrellasDelivery] = useState(5);
   const [enviando,          setEnviando]          = useState(false);
@@ -63,7 +64,7 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={qs.overlay}>
-        <View style={qs.sheet}>
+        <View style={[qs.sheet, { paddingBottom: 36 + bottomInset }]}>
           <View style={qs.handle} />
           <Text style={qs.titulo}>¿Cómo estuvo tu pedido?</Text>
           <Text style={qs.subtitulo}>{comercioNombre}</Text>

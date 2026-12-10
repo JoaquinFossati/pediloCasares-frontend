@@ -31,6 +31,7 @@ const AdminTabs = () => {
         header: () => <LogoHeader onPress={() => navigation.navigate('Dashboard')} />,
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: { height: 60 + insets.bottom, paddingBottom: 8 + insets.bottom, paddingTop: 4 },
       })}
     >

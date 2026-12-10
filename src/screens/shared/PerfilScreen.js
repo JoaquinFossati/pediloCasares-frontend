@@ -156,7 +156,7 @@ const PerfilScreen = () => {
 
       {/* Modal editar perfil */}
       <Modal visible={editVisible} animationType="slide" onRequestClose={() => setEditVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <SafeAreaView style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setEditVisible(false)}>
@@ -192,7 +192,7 @@ const PerfilScreen = () => {
 
       {/* Modal cambiar contraseña */}
       <Modal visible={passVisible} animationType="slide" onRequestClose={() => setPassVisible(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <SafeAreaView style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setPassVisible(false)}>

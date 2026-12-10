@@ -4,7 +4,7 @@ import {
   Alert, TextInput, Modal, KeyboardAvoidingView, Platform,
   Switch, ActivityIndicator, ScrollView,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { cuponesAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
@@ -83,6 +83,7 @@ const CuponesScreen = ({ navigation }) => {
   const [form,          setForm]          = useState(FORM_VACIO);
   const [guardando,     setGuardando]     = useState(false);
   const [errors,        setErrors]        = useState({});
+  const { bottom: bottomInset } = useSafeAreaInsets();
 
   const fetchCupones = async () => {
     try {
@@ -216,8 +217,8 @@ const CuponesScreen = ({ navigation }) => {
 
       {/* Modal crear cupón */}
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
-        <KeyboardAvoidingView style={ms.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={ms.sheet}>
+        <KeyboardAvoidingView style={ms.overlay} behavior="padding">
+          <View style={[ms.sheet, { paddingBottom: 24 + bottomInset }]}>
             <View style={ms.handle} />
             <Text style={ms.titulo}>Nuevo cupón</Text>
 

@@ -4,7 +4,7 @@ import {
   RefreshControl, Alert, ActivityIndicator, Modal,
   TextInput, KeyboardAvoidingView, Platform, DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faList, faTableCells, faMotorcycle, faPersonWalking, faBell, faBox, faCalendarDays, faUser, faPhone, faMapLocationDot, faComment, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
@@ -165,6 +165,7 @@ const PedidoCard = ({ pedido, onCambiarEstado, onCancelar, onChat, onCodigoRetir
 
 // ── Modal detalle de pedido ───────────────────────────────────────────────────
 const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCancelar, onCodigoRetiro, onChat, onConfirmarPago }) => {
+  const { bottom: bottomInset } = useSafeAreaInsets();
   if (!pedido) return null;
   const cfg      = ESTADO_CONFIG[pedido.estado];
   const esRetiro = pedido.tipoEntrega === 'retiro';
@@ -185,7 +186,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.detalleOverlay}>
-        <View style={styles.detalleBox}>
+        <View style={[styles.detalleBox, { paddingBottom: 20 + bottomInset }]}>
           {/* Handle */}
           <View style={styles.detalleHandle} />
 
@@ -424,6 +425,7 @@ const PedidosActivosScreen = ({ navigation }) => {
   const [codigoError, setCodigoError]     = useState('');
   const [confirmando, setConfirmando]     = useState(false);
   const flatListRef = useRef(null);
+  const { bottom: bottomInset } = useSafeAreaInsets();
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
       try {
@@ -718,8 +720,8 @@ const PedidosActivosScreen = ({ navigation }) => {
 
       {/* Modal código retiro cliente */}
       <Modal visible={codigoModal} animationType="slide" transparent onRequestClose={() => setCodigoModal(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Verificar retiro</Text>
             <Text style={styles.modalHint}>Pedile al cliente que te muestre el código de 4 dígitos en su celular.</Text>
             <TextInput
@@ -751,8 +753,8 @@ const PedidosActivosScreen = ({ navigation }) => {
 
       {/* Modal cancelar con motivo */}
       <Modal visible={cancelModal} animationType="slide" transparent onRequestClose={() => setCancelModal(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+          <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Cancelar pedido</Text>
             <Text style={styles.modalHint}>Explicá el motivo. El cliente verá este mensaje.</Text>
             <TextInput
