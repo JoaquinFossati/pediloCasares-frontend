@@ -3,6 +3,7 @@ import {
   View, Text, FlatList, StyleSheet, RefreshControl,
   ActivityIndicator, TouchableOpacity, Modal, TextInput,
   Alert, KeyboardAvoidingView, Platform, DeviceEventEmitter,
+  Linking, AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -33,7 +34,7 @@ const formatFecha = (iso) => {
 
 const BilleteraScreen = () => {
   const { user } = useAuth();
-  const esDelivery = user?.rol === 'delivery';
+  const puedeCargar = user?.rol === 'delivery' || user?.rol === 'comerciante';
   const flatListRef = useRef(null);
 
   useEffect(() => {
@@ -53,6 +54,13 @@ const BilleteraScreen = () => {
   const [retiroVisible, setRetiroVisible]     = useState(false);
   const [montoRetiro, setMontoRetiro]         = useState('');
   const [cargandoRetiro, setCargandoRetiro]   = useState(false);
+
+  // Modal carga de saldo (MercadoPago)
+  const [cargaVisible, setCargaVisible]       = useState(false);
+  const [montoCarga, setMontoCarga]           = useState('');
+  const [creandoRecarga, setCreandoRecarga]   = useState(false);
+  const [verificando, setVerificando]         = useState(false);
+  const [recargaPendiente, setRecargaPendiente] = useState(null);
 
   // Modal alias
   const [aliasVisible, setAliasVisible]   = useState(false);
@@ -128,6 +136,65 @@ const BilleteraScreen = () => {
     }
   };
 
+  const abrirCarga = () => {
+    setMontoCarga('');
+    setCargaVisible(true);
+  };
+
+  const iniciarCarga = async () => {
+    const valor = parseFloat(montoCarga);
+    if (!valor || valor < 100) return Alert.alert('Error', 'Ingresá un monto de al menos $100');
+    setCreandoRecarga(true);
+    try {
+      const { data } = await walletAPI.crearRecarga({ monto: valor });
+      setRecargaPendiente({ id: data.recargaId, monto: data.monto });
+      const url = data.initPoint || data.sandboxInitPoint;
+      if (!url) throw new Error('MercadoPago no devolvió un link de pago');
+      await Linking.openURL(url);
+    } catch (err) {
+      setRecargaPendiente(null);
+      Alert.alert('Error', err.response?.data?.error || err.message || 'No se pudo iniciar el pago');
+    } finally {
+      setCreandoRecarga(false);
+    }
+  };
+
+  const verificarRecarga = async (id, { silencioso = false } = {}) => {
+    try {
+      setVerificando(true);
+      const { data } = await walletAPI.estadoRecarga(id);
+      if (data.estado === 'aprobada') {
+        setSaldo(data.saldo);
+        setRecargaPendiente(null);
+        setCargaVisible(false);
+        setMontoCarga('');
+        fetchData();
+        Alert.alert('Saldo acreditado', `Se acreditaron $${fp(data.monto)} a tu billetera.`);
+      } else if (!silencioso) {
+        Alert.alert(
+          'Pago pendiente',
+          'MercadoPago todavía no confirmó el pago. Si ya pagaste, esperá unos segundos y volvé a intentar.'
+        );
+      }
+    } catch (err) {
+      if (!silencioso) {
+        Alert.alert('Error', err.response?.data?.error || 'No se pudo verificar el pago');
+      }
+    } finally {
+      setVerificando(false);
+    }
+  };
+
+  // Al volver del checkout de MercadoPago, verificamos el pago solo.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && recargaPendiente?.id) {
+        verificarRecarga(recargaPendiente.id, { silencioso: true });
+      }
+    });
+    return () => sub.remove();
+  }, [recargaPendiente]);
+
   if (loading) return (
     <View style={styles.center}>
       <ActivityIndicator size="large" color={COLORS.primary} />
@@ -153,13 +220,18 @@ const BilleteraScreen = () => {
         </TouchableOpacity>
 
         <View style={styles.botonesCard}>
+          {puedeCargar && (
+            <TouchableOpacity style={styles.cargarBtn} onPress={abrirCarga}>
+              <Text style={styles.cargarBtnTxt}>+ Cargar saldo</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={styles.retirarBtn} onPress={abrirRetiro}>
             <Text style={styles.retirarBtnTxt}>↓ Retirar</Text>
           </TouchableOpacity>
         </View>
-        {esDelivery && (
+        {puedeCargar && (
           <Text style={styles.depositoHint}>
-            Si cobraste efectivo, el depósito de ese dinero lo registra el administrador.
+            ¿Cobraste efectivo? Cargá el saldo con MercadoPago y se acredita automáticamente.
           </Text>
         )}
       </View>
@@ -274,6 +346,70 @@ const BilleteraScreen = () => {
         </KeyboardAvoidingView>
       </Modal>
 
+      {/* Modal cargar saldo (MercadoPago) */}
+      <Modal visible={cargaVisible} animationType="slide" transparent onRequestClose={() => setCargaVisible(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>Cargar saldo</Text>
+            <Text style={styles.modalHint}>
+              Elegí el monto y pagá con MercadoPago. El saldo se acredita automáticamente cuando el pago se confirma.
+            </Text>
+            <TextInput
+              style={styles.modalInputBig}
+              placeholder="Monto a cargar"
+              placeholderTextColor={COLORS.gray}
+              value={montoCarga}
+              onChangeText={setMontoCarga}
+              keyboardType="numeric"
+              editable={!creandoRecarga && !recargaPendiente}
+              autoFocus
+            />
+
+            {recargaPendiente && (
+              <View style={styles.pendienteBox}>
+                <ActivityIndicator color={COLORS.primary} />
+                <Text style={styles.pendienteTxt}>
+                  Esperando confirmación de MercadoPago por ${fp(recargaPendiente.monto)}…
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.modalBtns}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => setCargaVisible(false)}
+                disabled={creandoRecarga}
+              >
+                <Text style={styles.modalCancelTxt}>Cerrar</Text>
+              </TouchableOpacity>
+              {recargaPendiente ? (
+                <TouchableOpacity
+                  style={styles.modalConfirmBtn}
+                  onPress={() => verificarRecarga(recargaPendiente.id)}
+                  disabled={verificando}
+                >
+                  {verificando
+                    ? <ActivityIndicator color={COLORS.white} />
+                    : <Text style={styles.modalConfirmTxt}>Ya pagué</Text>
+                  }
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={styles.modalConfirmBtn}
+                  onPress={iniciarCarga}
+                  disabled={creandoRecarga}
+                >
+                  {creandoRecarga
+                    ? <ActivityIndicator color={COLORS.white} />
+                    : <Text style={styles.modalConfirmTxt}>Pagar con MP</Text>
+                  }
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
     </SafeAreaView>
   );
 };
@@ -304,9 +440,13 @@ const styles = StyleSheet.create({
   emptyEmoji:   { fontSize: 48 },
   emptyText:    { fontSize: 15, color: COLORS.textSecondary, marginTop: 12 },
   botonesCard:     { flexDirection: 'row', gap: 10, marginTop: 16, justifyContent: 'center' },
+  cargarBtn:       { backgroundColor: COLORS.white, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 20 },
+  cargarBtnTxt:    { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   retirarBtn:      { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 20, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)' },
   retirarBtnTxt:   { color: COLORS.white, fontSize: 15, fontWeight: '800' },
   depositoHint:    { fontSize: 11, color: COLORS.white + 'AA', marginTop: 12, textAlign: 'center', lineHeight: 16 },
+  pendienteBox:    { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.primary + '12', borderRadius: 12, padding: 12, marginBottom: 16 },
+  pendienteTxt:    { flex: 1, fontSize: 13, color: COLORS.textSecondary },
   // Modal
   modalOverlay:    { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
   modalBox:        { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 },
