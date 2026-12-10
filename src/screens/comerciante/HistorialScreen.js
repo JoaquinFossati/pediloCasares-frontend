@@ -150,7 +150,7 @@ const HistorialScreen = () => {
               <View style={styles.cardBottom}>
                 <Text style={styles.items}>{cantItems} {cantItems === 1 ? 'producto' : 'productos'}</Text>
                 <Text style={styles.fecha}>{formatFecha(item.createdAt)}</Text>
-                <Text style={styles.total}>${parseFloat(item.total || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 })}</Text>
+                <Text style={styles.total}>${parseFloat(item.subtotal || item.total || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 })}</Text>
               </View>
             </View>
           );

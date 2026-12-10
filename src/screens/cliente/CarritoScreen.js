@@ -21,9 +21,14 @@ const formatPeso = (valor, unidad) => {
 };
 
 const CarritoScreen = ({ navigation }) => {
-  const { items, removeItem, updateCantidad, updateObservaciones, clearCart, subtotal, costoEnvio } = useCart();
+  const { items, removeItem, updateCantidad, updateObservaciones, clearCart, subtotal, costoEnvio, comisionPorcentaje, tipoEntrega } = useCart();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const [notaAbierta, setNotaAbierta] = useState(null); // id del item con nota abierta
+
+  const envio = tipoEntrega === 'retiro' ? 0 : costoEnvio;
+  const comisionPct = parseFloat(comisionPorcentaje) || 0;
+  const comision = Math.round((subtotal * comisionPct / 100) * 100) / 100;
+  const total = subtotal + envio + comision;
 
   const handleClearCart = () => {
     Alert.alert('Vaciar carrito', '¿Estás seguro?', [
@@ -166,11 +171,19 @@ const CarritoScreen = ({ navigation }) => {
         </View>
         <View style={styles.subtotalRow}>
           <Text style={styles.subtotalLabel}>Envío</Text>
-          <Text style={styles.subtotalVal}>${fp(costoEnvio)}</Text>
+          <Text style={[styles.subtotalVal, envio === 0 && { color: COLORS.success, fontWeight: '700' }]}>
+            {envio === 0 ? 'Gratis' : `$${fp(envio)}`}
+          </Text>
         </View>
+        {comision > 0 && (
+          <View style={styles.subtotalRow}>
+            <Text style={styles.subtotalLabel}>Servicio Pintó ({comisionPct}%)</Text>
+            <Text style={styles.subtotalVal}>${fp(comision)}</Text>
+          </View>
+        )}
         <View style={[styles.subtotalRow, { marginTop: 8 }]}>
           <Text style={styles.totalLabel}>Total</Text>
-          <Text style={styles.totalVal}>${fp(subtotal + costoEnvio)}</Text>
+          <Text style={styles.totalVal}>${fp(total)}</Text>
         </View>
         <TouchableOpacity
           style={styles.checkoutBtn}

@@ -17,6 +17,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
   const [loading, setLoading]     = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [items, setItems]         = useState([]);
+  const [comisionPorcentaje, setComisionPorcentaje] = useState(0);
 
   useEffect(() => {
     const fetchTodo = async () => {
@@ -38,6 +39,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
         const comercioId = data.comercioId || data.comercio?.id || data.Comercio?.id;
         if (comercioId) {
           const { data: comercio } = await comerciosAPI.detalle(comercioId);
+          setComisionPorcentaje(parseFloat(comercio.comisionPorcentaje) || 0);
           const cats = (comercio.categorias || [])
             .map(cat => ({
               ...cat,
@@ -110,7 +112,10 @@ const EditarPedidoScreen = ({ route, navigation }) => {
   /* ── Totales ──────────────────────────────────────────── */
   const subtotal  = items.reduce((s, i) => s + i.precio * i.cantidad, 0);
   const costoEnvio = parseFloat(pedido?.costoEnvio || 0);
-  const total      = subtotal + costoEnvio;
+  const descuento  = parseFloat(pedido?.descuento || 0);
+  const comisionPct = parseFloat(comisionPorcentaje) || 0;
+  const comision   = Math.round((subtotal * comisionPct / 100) * 100) / 100;
+  const total      = subtotal + costoEnvio + comision - descuento;
 
   /* ── Guardar ─────────────────────────────────────────── */
   const handleGuardar = async () => {
@@ -245,6 +250,18 @@ const EditarPedidoScreen = ({ route, navigation }) => {
             <View style={styles.resumenRow}>
               <Text style={styles.resumenLabel}>Envío</Text>
               <Text style={styles.resumenVal}>${fp(costoEnvio)}</Text>
+            </View>
+          )}
+          {comision > 0 && (
+            <View style={styles.resumenRow}>
+              <Text style={styles.resumenLabel}>Servicio Pintó ({comisionPct}%)</Text>
+              <Text style={styles.resumenVal}>${fp(comision)}</Text>
+            </View>
+          )}
+          {descuento > 0 && (
+            <View style={styles.resumenRow}>
+              <Text style={[styles.resumenLabel, { color: COLORS.success }]}>Descuento</Text>
+              <Text style={[styles.resumenVal, { color: COLORS.success }]}>−${fp(descuento)}</Text>
             </View>
           )}
           <View style={[styles.resumenRow, styles.resumenTotal]}>

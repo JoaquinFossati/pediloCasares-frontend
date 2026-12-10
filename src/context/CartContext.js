@@ -2,16 +2,16 @@ import React, { createContext, useContext, useReducer } from 'react';
 
 const CartContext = createContext(null);
 
-const initialState = { items: [], comercioId: null, comercioNombre: '', costoEnvio: 0, tipoEntrega: 'delivery' };
+const initialState = { items: [], comercioId: null, comercioNombre: '', costoEnvio: 0, comisionPorcentaje: 0, tipoEntrega: 'delivery' };
 
 const reducer = (state, action) => {
   switch (action.type) {
     case 'ADD_ITEM': {
-      const { producto, comercioId, comercioNombre, costoEnvio, cantidad = 1, variantes = null } = action.payload;
+      const { producto, comercioId, comercioNombre, costoEnvio, comisionPorcentaje = 0, cantidad = 1, variantes = null } = action.payload;
       // Si es de otro comercio, resetear carrito
       if (state.comercioId && state.comercioId !== comercioId) {
         return {
-          comercioId, comercioNombre, costoEnvio, tipoEntrega: state.tipoEntrega,
+          comercioId, comercioNombre, costoEnvio, comisionPorcentaje, tipoEntrega: state.tipoEntrega,
           items: [{ ...producto, cantidad, variantes }],
         };
       }
@@ -20,7 +20,7 @@ const reducer = (state, action) => {
         if (variantes !== null) {
           // Con variantes: reemplazar config completa (cantidad = nro de unidades de producto, ej: 1 docena)
           return {
-            ...state, comercioId, comercioNombre, costoEnvio,
+            ...state, comercioId, comercioNombre, costoEnvio, comisionPorcentaje,
             items: state.items.map(i =>
               i.id === producto.id ? { ...i, variantes, cantidad } : i
             ),
@@ -28,7 +28,7 @@ const reducer = (state, action) => {
         }
         // Sin variantes: sumar cantidad
         return {
-          ...state, comercioId, comercioNombre, costoEnvio,
+          ...state, comercioId, comercioNombre, costoEnvio, comisionPorcentaje,
           items: state.items.map(i =>
             i.id === producto.id ? { ...i, cantidad: existing.cantidad + cantidad } : i
           ),
@@ -36,7 +36,7 @@ const reducer = (state, action) => {
       }
       // Nuevo ítem
       return {
-        ...state, comercioId, comercioNombre, costoEnvio,
+        ...state, comercioId, comercioNombre, costoEnvio, comisionPorcentaje,
         items: [...state.items, { ...producto, cantidad, variantes }],
       };
     }
@@ -78,8 +78,8 @@ export const CartProvider = ({ children }) => {
   // Items por peso cuentan como 1 en el badge (para no mostrar "0.5 items")
   const totalItems = state.items.reduce((acc, i) => acc + (i.vendePorPeso ? 1 : i.cantidad), 0);
 
-  const addItem    = (producto, comercioId, comercioNombre, costoEnvio = 0, cantidad = 1, variantes = null) =>
-    dispatch({ type: 'ADD_ITEM', payload: { producto, comercioId, comercioNombre, costoEnvio, cantidad, variantes } });
+  const addItem    = (producto, comercioId, comercioNombre, costoEnvio = 0, cantidad = 1, variantes = null, comisionPorcentaje = 0) =>
+    dispatch({ type: 'ADD_ITEM', payload: { producto, comercioId, comercioNombre, costoEnvio, comisionPorcentaje, cantidad, variantes } });
   const removeItem = (id) => dispatch({ type: 'REMOVE_ITEM', payload: id });
   const updateCantidad = (id, cantidad) =>
     dispatch({ type: 'UPDATE_CANTIDAD', payload: { id, cantidad } });

@@ -201,6 +201,7 @@ const PedidosScreen = ({ navigation }) => {
                 costoEnvio,
                 parseFloat(d.cantidad),
                 d.variantes || null,
+                parseFloat(pedido.comercio?.comisionPorcentaje ?? pedido.Comercio?.comisionPorcentaje ?? 2),
               );
             });
             navigation.navigate('Carrito');

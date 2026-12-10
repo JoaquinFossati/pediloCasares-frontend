@@ -286,10 +286,20 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
             {/* Resumen económico */}
             <View style={styles.detalleSeccion}>
               <Text style={styles.detalleSectionTitle}>RESUMEN</Text>
+              <View style={styles.detalleResumenRow}>
+                <Text style={styles.detalleResumenLabel}>Subtotal (tu venta)</Text>
+                <Text style={styles.detalleResumenVal}>${fp(pedido.subtotal)}</Text>
+              </View>
               {pedido.costoEnvio > 0 && (
                 <View style={styles.detalleResumenRow}>
                   <Text style={styles.detalleResumenLabel}>Envío</Text>
                   <Text style={styles.detalleResumenVal}>${fp(pedido.costoEnvio)}</Text>
+                </View>
+              )}
+              {parseFloat(pedido.comision) > 0 && (
+                <View style={styles.detalleResumenRow}>
+                  <Text style={styles.detalleResumenLabel}>Servicio de plataforma</Text>
+                  <Text style={styles.detalleResumenVal}>${fp(pedido.comision)}</Text>
                 </View>
               )}
               <View style={styles.detalleResumenRow}>

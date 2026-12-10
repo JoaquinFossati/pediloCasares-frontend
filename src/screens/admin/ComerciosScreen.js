@@ -17,7 +17,7 @@ const ESTADO_CONFIG = {
 
 const FORM_VACIO = {
   nombre: '', descripcion: '', direccion: '',
-  telefono: '', horarioApertura: '', horarioCierre: '', costoEnvio: '50', comisionPorcentaje: '5',
+  telefono: '', horarioApertura: '', horarioCierre: '', costoEnvio: '50', comisionPorcentaje: '2',
 };
 
 const AdminComerciosScreen = () => {
@@ -89,7 +89,7 @@ const AdminComerciosScreen = () => {
       horarioApertura: comercio.horarioApertura || '',
       horarioCierre:   comercio.horarioCierre || '',
       costoEnvio:          String(comercio.costoEnvio ?? 50),
-      comisionPorcentaje:  String(comercio.comisionPorcentaje ?? 5),
+      comisionPorcentaje:  String(comercio.comisionPorcentaje ?? 2),
     });
     setPropietario(comercio.propietario
       ? { id: comercio.propietario.id, nombre: comercio.propietario.nombre }
@@ -186,7 +186,7 @@ const AdminComerciosScreen = () => {
                 <Text style={styles.direccionTxt} numberOfLines={1}>
                   {item.direccion}
                 </Text>
-                <Text style={styles.envioTxt}>Envío: ${fp(item.costoEnvio ?? 50)}  ·  Comisión: {item.comisionPorcentaje ?? 5}%</Text>
+                <Text style={styles.envioTxt}>Envío: ${fp(item.costoEnvio ?? 50)}  ·  Comisión cliente: {item.comisionPorcentaje ?? 2}%</Text>
               </View>
               <View style={styles.cardRight}>
                 <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
@@ -292,11 +292,12 @@ const AdminComerciosScreen = () => {
                     keyboardType="numeric" />
                 </View>
                 <View style={[styles.field, { flex: 1 }]}>
-                  <Text style={styles.label}>Comisión (%)</Text>
+                  <Text style={styles.label}>Comisión al cliente (%)</Text>
                   <TextInput style={styles.input}
                     value={form.comisionPorcentaje} onChangeText={v => set('comisionPorcentaje', v)}
                     placeholder="5" placeholderTextColor={COLORS.gray}
                     keyboardType="numeric" />
+                  <Text style={styles.helperTxt}>La paga el cliente además del pedido y el envío.</Text>
                 </View>
               </View>
 
@@ -373,6 +374,7 @@ const styles = StyleSheet.create({
   modalScroll:  { padding: 20, paddingBottom: 60 },
   field:        { marginBottom: 16 },
   label:        { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary, marginBottom: 6 },
+  helperTxt:    { fontSize: 11, color: COLORS.textSecondary, marginTop: 4, lineHeight: 15 },
   input:        { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: COLORS.textPrimary },
   inputMulti:   { minHeight: 80, textAlignVertical: 'top' },
   inputError:   { borderColor: COLORS.error },

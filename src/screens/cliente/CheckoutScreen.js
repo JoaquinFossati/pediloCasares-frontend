@@ -6,7 +6,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { useCart } from '../../context/CartContext';
-import { pedidosAPI, usuariosAPI, cuponesAPI } from '../../api';
+import { pedidosAPI, usuariosAPI, cuponesAPI, comerciosAPI } from '../../api';
 import { COLORS, fp, BILLETERAS } from '../../constants';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faMoneyBills, faMobileScreen, faMotorcycle, faPersonWalking, faBolt, faCalendarDays, faMapLocationDot, faNoteSticky, faClock } from '@fortawesome/free-solid-svg-icons';
@@ -22,7 +22,7 @@ const TIPO_ENTREGA_OPTS = [
 ];
 
 const CheckoutScreen = ({ navigation }) => {
-  const { items, subtotal, clearCart, comercioId, costoEnvio, tipoEntrega, setTipoEntrega } = useCart();
+  const { items, subtotal, clearCart, comercioId, costoEnvio, comisionPorcentaje, tipoEntrega, setTipoEntrega } = useCart();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const [metodoPago, setMetodoPago]         = useState('efectivo');
   const [billetera, setBilletera]           = useState(null); // sub-tipo cuando metodoPago='transferencia'
@@ -31,6 +31,7 @@ const CheckoutScreen = ({ navigation }) => {
   const [notas, setNotas]           = useState('');
   const [loading, setLoading]       = useState(false);
   const [errors, setErrors]         = useState({});
+  const [comisionPct, setComisionPct] = useState(parseFloat(comisionPorcentaje) || 0);
 
   // Cupón
   const [cuponCodigo, setCuponCodigo]   = useState('');
@@ -65,7 +66,16 @@ const CheckoutScreen = ({ navigation }) => {
 
   const envio      = tipoEntrega === 'retiro' ? 0 : costoEnvio;
   const descuento  = cuponInfo?.descuento || 0;
-  const total      = subtotal + envio - descuento;
+  const comision   = Math.round((subtotal * comisionPct / 100) * 100) / 100;
+  const total      = subtotal + envio + comision - descuento;
+
+  // Traer el porcentaje vigente del comercio para no depender de un carrito viejo
+  useEffect(() => {
+    if (!comercioId) return;
+    comerciosAPI.obtener(comercioId)
+      .then(({ data }) => setComisionPct(parseFloat(data.comisionPorcentaje) || 0))
+      .catch(() => {});
+  }, [comercioId]);
 
   useEffect(() => {
     usuariosAPI.listarDirecciones()
@@ -204,7 +214,7 @@ const CheckoutScreen = ({ navigation }) => {
       numeroPedido: data.numeroPedido,
       metodoPago:   payload.metodoPago,
       billetera:    payload.billetera || null,
-      total,
+      total:        parseFloat(data.total) || total,
     });
   };
 
@@ -420,6 +430,14 @@ const CheckoutScreen = ({ navigation }) => {
               {tipoEntrega === 'retiro' ? 'Gratis' : `$${fp(costoEnvio)}`}
             </Text>
           </View>
+          {comision > 0 && (
+            <View style={styles.itemRow}>
+              <Text style={[styles.itemNombre, { color: COLORS.textSecondary }]}>
+                Servicio Pintó ({comisionPct}%)
+              </Text>
+              <Text style={styles.itemPrecio}>${fp(comision)}</Text>
+            </View>
+          )}
           {cuponInfo && (
             <View style={styles.itemRow}>
               <Text style={[styles.itemNombre, { color: COLORS.success }]}>
