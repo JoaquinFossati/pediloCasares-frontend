@@ -41,10 +41,10 @@ async function registrarPushToken() {
     // Android requiere un canal de notificaciones
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
-        name: 'Pedílo Casares',
+        name: 'Pintó',
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#F5B800',
+        lightColor: '#2D6CDF',
       });
     }
   } catch {

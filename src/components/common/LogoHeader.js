@@ -48,7 +48,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingLeft: 0,
+    paddingRight: 12,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.grayMid,
     elevation: 3,
@@ -60,11 +61,13 @@ const styles = StyleSheet.create({
   btn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 6,
+    paddingLeft: 0,
   },
   logo: {
-    width: 160,
-    height: 44,
+    width: 260,
+    height: 64,
+    marginLeft: -18,
   },
   bellBtn: {
     padding: 8,

@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "Pedílo Casares",
-    "slug": "pedilo-casares",
+    "name": "Pintó",
+    "slug": "pinto-fossati",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#0B1023"
     },
     "ios": {
       "supportsTablet": false,
@@ -22,7 +22,7 @@
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#0B1023"
       },
       "edgeToEdgeEnabled": true,
       "permissions": [
@@ -36,7 +36,8 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_LOCATION"
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
@@ -48,8 +49,8 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Pedílo Casares necesita tu ubicación para calcular la dirección de entrega y mostrar el delivery en tiempo real.",
-          "locationWhenInUsePermission": "Pedílo Casares necesita tu ubicación para calcular la dirección de entrega.",
+          "locationAlwaysAndWhenInUsePermission": "Pintó necesita tu ubicación para calcular la dirección de entrega y mostrar el delivery en tiempo real.",
+          "locationWhenInUsePermission": "Pintó necesita tu ubicación para calcular la dirección de entrega.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
@@ -58,14 +59,15 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#F5B800"
+          "color": "#2D6CDF"
         }
       ]
     ],
     "extra": {
       "eas": {
-        "projectId": "1c399c0f-359a-4617-a788-924dd97dc680"
+        "projectId": "a3a62e1e-a016-4052-a48c-7edf0197d842"
       }
-    }
+    },
+    "owner": "pintofossati"
   }
 }
