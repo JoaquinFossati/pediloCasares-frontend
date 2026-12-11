@@ -42,6 +42,8 @@ export const comerciosAPI = {
   crear:          (data)   => api.post('/comercios', data),
   actualizar:     (id, d)  => api.patch(`/comercios/${id}`, d),
   cambiarEstado:  (id, d)  => api.patch(`/comercios/${id}/estado`, d),
+  resetearCostosEnvio: () => api.patch('/comercios/reset/costos-envio'),
+  resetearComisiones:  () => api.patch('/comercios/reset/comisiones'),
   eliminar:       (id)     => api.delete(`/comercios/${id}`),
   subirFoto:      (formData) => api.post('/upload/comercio', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },

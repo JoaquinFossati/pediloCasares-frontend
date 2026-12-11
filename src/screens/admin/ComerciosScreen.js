@@ -39,6 +39,8 @@ const AdminComerciosScreen = () => {
   const [costoEnvioGlobal, setCostoEnvioGlobal] = useState(50);
   const [costoEnvioGlobalInput, setCostoEnvioGlobalInput] = useState('50');
   const [guardandoGlobalEnvio, setGuardandoGlobalEnvio] = useState(false);
+  const [limpiandoEnvio, setLimpiandoEnvio] = useState(false);
+  const [limpiandoComision, setLimpiandoComision] = useState(false);
   const flatListRef = useRef(null);
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
@@ -225,6 +227,58 @@ const AdminComerciosScreen = () => {
     }
   };
 
+  const limpiarCostosEnvio = () => {
+    Alert.alert(
+      'Limpiar costos de envío',
+      'Todos los comercios van a pasar a usar el costo de envío general. ¿Continuar?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Limpiar',
+          style: 'destructive',
+          onPress: async () => {
+            setLimpiandoEnvio(true);
+            try {
+              const { data } = await comerciosAPI.resetearCostosEnvio();
+              await fetchComerciosFn();
+              Alert.alert('Listo', `${data.afectados || 0} comercio(s) pasaron al envío general.`);
+            } catch (err) {
+              Alert.alert('Error', err.response?.data?.error || 'No se pudieron limpiar los costos de envío');
+            } finally {
+              setLimpiandoEnvio(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const limpiarComisiones = () => {
+    Alert.alert(
+      'Limpiar comisiones propias',
+      'Todos los comercios van a pasar a usar la comisión general. ¿Continuar?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Limpiar',
+          style: 'destructive',
+          onPress: async () => {
+            setLimpiandoComision(true);
+            try {
+              const { data } = await comerciosAPI.resetearComisiones();
+              await fetchComerciosFn();
+              Alert.alert('Listo', `${data.afectados || 0} comercio(s) pasaron a la comisión general.`);
+            } catch (err) {
+              Alert.alert('Error', err.response?.data?.error || 'No se pudieron limpiar las comisiones');
+            } finally {
+              setLimpiandoComision(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const cambiarEstado = (comercio) => {
     const opciones = ['abierto', 'cerrado', 'inactivo'].filter(e => e !== comercio.estado);
     Alert.alert('Cambiar estado', comercio.nombre, [
@@ -286,6 +340,15 @@ const AdminComerciosScreen = () => {
             <Text style={styles.globalSaveTxt}>{guardandoGlobal ? '...' : 'Aplicar'}</Text>
           </TouchableOpacity>
         </View>
+        <TouchableOpacity
+          style={[styles.globalReset, limpiandoComision && { opacity: 0.5 }]}
+          onPress={limpiarComisiones}
+          disabled={limpiandoComision}
+        >
+          <Text style={styles.globalResetTxt}>
+            {limpiandoComision ? 'Limpiando...' : 'Limpiar comisiones propias (usar general)'}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.globalCard}>
@@ -313,6 +376,15 @@ const AdminComerciosScreen = () => {
             <Text style={styles.globalSaveTxt}>{guardandoGlobalEnvio ? '...' : 'Aplicar'}</Text>
           </TouchableOpacity>
         </View>
+        <TouchableOpacity
+          style={[styles.globalReset, limpiandoEnvio && { opacity: 0.5 }]}
+          onPress={limpiarCostosEnvio}
+          disabled={limpiandoEnvio}
+        >
+          <Text style={styles.globalResetTxt}>
+            {limpiandoEnvio ? 'Limpiando...' : 'Limpiar costos propios (usar general)'}
+          </Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -557,6 +629,8 @@ const styles = StyleSheet.create({
   globalPct:    { fontSize: 15, fontWeight: '700', color: COLORS.textSecondary, marginHorizontal: 8 },
   globalSave:   { backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
   globalSaveTxt:{ color: COLORS.white, fontWeight: '700', fontSize: 14 },
+  globalReset:  { marginTop: 10, alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: COLORS.grayMid },
+  globalResetTxt:{ color: COLORS.error, fontWeight: '600', fontSize: 13 },
   list:         { padding: 16, paddingBottom: 24 },
   card:         { backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginBottom: 10, flexDirection: 'row', elevation: 2 },
   cardSelected: { borderWidth: 2, borderColor: COLORS.primary },
