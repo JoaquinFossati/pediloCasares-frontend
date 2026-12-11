@@ -73,7 +73,7 @@ const CheckoutScreen = ({ navigation }) => {
   useEffect(() => {
     if (!comercioId) return;
     comerciosAPI.obtener(comercioId)
-      .then(({ data }) => setComisionPct(parseFloat(data.comisionPorcentaje) || 0))
+      .then(({ data }) => setComisionPct(parseFloat(data.comisionPorcentajeEfectivo ?? data.comisionPorcentaje) || 0))
       .catch(() => {});
   }, [comercioId]);
 

@@ -142,9 +142,14 @@ export const pagosAPI = {
   rechazarManual:     (pedidoId)  => api.patch(`/pagos/${pedidoId}/rechazar`),
 };
 
+// ── Configuración de la plataforma ────────────────────────────────────
+export const configuracionAPI = {
+  obtener:            ()     => api.get('/configuracion'),
+  actualizarComision: (pct)  => api.put('/configuracion/comision', { comisionGlobal: pct }),
+};
+
 // ── Wallet ─────────────────────────────────────────────────────────────
-export const walletAPI = {
-  miBilletera:    ()      => api.get('/wallet/mi-billetera'),
+export const walletAPI = {  miBilletera:    ()      => api.get('/wallet/mi-billetera'),
   retirar:        (data)  => api.post('/wallet/retiro', data),
   crearRecarga:   (data)  => api.post('/wallet/recargas', data),
   estadoRecarga:  (id)    => api.get(`/wallet/recargas/${id}`),

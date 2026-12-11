@@ -39,7 +39,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
         const comercioId = data.comercioId || data.comercio?.id || data.Comercio?.id;
         if (comercioId) {
           const { data: comercio } = await comerciosAPI.detalle(comercioId);
-          setComisionPorcentaje(parseFloat(comercio.comisionPorcentaje) || 0);
+          setComisionPorcentaje(parseFloat(comercio.comisionPorcentajeEfectivo ?? comercio.comisionPorcentaje) || 0);
           const cats = (comercio.categorias || [])
             .map(cat => ({
               ...cat,

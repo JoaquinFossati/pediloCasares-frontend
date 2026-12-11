@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { comerciosAPI, usuariosAPI } from '../../api';
+import { comerciosAPI, usuariosAPI, configuracionAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
 const ESTADO_CONFIG = {
@@ -17,13 +17,16 @@ const ESTADO_CONFIG = {
 
 const FORM_VACIO = {
   nombre: '', descripcion: '', direccion: '',
-  telefono: '', horarioApertura: '', horarioCierre: '', costoEnvio: '50', comisionPorcentaje: '2',
+  telefono: '', horarioApertura: '', horarioCierre: '', costoEnvio: '50', comisionPorcentaje: '',
 };
 
 const AdminComerciosScreen = () => {
   const [comercios, setComerciosState]   = useState([]);
   const [loading, setLoading]            = useState(true);
   const [refreshing, setRefreshing]      = useState(false);
+  const [comisionGlobal, setComisionGlobal] = useState(2);
+  const [comisionGlobalInput, setComisionGlobalInput] = useState('2');
+  const [guardandoGlobal, setGuardandoGlobal] = useState(false);
   const flatListRef = useRef(null);
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
@@ -56,8 +59,21 @@ const AdminComerciosScreen = () => {
     }
   };
 
-  useFocusEffect(useCallback(() => { fetchComerciosFn(); }, []));
-  const onRefresh = useCallback(() => { setRefreshing(true); fetchComerciosFn(); }, []);
+  const fetchComisionGlobalFn = async () => {
+    try {
+      const { data } = await configuracionAPI.obtener();
+      const pct = Number(data.comisionGlobal);
+      if (Number.isFinite(pct)) {
+        setComisionGlobal(pct);
+        setComisionGlobalInput(String(pct));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useFocusEffect(useCallback(() => { fetchComerciosFn(); fetchComisionGlobalFn(); }, []));
+  const onRefresh = useCallback(() => { setRefreshing(true); fetchComerciosFn(); fetchComisionGlobalFn(); }, []);
 
   const set = (key, val) => {
     setForm(f => ({ ...f, [key]: val }));
@@ -89,7 +105,7 @@ const AdminComerciosScreen = () => {
       horarioApertura: comercio.horarioApertura || '',
       horarioCierre:   comercio.horarioCierre || '',
       costoEnvio:          String(comercio.costoEnvio ?? 50),
-      comisionPorcentaje:  String(comercio.comisionPorcentaje ?? 2),
+      comisionPorcentaje:  comercio.comisionPorcentaje != null ? String(comercio.comisionPorcentaje) : '',
     });
     setPropietario(comercio.propietario
       ? { id: comercio.propietario.id, nombre: comercio.propietario.nombre }
@@ -127,6 +143,26 @@ const AdminComerciosScreen = () => {
     }
   };
 
+  const guardarComisionGlobal = async () => {
+    const pct = parseFloat(comisionGlobalInput);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+      Alert.alert('Comisión inválida', 'Ingresá un número entre 0 y 100.');
+      return;
+    }
+    setGuardandoGlobal(true);
+    try {
+      const { data } = await configuracionAPI.actualizarComision(pct);
+      const nuevo = Number(data.comisionGlobal);
+      setComisionGlobal(nuevo);
+      setComisionGlobalInput(String(nuevo));
+      await fetchComerciosFn();
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar la comisión general');
+    } finally {
+      setGuardandoGlobal(false);
+    }
+  };
+
   const cambiarEstado = (comercio) => {
     const opciones = ['abierto', 'cerrado', 'inactivo'].filter(e => e !== comercio.estado);
     Alert.alert('Cambiar estado', comercio.nombre, [
@@ -152,14 +188,43 @@ const AdminComerciosScreen = () => {
   );
 
   const listHeader = (
-    <View style={styles.header}>
-      <View>
-        <Text style={styles.headerTitle}>Comercios</Text>
-        <Text style={styles.count}>{comercios.length} total</Text>
+    <View>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.headerTitle}>Comercios</Text>
+          <Text style={styles.count}>{comercios.length} total</Text>
+        </View>
+        <TouchableOpacity style={styles.addBtn} onPress={abrirCrear}>
+          <Text style={styles.addBtnTxt}>+ Nuevo</Text>
+        </TouchableOpacity>
       </View>
-      <TouchableOpacity style={styles.addBtn} onPress={abrirCrear}>
-        <Text style={styles.addBtnTxt}>+ Nuevo</Text>
-      </TouchableOpacity>
+
+      <View style={styles.globalCard}>
+        <View style={styles.globalInfo}>
+          <Text style={styles.globalTitle}>Comisión general</Text>
+          <Text style={styles.globalHint}>
+            Se aplica a los comercios sin comisión propia.
+          </Text>
+        </View>
+        <View style={styles.globalRow}>
+          <TextInput
+            style={styles.globalInput}
+            value={comisionGlobalInput}
+            onChangeText={setComisionGlobalInput}
+            keyboardType="numeric"
+            placeholder="2"
+            placeholderTextColor={COLORS.gray}
+          />
+          <Text style={styles.globalPct}>%</Text>
+          <TouchableOpacity
+            style={[styles.globalSave, guardandoGlobal && { opacity: 0.5 }]}
+            onPress={guardarComisionGlobal}
+            disabled={guardandoGlobal}
+          >
+            <Text style={styles.globalSaveTxt}>{guardandoGlobal ? '...' : 'Aplicar'}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
   );
 
@@ -186,7 +251,7 @@ const AdminComerciosScreen = () => {
                 <Text style={styles.direccionTxt} numberOfLines={1}>
                   {item.direccion}
                 </Text>
-                <Text style={styles.envioTxt}>Envío: ${fp(item.costoEnvio ?? 50)}  ·  Comisión cliente: {item.comisionPorcentaje ?? 2}%</Text>
+                <Text style={styles.envioTxt}>Envío: ${fp(item.costoEnvio ?? 50)}  ·  Comisión cliente: {item.comisionPorcentaje != null ? `${item.comisionPorcentaje}%` : `General (${item.comisionPorcentajeEfectivo ?? comisionGlobal}%)`}</Text>
               </View>
               <View style={styles.cardRight}>
                 <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
@@ -292,12 +357,12 @@ const AdminComerciosScreen = () => {
                     keyboardType="numeric" />
                 </View>
                 <View style={[styles.field, { flex: 1 }]}>
-                  <Text style={styles.label}>Comisión al cliente (%)</Text>
+                  <Text style={styles.label}>Comisión propia (%)</Text>
                   <TextInput style={styles.input}
                     value={form.comisionPorcentaje} onChangeText={v => set('comisionPorcentaje', v)}
-                    placeholder="5" placeholderTextColor={COLORS.gray}
+                    placeholder={`General (${comisionGlobal}%)`} placeholderTextColor={COLORS.gray}
                     keyboardType="numeric" />
-                  <Text style={styles.helperTxt}>La paga el cliente además del pedido y el envío.</Text>
+                  <Text style={styles.helperTxt}>Dejalo vacío para usar la general. La paga el cliente además del pedido y el envío.</Text>
                 </View>
               </View>
 
@@ -353,6 +418,15 @@ const styles = StyleSheet.create({
   count:        { fontSize: 13, color: COLORS.textSecondary },
   addBtn:       { backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
   addBtnTxt:    { color: COLORS.white, fontWeight: '700', fontSize: 14 },
+  globalCard:   { backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginHorizontal: 16, marginTop: 4, marginBottom: 10, elevation: 2 },
+  globalInfo:   { marginBottom: 10 },
+  globalTitle:  { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
+  globalHint:   { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  globalRow:    { flexDirection: 'row', alignItems: 'center' },
+  globalInput:  { flex: 1, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, color: COLORS.textPrimary },
+  globalPct:    { fontSize: 15, fontWeight: '700', color: COLORS.textSecondary, marginHorizontal: 8 },
+  globalSave:   { backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
+  globalSaveTxt:{ color: COLORS.white, fontWeight: '700', fontSize: 14 },
   list:         { padding: 16, paddingBottom: 24 },
   card:         { backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginBottom: 10, flexDirection: 'row', elevation: 2 },
   cardSelected: { borderWidth: 2, borderColor: COLORS.primary },

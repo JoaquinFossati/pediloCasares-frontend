@@ -445,7 +445,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       comercio?.costoEnvio ?? 50,
       cantidad,
       null,
-      comercio?.comisionPorcentaje ?? 2,
+      comercio?.comisionPorcentajeEfectivo ?? comercio?.comisionPorcentaje ?? 2,
     );
   };
 
@@ -481,7 +481,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       comercio?.costoEnvio ?? 50,
       numProductos,
       variantes,
-      comercio?.comisionPorcentaje ?? 2,
+      comercio?.comisionPorcentajeEfectivo ?? comercio?.comisionPorcentaje ?? 2,
     );
     setVarModal({ visible: false, producto: null, numProductosInicial: 1 });
   };
