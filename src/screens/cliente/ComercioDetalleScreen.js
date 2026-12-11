@@ -442,10 +442,10 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       },
       comercioId,
       nombre,
-      comercio?.costoEnvioEfectivo ?? comercio?.costoEnvio ?? 50,
+      comercio?.costoEnvioEfectivo ?? comercio?.costoEnvio ?? 0,
       cantidad,
       null,
-      comercio?.comisionPorcentajeEfectivo ?? comercio?.comisionPorcentaje ?? 2,
+      comercio?.comisionPorcentajeEfectivo ?? comercio?.comisionPorcentaje ?? 0,
     );
   };
 
@@ -478,10 +478,10 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       { id: producto.id, nombre: producto.nombre, precio: precioFinal, permiteMedia: producto.permiteMedia === true },
       comercioId,
       nombre,
-      comercio?.costoEnvioEfectivo ?? comercio?.costoEnvio ?? 50,
+      comercio?.costoEnvioEfectivo ?? comercio?.costoEnvio ?? 0,
       numProductos,
       variantes,
-      comercio?.comisionPorcentajeEfectivo ?? comercio?.comisionPorcentaje ?? 2,
+      comercio?.comisionPorcentajeEfectivo ?? comercio?.comisionPorcentaje ?? 0,
     );
     setVarModal({ visible: false, producto: null, numProductosInicial: 1 });
   };

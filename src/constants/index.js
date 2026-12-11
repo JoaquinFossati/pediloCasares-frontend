@@ -3,7 +3,11 @@ const PROD_URL = 'https://pedilocasares-backend-production.up.railway.app';
 // IP local para desarrollo. Cambiar si tu IP de red cambia.
 const DEV_URL  = 'http://192.168.100.160:3000';
 
-const BASE_URL = __DEV__ ? DEV_URL : PROD_URL;
+// Permite apuntar la app a cualquier backend sin editar código,
+// ej: EXPO_PUBLIC_API_URL=https://mi-backend.up.railway.app npx expo start
+const ENV_URL = process.env.EXPO_PUBLIC_API_URL;
+
+const BASE_URL = ENV_URL || (__DEV__ ? DEV_URL : PROD_URL);
 
 export const API_URL = `${BASE_URL}/api`;
 

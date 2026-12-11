@@ -32,6 +32,7 @@ const CheckoutScreen = ({ navigation }) => {
   const [loading, setLoading]       = useState(false);
   const [errors, setErrors]         = useState({});
   const [comisionPct, setComisionPct] = useState(parseFloat(comisionPorcentaje) || 0);
+  const [costoEnvioVigente, setCostoEnvioVigente] = useState(parseFloat(costoEnvio) || 0);
 
   // Cupón
   const [cuponCodigo, setCuponCodigo]   = useState('');
@@ -64,16 +65,20 @@ const CheckoutScreen = ({ navigation }) => {
   const [guardarDir, setGuardarDir]         = useState(false);
   const [nombreDir, setNombreDir]           = useState('Casa');
 
-  const envio      = tipoEntrega === 'retiro' ? 0 : costoEnvio;
+  const envio      = tipoEntrega === 'retiro' ? 0 : costoEnvioVigente;
   const descuento  = cuponInfo?.descuento || 0;
   const comision   = Math.round((subtotal * comisionPct / 100) * 100) / 100;
   const total      = subtotal + envio + comision - descuento;
 
-  // Traer el porcentaje vigente del comercio para no depender de un carrito viejo
+  // Traer comisión y envío vigentes del comercio para no depender de un carrito viejo
   useEffect(() => {
     if (!comercioId) return;
     comerciosAPI.obtener(comercioId)
-      .then(({ data }) => setComisionPct(parseFloat(data.comisionPorcentajeEfectivo ?? data.comisionPorcentaje) || 0))
+      .then(({ data }) => {
+        setComisionPct(parseFloat(data.comisionPorcentajeEfectivo ?? data.comisionPorcentaje) || 0);
+        const envioVigente = parseFloat(data.costoEnvioEfectivo ?? data.costoEnvio);
+        if (Number.isFinite(envioVigente)) setCostoEnvioVigente(envioVigente);
+      })
       .catch(() => {});
   }, [comercioId]);
 
@@ -427,7 +432,7 @@ const CheckoutScreen = ({ navigation }) => {
           <View style={styles.itemRow}>
             <Text style={[styles.itemNombre, { color: COLORS.textSecondary }]}>Envío</Text>
             <Text style={[styles.itemPrecio, tipoEntrega === 'retiro' && { color: COLORS.success, fontWeight: '700' }]}>
-              {tipoEntrega === 'retiro' ? 'Gratis' : `$${fp(costoEnvio)}`}
+              {tipoEntrega === 'retiro' ? 'Gratis' : `$${fp(costoEnvioVigente)}`}
             </Text>
           </View>
           {comision > 0 && (

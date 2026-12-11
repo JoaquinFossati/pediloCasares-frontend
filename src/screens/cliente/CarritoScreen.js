@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, TextInput,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faTrashCan, faCartShopping, faShop, faNoteSticky } from '@fortawesome/free-solid-svg-icons';
 import { useCart } from '../../context/CartContext';
+import { comerciosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
 // Formatea un valor de peso con su unidad de forma legible
@@ -21,12 +23,31 @@ const formatPeso = (valor, unidad) => {
 };
 
 const CarritoScreen = ({ navigation }) => {
-  const { items, removeItem, updateCantidad, updateObservaciones, clearCart, subtotal, costoEnvio, comisionPorcentaje, tipoEntrega } = useCart();
+  const { items, removeItem, updateCantidad, updateObservaciones, clearCart, subtotal, comercioId, costoEnvio, comisionPorcentaje, tipoEntrega } = useCart();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const [notaAbierta, setNotaAbierta] = useState(null); // id del item con nota abierta
+  const [vigente, setVigente] = useState(null);         // envío/comisión actuales del comercio
 
-  const envio = tipoEntrega === 'retiro' ? 0 : costoEnvio;
-  const comisionPct = parseFloat(comisionPorcentaje) || 0;
+  // Refrescar envío y comisión al entrar, por si el admin los cambió
+  // después de que se agregaron los productos.
+  useFocusEffect(useCallback(() => {
+    if (!comercioId) { setVigente(null); return; }
+    let activo = true;
+    comerciosAPI.obtener(comercioId)
+      .then(({ data }) => {
+        if (!activo) return;
+        setVigente({
+          costoEnvio: parseFloat(data.costoEnvioEfectivo ?? data.costoEnvio),
+          comision:   parseFloat(data.comisionPorcentajeEfectivo ?? data.comisionPorcentaje),
+        });
+      })
+      .catch(() => { if (activo) setVigente(null); });
+    return () => { activo = false; };
+  }, [comercioId]));
+
+  const envioBase  = Number.isFinite(vigente?.costoEnvio) ? vigente.costoEnvio : costoEnvio;
+  const envio      = tipoEntrega === 'retiro' ? 0 : envioBase;
+  const comisionPct = Number.isFinite(vigente?.comision) ? vigente.comision : (parseFloat(comisionPorcentaje) || 0);
   const comision = Math.round((subtotal * comisionPct / 100) * 100) / 100;
   const total = subtotal + envio + comision;
 

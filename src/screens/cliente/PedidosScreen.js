@@ -8,7 +8,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBox } from '@fortawesome/free-solid-svg-icons';
-import { pedidosAPI } from '../../api';
+import { pedidosAPI, comerciosAPI } from '../../api';
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
 
@@ -186,9 +186,25 @@ const PedidosScreen = ({ navigation }) => {
         { text: 'Cancelar', style: 'cancel' },
         {
           text: 'Repetir',
-          onPress: () => {
+          onPress: async () => {
+            // Usar envío y comisión vigentes del comercio (pudieron cambiar
+            // desde que se hizo el pedido original).
+            let costoEnvioActual = parseFloat(pedido.costoEnvio) || 0;
+            let comisionActual = parseFloat(
+              pedido.comercio?.comisionPorcentajeEfectivo ?? pedido.comercio?.comisionPorcentaje
+              ?? pedido.Comercio?.comisionPorcentajeEfectivo ?? pedido.Comercio?.comisionPorcentaje ?? 2
+            );
+            try {
+              const { data } = await comerciosAPI.obtener(pedido.comercioId);
+              const envioVigente = parseFloat(data.costoEnvioEfectivo ?? data.costoEnvio);
+              if (Number.isFinite(envioVigente)) costoEnvioActual = envioVigente;
+              const comisionVigente = parseFloat(data.comisionPorcentajeEfectivo ?? data.comisionPorcentaje);
+              if (Number.isFinite(comisionVigente)) comisionActual = comisionVigente;
+            } catch {
+              // Si no se puede consultar, se usan los valores del pedido original.
+            }
+
             clearCart();
-            const costoEnvio = parseFloat(pedido.costoEnvio) || 0;
             (pedido.detalles || []).forEach(d => {
               addItem(
                 {
@@ -198,10 +214,10 @@ const PedidosScreen = ({ navigation }) => {
                 },
                 pedido.comercioId,
                 pedido.Comercio?.nombre || pedido.comercio?.nombre || '',
-                costoEnvio,
+                costoEnvioActual,
                 parseFloat(d.cantidad),
                 d.variantes || null,
-                parseFloat(pedido.comercio?.comisionPorcentajeEfectivo ?? pedido.comercio?.comisionPorcentaje ?? pedido.Comercio?.comisionPorcentajeEfectivo ?? pedido.Comercio?.comisionPorcentaje ?? 2),
+                comisionActual,
               );
             });
             navigation.navigate('Carrito');
