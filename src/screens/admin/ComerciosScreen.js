@@ -5,7 +5,7 @@ import {
   TextInput, ScrollView, KeyboardAvoidingView, Platform, DeviceEventEmitter,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { comerciosAPI, usuariosAPI, configuracionAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
@@ -20,7 +20,16 @@ const FORM_VACIO = {
   telefono: '', horarioApertura: '', horarioCierre: '', costoEnvio: '50', comisionPorcentaje: '',
 };
 
+/* Fila de solo lectura para el detalle del comercio/dueño */
+const InfoRow = ({ label, value }) => (
+  <View style={styles.infoRow}>
+    <Text style={styles.infoLabel}>{label}</Text>
+    <Text style={styles.infoValue}>{value || '—'}</Text>
+  </View>
+);
+
 const AdminComerciosScreen = () => {
+  const navigation = useNavigation();
   const [comercios, setComerciosState]   = useState([]);
   const [loading, setLoading]            = useState(true);
   const [refreshing, setRefreshing]      = useState(false);
@@ -117,9 +126,19 @@ const AdminComerciosScreen = () => {
 
   const validar = () => {
     const e = {};
+    if (editando) {
+      const envio = parseFloat(form.costoEnvio);
+      if (!Number.isFinite(envio) || envio < 0) e.costoEnvio = 'Ingresá un costo válido';
+      if (form.comisionPorcentaje !== '') {
+        const pct = parseFloat(form.comisionPorcentaje);
+        if (!Number.isFinite(pct) || pct < 0 || pct > 100) e.comisionPorcentaje = 'Entre 0 y 100';
+      }
+      setErrors(e);
+      return Object.keys(e).length === 0;
+    }
     if (!form.nombre.trim())    e.nombre    = 'El nombre es requerido';
     if (!form.direccion.trim()) e.direccion = 'La dirección es requerida';
-    if (!editando && !propietario) e.propietario = 'Seleccioná un propietario';
+    if (!propietario) e.propietario = 'Seleccioná un propietario';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -129,7 +148,12 @@ const AdminComerciosScreen = () => {
     setGuardando(true);
     try {
       if (editando) {
-        const { data } = await comerciosAPI.actualizar(editando.id, form);
+        // El admin solo puede modificar estos dos campos; el resto es lectura.
+        const payload = {
+          costoEnvio: parseFloat(form.costoEnvio),
+          comisionPorcentaje: form.comisionPorcentaje === '' ? null : parseFloat(form.comisionPorcentaje),
+        };
+        const { data } = await comerciosAPI.actualizar(editando.id, payload);
         setComerciosState(prev => prev.map(c => c.id === editando.id ? { ...c, ...data } : c));
       } else {
         const { data } = await comerciosAPI.crear({ ...form, usuarioId: propietario.id });
@@ -141,6 +165,14 @@ const AdminComerciosScreen = () => {
     } finally {
       setGuardando(false);
     }
+  };
+
+  const verPerfilDuenio = () => {
+    const uid = editando?.propietario?.id;
+    if (!uid) return;
+    setModalVisible(false);
+    // Cerrar el modal nativo antes de navegar para que no quede encima.
+    setTimeout(() => navigation.navigate('UsuarioDetalle', { usuarioId: uid }), 250);
   };
 
   const guardarComisionGlobal = async () => {
@@ -257,7 +289,7 @@ const AdminComerciosScreen = () => {
                 <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
                   <Text style={[styles.estadoText, { color: cfg.color }]}>{cfg.label}</Text>
                 </View>
-                <Text style={styles.editHint}>Tocar para editar</Text>
+                <Text style={styles.editHint}>Tocar para ver detalle</Text>
               </View>
             </TouchableOpacity>
           );
@@ -301,68 +333,107 @@ const AdminComerciosScreen = () => {
                 </View>
               )}
 
-              <View style={styles.field}>
-                <Text style={styles.label}>Nombre *</Text>
-                <TextInput style={[styles.input, errors.nombre && styles.inputError]}
-                  value={form.nombre} onChangeText={v => set('nombre', v)}
-                  placeholder="Ej: Pizza Master" placeholderTextColor={COLORS.gray} />
-                {errors.nombre && <Text style={styles.errorTxt}>{errors.nombre}</Text>}
-              </View>
+              {!editando && (
+                <>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>Nombre *</Text>
+                    <TextInput style={[styles.input, errors.nombre && styles.inputError]}
+                      value={form.nombre} onChangeText={v => set('nombre', v)}
+                      placeholder="Ej: Pizza Master" placeholderTextColor={COLORS.gray} />
+                    {errors.nombre && <Text style={styles.errorTxt}>{errors.nombre}</Text>}
+                  </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>Descripción</Text>
-                <TextInput style={[styles.input, styles.inputMulti]}
-                  value={form.descripcion} onChangeText={v => set('descripcion', v)}
-                  placeholder="Breve descripción del comercio" placeholderTextColor={COLORS.gray}
-                  multiline numberOfLines={3} />
-              </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>Descripción</Text>
+                    <TextInput style={[styles.input, styles.inputMulti]}
+                      value={form.descripcion} onChangeText={v => set('descripcion', v)}
+                      placeholder="Breve descripción del comercio" placeholderTextColor={COLORS.gray}
+                      multiline numberOfLines={3} />
+                  </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>Dirección *</Text>
-                <TextInput style={[styles.input, errors.direccion && styles.inputError]}
-                  value={form.direccion} onChangeText={v => set('direccion', v)}
-                  placeholder="Ej: Av. San Martín 450" placeholderTextColor={COLORS.gray} />
-                {errors.direccion && <Text style={styles.errorTxt}>{errors.direccion}</Text>}
-              </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>Dirección *</Text>
+                    <TextInput style={[styles.input, errors.direccion && styles.inputError]}
+                      value={form.direccion} onChangeText={v => set('direccion', v)}
+                      placeholder="Ej: Av. San Martín 450" placeholderTextColor={COLORS.gray} />
+                    {errors.direccion && <Text style={styles.errorTxt}>{errors.direccion}</Text>}
+                  </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>Teléfono</Text>
-                <TextInput style={styles.input}
-                  value={form.telefono} onChangeText={v => set('telefono', v)}
-                  placeholder="Ej: 2390 123456" placeholderTextColor={COLORS.gray}
-                  keyboardType="phone-pad" />
-              </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>Teléfono</Text>
+                    <TextInput style={styles.input}
+                      value={form.telefono} onChangeText={v => set('telefono', v)}
+                      placeholder="Ej: 2390 123456" placeholderTextColor={COLORS.gray}
+                      keyboardType="phone-pad" />
+                  </View>
 
-              <View style={styles.row}>
-                <View style={[styles.field, { flex: 1, marginRight: 8 }]}>
-                  <Text style={styles.label}>Apertura</Text>
-                  <TextInput style={styles.input}
-                    value={form.horarioApertura} onChangeText={v => set('horarioApertura', v)}
-                    placeholder="11:00" placeholderTextColor={COLORS.gray} />
-                </View>
-                <View style={[styles.field, { flex: 1 }]}>
-                  <Text style={styles.label}>Cierre</Text>
-                  <TextInput style={styles.input}
-                    value={form.horarioCierre} onChangeText={v => set('horarioCierre', v)}
-                    placeholder="23:00" placeholderTextColor={COLORS.gray} />
-                </View>
-              </View>
+                  <View style={styles.row}>
+                    <View style={[styles.field, { flex: 1, marginRight: 8 }]}>
+                      <Text style={styles.label}>Apertura</Text>
+                      <TextInput style={styles.input}
+                        value={form.horarioApertura} onChangeText={v => set('horarioApertura', v)}
+                        placeholder="11:00" placeholderTextColor={COLORS.gray} />
+                    </View>
+                    <View style={[styles.field, { flex: 1 }]}>
+                      <Text style={styles.label}>Cierre</Text>
+                      <TextInput style={styles.input}
+                        value={form.horarioCierre} onChangeText={v => set('horarioCierre', v)}
+                        placeholder="23:00" placeholderTextColor={COLORS.gray} />
+                    </View>
+                  </View>
+                </>
+              )}
+
+              {editando && (
+                <>
+                  <View style={styles.infoCard}>
+                    <Text style={styles.infoCardTitle}>Datos del comercio</Text>
+                    <InfoRow label="Nombre"            value={form.nombre} />
+                    <InfoRow label="Descripción"       value={form.descripcion} />
+                    <InfoRow label="Dirección"         value={form.direccion} />
+                    <InfoRow label="Teléfono"          value={form.telefono} />
+                    <InfoRow
+                      label="Horario"
+                      value={(form.horarioApertura || form.horarioCierre)
+                        ? `${form.horarioApertura || '—'} a ${form.horarioCierre || '—'}`
+                        : ''}
+                    />
+                  </View>
+
+                  <View style={styles.infoCard}>
+                    <Text style={styles.infoCardTitle}>Dueño del local</Text>
+                    <InfoRow label="Nombre y apellido" value={editando.propietario?.nombre} />
+                    <InfoRow label="Email"             value={editando.propietario?.email} />
+                    <InfoRow label="Contacto personal" value={editando.propietario?.telefono} />
+                    {editando.propietario?.id && (
+                      <TouchableOpacity style={styles.profileLink} onPress={verPerfilDuenio}>
+                        <Text style={styles.profileLinkTxt}>Ver perfil del usuario ›</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  <Text style={styles.sectionTitle}>Configuración</Text>
+                </>
+              )}
 
               <View style={styles.row}>
                 <View style={[styles.field, { flex: 1, marginRight: 8 }]}>
                   <Text style={styles.label}>Costo de envío ($)</Text>
-                  <TextInput style={styles.input}
+                  <TextInput style={[styles.input, errors.costoEnvio && styles.inputError]}
                     value={form.costoEnvio} onChangeText={v => set('costoEnvio', v)}
                     placeholder="50" placeholderTextColor={COLORS.gray}
                     keyboardType="numeric" />
+                  {errors.costoEnvio && <Text style={styles.errorTxt}>{errors.costoEnvio}</Text>}
                 </View>
                 <View style={[styles.field, { flex: 1 }]}>
                   <Text style={styles.label}>Comisión propia (%)</Text>
-                  <TextInput style={styles.input}
+                  <TextInput style={[styles.input, errors.comisionPorcentaje && styles.inputError]}
                     value={form.comisionPorcentaje} onChangeText={v => set('comisionPorcentaje', v)}
                     placeholder={`General (${comisionGlobal}%)`} placeholderTextColor={COLORS.gray}
                     keyboardType="numeric" />
-                  <Text style={styles.helperTxt}>Dejalo vacío para usar la general. La paga el cliente además del pedido y el envío.</Text>
+                  {errors.comisionPorcentaje
+                    ? <Text style={styles.errorTxt}>{errors.comisionPorcentaje}</Text>
+                    : <Text style={styles.helperTxt}>Dejalo vacío para usar la general. La paga el cliente además del pedido y el envío.</Text>}
                 </View>
               </View>
 
@@ -453,6 +524,15 @@ const styles = StyleSheet.create({
   inputMulti:   { minHeight: 80, textAlignVertical: 'top' },
   inputError:   { borderColor: COLORS.error },
   errorTxt:     { fontSize: 12, color: COLORS.error, marginTop: 4 },
+  // Detalle de solo lectura (edición)
+  infoCard:      { backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: COLORS.grayMid },
+  infoCardTitle: { fontSize: 14, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 10 },
+  infoRow:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: 5 },
+  infoLabel:     { flex: 1, fontSize: 13, color: COLORS.textSecondary },
+  infoValue:     { flex: 1.4, fontSize: 13, fontWeight: '600', color: COLORS.textPrimary, textAlign: 'right' },
+  profileLink:   { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.grayLight },
+  profileLinkTxt:{ fontSize: 14, fontWeight: '700', color: COLORS.primary },
+  sectionTitle:  { fontSize: 15, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 10 },
   row:          { flexDirection: 'row' },
   pickerRow:    { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   pickerVal:    { fontSize: 15, color: COLORS.textPrimary },

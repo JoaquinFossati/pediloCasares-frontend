@@ -12,6 +12,7 @@ import LogoHeader from '../components/common/LogoHeader';
 import AdminDashboardScreen   from '../screens/admin/DashboardScreen';
 import AdminUsuariosScreen    from '../screens/admin/UsuariosScreen';
 import AdminComerciosScreen   from '../screens/admin/ComerciosScreen';
+import AdminUsuarioDetalleScreen from '../screens/admin/UsuarioDetalleScreen';
 import BilleteraAdminScreen   from '../screens/admin/BilleteraAdminScreen';
 import PerfilScreen           from '../screens/shared/PerfilScreen';
 import NotificacionesScreen   from '../screens/shared/NotificacionesScreen';
@@ -50,6 +51,7 @@ const AdminNavigator = () => (
   <RootStack.Navigator screenOptions={{ headerShown: false }}>
     <RootStack.Screen name="Tabs"           component={AdminTabs} />
     <RootStack.Screen name="Notificaciones" component={NotificacionesScreen} />
+    <RootStack.Screen name="UsuarioDetalle" component={AdminUsuarioDetalleScreen} />
   </RootStack.Navigator>
 );
 
