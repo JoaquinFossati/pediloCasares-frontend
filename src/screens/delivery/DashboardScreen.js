@@ -37,7 +37,9 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
   if (!pedido) return null;
   const esEfectivo        = pedido.metodoPago === 'efectivo';
   const totalNum          = parseFloat(pedido.total);
-  const saldoInsuficiente = esEfectivo && saldoPropio !== null && saldoPropio < totalNum;
+  const envioNum          = parseFloat(pedido.costoEnvio) || 0;
+  const saldoRequerido    = totalNum - envioNum;
+  const saldoInsuficiente = esEfectivo && saldoPropio !== null && saldoPropio < saldoRequerido;
   const comercio          = pedido.comercio || pedido.Comercio;
 
   return (
@@ -98,7 +100,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
             {saldoInsuficiente && (
               <View style={ms.warningBox}>
                 <Text style={ms.warningTxt}>
-                  ⚠️ Saldo insuficiente — necesitás ${fp(totalNum)} en tu billetera para tomar este pedido en efectivo
+                  ⚠️ Saldo insuficiente — necesitás ${fp(saldoRequerido)} en tu billetera para tomar este pedido en efectivo
                 </Text>
               </View>
             )}
