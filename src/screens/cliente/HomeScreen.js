@@ -79,7 +79,7 @@ const ComercioCard = ({ comercio, onPress, esFavorito, onToggleFavorito }) => {
             <Text style={[styles.cardMetaItem, { color: txt + 'AA' }]}>{comercio.rating?.toFixed(1) || '—'}</Text>
             <Text style={[styles.cardMetaDot, { color: txt + '66' }]}>·</Text>
             <FontAwesomeIcon icon={faSackDollar} size={11} color={txt + 'AA'} style={{ marginRight: 2 }} />
-            <Text style={[styles.cardMetaItem, { color: txt + 'AA' }]}>Envío ${fp(comercio.costoEnvio ?? 50)}</Text>
+            <Text style={[styles.cardMetaItem, { color: txt + 'AA' }]}>Envío ${fp(comercio.costoEnvioEfectivo ?? comercio.costoEnvio ?? 50)}</Text>
           </View>
         </View>
       </View>
@@ -155,7 +155,7 @@ const ComercioCardH = ({ comercio, onPress, esFavorito, onToggleFavorito }) => {
         </View>
         <View style={styles.hInfo}>
           <Text style={[styles.hName, { color: txt }]} numberOfLines={2}>{comercio.nombre}</Text>
-          <Text style={[styles.hMeta, { color: txt + 'AA' }]}>⭐ {comercio.rating?.toFixed(1) || '—'} · ${fp(comercio.costoEnvio ?? 50)}</Text>
+          <Text style={[styles.hMeta, { color: txt + 'AA' }]}>⭐ {comercio.rating?.toFixed(1) || '—'} · ${fp(comercio.costoEnvioEfectivo ?? comercio.costoEnvio ?? 50)}</Text>
         </View>
       </View>
     </TouchableOpacity>

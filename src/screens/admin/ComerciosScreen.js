@@ -17,7 +17,7 @@ const ESTADO_CONFIG = {
 
 const FORM_VACIO = {
   nombre: '', descripcion: '', direccion: '',
-  telefono: '', horarioApertura: '', horarioCierre: '', costoEnvio: '50', comisionPorcentaje: '',
+  telefono: '', horarioApertura: '', horarioCierre: '', costoEnvio: '', comisionPorcentaje: '',
 };
 
 /* Fila de solo lectura para el detalle del comercio/dueño */
@@ -36,6 +36,9 @@ const AdminComerciosScreen = () => {
   const [comisionGlobal, setComisionGlobal] = useState(2);
   const [comisionGlobalInput, setComisionGlobalInput] = useState('2');
   const [guardandoGlobal, setGuardandoGlobal] = useState(false);
+  const [costoEnvioGlobal, setCostoEnvioGlobal] = useState(50);
+  const [costoEnvioGlobalInput, setCostoEnvioGlobalInput] = useState('50');
+  const [guardandoGlobalEnvio, setGuardandoGlobalEnvio] = useState(false);
   const flatListRef = useRef(null);
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
@@ -76,6 +79,11 @@ const AdminComerciosScreen = () => {
         setComisionGlobal(pct);
         setComisionGlobalInput(String(pct));
       }
+      const envio = Number(data.costoEnvioGlobal);
+      if (Number.isFinite(envio)) {
+        setCostoEnvioGlobal(envio);
+        setCostoEnvioGlobalInput(String(envio));
+      }
     } catch (err) {
       console.error(err);
     }
@@ -113,7 +121,7 @@ const AdminComerciosScreen = () => {
       telefono:        comercio.telefono || '',
       horarioApertura: comercio.horarioApertura || '',
       horarioCierre:   comercio.horarioCierre || '',
-      costoEnvio:          String(comercio.costoEnvio ?? 50),
+      costoEnvio:          comercio.costoEnvio != null ? String(comercio.costoEnvio) : '',
       comisionPorcentaje:  comercio.comisionPorcentaje != null ? String(comercio.comisionPorcentaje) : '',
     });
     setPropietario(comercio.propietario
@@ -127,8 +135,10 @@ const AdminComerciosScreen = () => {
   const validar = () => {
     const e = {};
     if (editando) {
-      const envio = parseFloat(form.costoEnvio);
-      if (!Number.isFinite(envio) || envio < 0) e.costoEnvio = 'Ingresá un costo válido';
+      if (form.costoEnvio !== '') {
+        const envio = parseFloat(form.costoEnvio);
+        if (!Number.isFinite(envio) || envio < 0) e.costoEnvio = 'Ingresá un costo válido';
+      }
       if (form.comisionPorcentaje !== '') {
         const pct = parseFloat(form.comisionPorcentaje);
         if (!Number.isFinite(pct) || pct < 0 || pct > 100) e.comisionPorcentaje = 'Entre 0 y 100';
@@ -150,7 +160,7 @@ const AdminComerciosScreen = () => {
       if (editando) {
         // El admin solo puede modificar estos dos campos; el resto es lectura.
         const payload = {
-          costoEnvio: parseFloat(form.costoEnvio),
+          costoEnvio: form.costoEnvio === '' ? null : parseFloat(form.costoEnvio),
           comisionPorcentaje: form.comisionPorcentaje === '' ? null : parseFloat(form.comisionPorcentaje),
         };
         const { data } = await comerciosAPI.actualizar(editando.id, payload);
@@ -192,6 +202,26 @@ const AdminComerciosScreen = () => {
       Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar la comisión general');
     } finally {
       setGuardandoGlobal(false);
+    }
+  };
+
+  const guardarCostoEnvioGlobal = async () => {
+    const monto = parseFloat(costoEnvioGlobalInput);
+    if (!Number.isFinite(monto) || monto < 0) {
+      Alert.alert('Costo inválido', 'Ingresá un número mayor o igual a 0.');
+      return;
+    }
+    setGuardandoGlobalEnvio(true);
+    try {
+      const { data } = await configuracionAPI.actualizarCostoEnvio(monto);
+      const nuevo = Number(data.costoEnvioGlobal);
+      setCostoEnvioGlobal(nuevo);
+      setCostoEnvioGlobalInput(String(nuevo));
+      await fetchComerciosFn();
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar el costo de envío general');
+    } finally {
+      setGuardandoGlobalEnvio(false);
     }
   };
 
@@ -257,6 +287,33 @@ const AdminComerciosScreen = () => {
           </TouchableOpacity>
         </View>
       </View>
+
+      <View style={styles.globalCard}>
+        <View style={styles.globalInfo}>
+          <Text style={styles.globalTitle}>Costo de envío general</Text>
+          <Text style={styles.globalHint}>
+            Se aplica a los comercios sin costo propio.
+          </Text>
+        </View>
+        <View style={styles.globalRow}>
+          <Text style={styles.globalPct}>$</Text>
+          <TextInput
+            style={styles.globalInput}
+            value={costoEnvioGlobalInput}
+            onChangeText={setCostoEnvioGlobalInput}
+            keyboardType="numeric"
+            placeholder="50"
+            placeholderTextColor={COLORS.gray}
+          />
+          <TouchableOpacity
+            style={[styles.globalSave, guardandoGlobalEnvio && { opacity: 0.5 }]}
+            onPress={guardarCostoEnvioGlobal}
+            disabled={guardandoGlobalEnvio}
+          >
+            <Text style={styles.globalSaveTxt}>{guardandoGlobalEnvio ? '...' : 'Aplicar'}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
   );
 
@@ -283,7 +340,7 @@ const AdminComerciosScreen = () => {
                 <Text style={styles.direccionTxt} numberOfLines={1}>
                   {item.direccion}
                 </Text>
-                <Text style={styles.envioTxt}>Envío: ${fp(item.costoEnvio ?? 50)}  ·  Comisión cliente: {item.comisionPorcentaje != null ? `${item.comisionPorcentaje}%` : `General (${item.comisionPorcentajeEfectivo ?? comisionGlobal}%)`}</Text>
+                <Text style={styles.envioTxt}>Envío: ${fp(item.costoEnvioEfectivo ?? item.costoEnvio ?? costoEnvioGlobal)}{item.costoEnvio == null ? ' (general)' : ''}  ·  Comisión cliente: {item.comisionPorcentaje != null ? `${item.comisionPorcentaje}%` : `General (${item.comisionPorcentajeEfectivo ?? comisionGlobal}%)`}</Text>
               </View>
               <View style={styles.cardRight}>
                 <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
@@ -421,9 +478,11 @@ const AdminComerciosScreen = () => {
                   <Text style={styles.label}>Costo de envío ($)</Text>
                   <TextInput style={[styles.input, errors.costoEnvio && styles.inputError]}
                     value={form.costoEnvio} onChangeText={v => set('costoEnvio', v)}
-                    placeholder="50" placeholderTextColor={COLORS.gray}
+                    placeholder={`General ($${fp(costoEnvioGlobal)})`} placeholderTextColor={COLORS.gray}
                     keyboardType="numeric" />
-                  {errors.costoEnvio && <Text style={styles.errorTxt}>{errors.costoEnvio}</Text>}
+                  {errors.costoEnvio
+                    ? <Text style={styles.errorTxt}>{errors.costoEnvio}</Text>
+                    : <Text style={styles.helperTxt}>Dejalo vacío para usar el general.</Text>}
                 </View>
                 <View style={[styles.field, { flex: 1 }]}>
                   <Text style={styles.label}>Comisión propia (%)</Text>

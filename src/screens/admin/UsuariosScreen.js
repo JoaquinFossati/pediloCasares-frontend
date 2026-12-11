@@ -1,10 +1,10 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter,
+  RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter, TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { usuariosAPI } from '../../api';
 import { COLORS } from '../../constants';
 
@@ -21,11 +21,18 @@ const TABS = [
 ];
 
 const AdminUsuariosScreen = () => {
+  const navigation = useNavigation();
   const [usuarios, setUsuarios]     = useState([]);
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab]               = useState('todos');
+  const [busqueda, setBusqueda]     = useState('');
   const flatListRef = useRef(null);
+
+  // Búsqueda actual en un ref para poder refrescar sin re-suscribir el foco.
+  const busquedaRef = useRef(busqueda);
+  busquedaRef.current = busqueda;
+
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
       flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
@@ -33,9 +40,13 @@ const AdminUsuariosScreen = () => {
     return () => sub.remove();
   }, []);
 
-  const fetchUsuarios = async () => {
+  const fetchUsuarios = useCallback(async (q = '') => {
     try {
-      const { data } = await usuariosAPI.listarUsuarios();
+      const term = q.trim();
+      const { data } = await usuariosAPI.listarUsuarios({
+        limit: 100,
+        ...(term ? { search: term } : {}),
+      });
       setUsuarios(data.rows || data);
     } catch (err) {
       console.error(err);
@@ -43,13 +54,32 @@ const AdminUsuariosScreen = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, []);
 
-  useFocusEffect(useCallback(() => { fetchUsuarios(); }, []));
-  const onRefresh = useCallback(() => { setRefreshing(true); fetchUsuarios(); }, []);
+  // Refresca al volver a la pantalla (con la búsqueda vigente).
+  useFocusEffect(useCallback(() => {
+    fetchUsuarios(busquedaRef.current);
+  }, [fetchUsuarios]));
+
+  // Busca con un pequeño debounce mientras se escribe.
+  const primeraBusqueda = useRef(true);
+  useEffect(() => {
+    if (primeraBusqueda.current) { primeraBusqueda.current = false; return; }
+    const t = setTimeout(() => { fetchUsuarios(busqueda); }, 350);
+    return () => clearTimeout(t);
+  }, [busqueda, fetchUsuarios]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchUsuarios(busquedaRef.current);
+  }, [fetchUsuarios]);
 
   const pendientes = usuarios.filter(u => u.rol === 'comerciante' && !u.estado);
   const lista = tab === 'pendientes' ? pendientes : usuarios;
+
+  const abrirDetalle = (usuario) => {
+    navigation.navigate('UsuarioDetalle', { usuarioId: usuario.id });
+  };
 
   const aprobar = (usuario) => {
     Alert.alert('Aprobar comerciante', `¿Activar la cuenta de ${usuario.nombre}?`, [
@@ -99,6 +129,21 @@ const AdminUsuariosScreen = () => {
         <Text style={styles.headerTitle}>Usuarios</Text>
         <Text style={styles.count}>{usuarios.length} total</Text>
       </View>
+
+      <View style={styles.searchWrapper}>
+        <TextInput
+          style={styles.searchInput}
+          value={busqueda}
+          onChangeText={setBusqueda}
+          placeholder="Buscar por nombre o email"
+          placeholderTextColor={COLORS.gray}
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+        />
+      </View>
+
       <View style={styles.tabs}>
         {TABS.map(t => (
           <TouchableOpacity
@@ -128,6 +173,7 @@ const AdminUsuariosScreen = () => {
         renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.card}
+            onPress={() => abrirDetalle(item)}
             onLongPress={() => toggleEstado(item)}
             activeOpacity={0.85}
           >
@@ -137,6 +183,7 @@ const AdminUsuariosScreen = () => {
               {!item.estado && item.rol === 'comerciante' && (
                 <Text style={styles.pendienteTxt}>⏳ Esperando aprobación</Text>
               )}
+              <Text style={styles.detalleHint}>Tocar para ver detalle</Text>
             </View>
             <View style={styles.cardRight}>
               <View style={[styles.rolBadge, { backgroundColor: ROL_COLOR[item.rol] + '20' }]}>
@@ -158,7 +205,11 @@ const AdminUsuariosScreen = () => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}
         ListEmptyComponent={
           <Text style={styles.empty}>
-            {tab === 'pendientes' ? 'No hay solicitudes pendientes' : 'No hay usuarios'}
+            {tab === 'pendientes'
+              ? 'No hay solicitudes pendientes'
+              : busqueda.trim()
+                ? 'No se encontraron usuarios'
+                : 'No hay usuarios'}
           </Text>
         }
       />
@@ -172,6 +223,8 @@ const styles = StyleSheet.create({
   header:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
   headerTitle:  { fontSize: 24, fontWeight: '800', color: COLORS.textPrimary },
   count:        { fontSize: 14, color: COLORS.textSecondary },
+  searchWrapper:{ paddingHorizontal: 16, paddingBottom: 8 },
+  searchInput:  { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: COLORS.textPrimary },
   tabs:         { flexDirection: 'row', marginHorizontal: 16, marginBottom: 8, backgroundColor: COLORS.grayLight, borderRadius: 12, padding: 4 },
   tab:          { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
   tabActive:    { backgroundColor: COLORS.white, elevation: 2 },
@@ -184,6 +237,7 @@ const styles = StyleSheet.create({
   nombre:       { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
   email:        { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
   pendienteTxt: { fontSize: 12, color: '#D97706', marginTop: 4, fontWeight: '600' },
+  detalleHint:  { fontSize: 10, color: COLORS.textSecondary, marginTop: 4 },
   cardRight:    { alignItems: 'flex-end', justifyContent: 'space-between' },
   rolBadge:     { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20, marginBottom: 6 },
   rolText:      { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },

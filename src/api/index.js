@@ -146,6 +146,7 @@ export const pagosAPI = {
 export const configuracionAPI = {
   obtener:            ()     => api.get('/configuracion'),
   actualizarComision: (pct)  => api.put('/configuracion/comision', { comisionGlobal: pct }),
+  actualizarCostoEnvio: (monto) => api.put('/configuracion/costo-envio', { costoEnvioGlobal: monto }),
 };
 
 // ── Wallet ─────────────────────────────────────────────────────────────
