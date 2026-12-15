@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator,
-  DeviceEventEmitter,
+  DeviceEventEmitter, TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -19,7 +19,7 @@ const KPICard = ({ icon, valor, label, color }) => (
   </Card>
 );
 
-const AdminDashboardScreen = () => {
+const AdminDashboardScreen = ({ navigation }) => {
   const [kpis, setKpis]         = useState(null);
   const [loading, setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,6 +77,14 @@ const AdminDashboardScreen = () => {
           <Text style={styles.infoTitle}>Sistema activo</Text>
           <Text style={styles.infoText}>Todos los servicios están funcionando correctamente.</Text>
         </Card>
+
+        <TouchableOpacity style={styles.reportesBtn} onPress={() => navigation.navigate('ReportesResenas')}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.reportesBtnTitle}>Reportes de reseñas</Text>
+            <Text style={styles.reportesBtnSub}>Revisá comentarios reportados por comercios</Text>
+          </View>
+          <Text style={styles.reportesBtnArrow}>→</Text>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
@@ -95,6 +103,10 @@ const styles = StyleSheet.create({
   infoCard:  { marginHorizontal: 20, marginTop: 4 },
   infoTitle: { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8 },
   infoText:  { fontSize: 13, color: COLORS.textSecondary },
+  reportesBtn: { marginHorizontal: 20, marginTop: 16, backgroundColor: COLORS.white, borderRadius: 14, padding: 16, flexDirection: 'row', alignItems: 'center', elevation: 2 },
+  reportesBtnTitle: { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
+  reportesBtnSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4 },
+  reportesBtnArrow: { fontSize: 20, color: COLORS.primary, fontWeight: '700', marginLeft: 12 },
 });
 
 export default AdminDashboardScreen;

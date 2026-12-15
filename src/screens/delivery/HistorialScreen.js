@@ -1,12 +1,13 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+﻿import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View, Text, FlatList, StyleSheet, RefreshControl, ActivityIndicator,
-  DeviceEventEmitter,
+  DeviceEventEmitter, TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { pedidosAPI } from '../../api';
 import { useAuth } from '../../context/AuthContext';
+import PedidoDetalleModal from '../../components/pedidos/PedidoDetalleModal';
 import { COLORS, fp } from '../../constants';
 
 const HistorialDeliveryScreen = () => {
@@ -14,6 +15,7 @@ const HistorialDeliveryScreen = () => {
   const [pedidos, setPedidos]   = useState([]);
   const [loading, setLoading]   = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [selected, setSelected] = useState(null);
   const flatListRef = useRef(null);
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
@@ -38,103 +40,90 @@ const HistorialDeliveryScreen = () => {
   useFocusEffect(useCallback(() => { fetchHistorial(); }, []));
   const onRefresh = useCallback(() => { setRefreshing(true); fetchHistorial(); }, []);
 
-  if (loading) return (
-    <View style={styles.center}>
-      <ActivityIndicator size="large" color={COLORS.primary} />
-    </View>
-  );
+  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>;
 
-  const totalGanado = pedidos.reduce((sum, p) => sum + parseFloat(p.costoEnvio || 0), 0);
-
-  const listHeader = (
-    <>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Historial</Text>
-      </View>
-      {pedidos.length > 0 && (
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryVal}>{pedidos.length}</Text>
-            <Text style={styles.summaryLabel}>Entregas</Text>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryVal}>${fp(totalGanado)}</Text>
-            <Text style={styles.summaryLabel}>Ganado</Text>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryVal}>⭐ {user?.rating?.toFixed(1) || '—'}</Text>
-            <Text style={styles.summaryLabel}>Rating</Text>
-          </View>
-        </View>
-      )}
-    </>
-  );
+  const entregados = pedidos.filter(p => p.estado === 'entregado');
+  const totalEnvios = entregados.reduce((s, p) => s + parseFloat(p.costoEnvio || 0), 0);
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Historial</Text>
+      </View>
+
+      <View style={styles.stats}>
+        <View style={styles.statBox}>
+          <Text style={styles.statNum}>{entregados.length}</Text>
+          <Text style={styles.statLabel}>Entregas</Text>
+        </View>
+        <View style={styles.statBox}>
+          <Text style={[styles.statNum, { color: COLORS.success }]}>${fp(totalEnvios)}</Text>
+          <Text style={styles.statLabel}>Ganado (envíos)</Text>
+        </View>
+      </View>
+
       <FlatList
         ref={flatListRef}
-        ListHeaderComponent={listHeader}
         data={pedidos}
         keyExtractor={p => p.id}
+        contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}
         renderItem={({ item }) => {
-          const fecha = new Date(item.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: '2-digit' });
+          const fecha = new Date(item.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+          const entregado = item.estado === 'entregado';
           return (
-            <View style={styles.card}>
-              <View style={styles.cardLeft}>
-                <Text style={styles.cardNum}>#{item.numeroPedido}</Text>
-                <Text style={styles.cardFecha}>{fecha}</Text>
-                <Text style={styles.cardComercio}>{item.comercio?.nombre}</Text>
-              </View>
-              <View style={styles.cardRight}>
-                {item.costoEnvio > 0 && (
-                  <Text style={styles.ganancia}>+${fp(item.costoEnvio)}</Text>
-                )}
-                <View style={styles.entregadoBadge}>
-                  <Text style={styles.entregadoText}>Entregado</Text>
+            <TouchableOpacity style={styles.card} activeOpacity={0.85} onPress={() => setSelected(item)}>
+              <View style={styles.cardTop}>
+                <View>
+                  <Text style={styles.num}>#{item.numeroPedido}</Text>
+                  <Text style={styles.fecha}>{fecha}</Text>
+                </View>
+                <View style={[styles.badge, { backgroundColor: entregado ? '#E8F5E9' : '#FFEBEE' }]}>
+                  <Text style={[styles.badgeTxt, { color: entregado ? COLORS.success : COLORS.error }]}>
+                    {entregado ? 'Entregado' : 'Cancelado'}
+                  </Text>
                 </View>
               </View>
-            </View>
+              <Text style={styles.comercio}>{item.comercio?.nombre}</Text>
+              <View style={styles.cardFooter}>
+                <Text style={styles.direccion} numberOfLines={1}>{item.direccionEntrega}</Text>
+                <Text style={styles.envio}>${fp(parseFloat(item.costoEnvio || 0))} envío</Text>
+              </View>
+            </TouchableOpacity>
           );
         }}
-        contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyEmoji}>📋</Text>
-            <Text style={styles.emptyTitle}>Sin entregas todavía</Text>
+            <Text style={styles.emptyTxt}>No tenés entregas completadas todavía</Text>
           </View>
         }
       />
+      <PedidoDetalleModal visible={!!selected} pedido={selected} onClose={() => setSelected(null)} />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container:   { flex: 1, backgroundColor: COLORS.background },
-  center:      { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header:      { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
-  headerTitle: { fontSize: 24, fontWeight: '800', color: COLORS.textPrimary },
-  summaryCard: { flexDirection: 'row', backgroundColor: COLORS.white, marginHorizontal: 16, marginBottom: 16, borderRadius: 16, padding: 16, elevation: 2 },
-  summaryItem: { flex: 1, alignItems: 'center' },
-  summaryVal:  { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary },
-  summaryLabel: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4 },
-  summaryDivider: { width: 1, backgroundColor: COLORS.grayLight, marginHorizontal: 8 },
-  list:        { padding: 16, paddingBottom: 24 },
-  card:        { backgroundColor: COLORS.white, borderRadius: 14, padding: 14, marginBottom: 12, elevation: 2, flexDirection: 'row', alignItems: 'center' },
-  cardLeft:    { flex: 1 },
-  cardNum:     { fontSize: 15, fontWeight: '800', color: COLORS.textPrimary },
-  cardFecha:   { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
-  cardComercio: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 },
-  cardRight:   { alignItems: 'flex-end' },
-  ganancia:    { fontSize: 18, fontWeight: '800', color: COLORS.success, marginBottom: 6 },
-  entregadoBadge: { backgroundColor: COLORS.success + '20', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  entregadoText: { fontSize: 11, fontWeight: '700', color: COLORS.success },
-  empty:       { alignItems: 'center', paddingTop: 80 },
-  emptyEmoji:  { fontSize: 52 },
-  emptyTitle:  { fontSize: 18, fontWeight: '600', color: COLORS.textSecondary, marginTop: 14 },
+  container:  { flex: 1, backgroundColor: COLORS.background },
+  center:     { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header:     { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
+  headerTitle:{ fontSize: 24, fontWeight: '800', color: COLORS.textPrimary },
+  stats:      { flexDirection: 'row', paddingHorizontal: 16, gap: 12, marginBottom: 4 },
+  statBox:    { flex: 1, backgroundColor: COLORS.white, borderRadius: 14, padding: 14, alignItems: 'center', elevation: 2 },
+  statNum:    { fontSize: 24, fontWeight: '800', color: COLORS.textPrimary },
+  statLabel:  { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  card:       { backgroundColor: COLORS.white, borderRadius: 14, padding: 14, marginBottom: 10, elevation: 2 },
+  cardTop:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  num:        { fontSize: 15, fontWeight: '800', color: COLORS.textPrimary },
+  fecha:      { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  badge:      { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  badgeTxt:   { fontSize: 12, fontWeight: '700' },
+  comercio:   { fontSize: 14, color: COLORS.textSecondary, marginTop: 8 },
+  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  direccion:  { fontSize: 12, color: COLORS.textSecondary, flex: 1, marginRight: 8 },
+  envio:      { fontSize: 13, fontWeight: '700', color: COLORS.success },
+  empty:      { alignItems: 'center', paddingTop: 60 },
+  emptyTxt:   { fontSize: 15, color: COLORS.textSecondary },
 });
 
 export default HistorialDeliveryScreen;

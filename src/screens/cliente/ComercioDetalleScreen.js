@@ -10,6 +10,23 @@ import { comerciosAPI } from '../../api';
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
 
+const FILTROS_FECHA = [
+  { key: 'todo', label: 'Todo' },
+  { key: 'mes',  label: 'Este mes' },
+  { key: 'sem',  label: 'Esta semana' },
+  { key: 'hoy',  label: 'Hoy' },
+];
+
+function getRango(key) {
+  const hoy = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  if (key === 'hoy') return { desde: fmt(hoy), hasta: fmt(hoy) };
+  if (key === 'sem') { const lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7)); return { desde: fmt(lunes), hasta: fmt(hoy) }; }
+  if (key === 'mes') { const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1); return { desde: fmt(inicio), hasta: fmt(hoy) }; }
+  return {};
+}
+
 // Deriva los 3 colores del tema del comercio, con fallback a los defaults
 const getTheme = (comercio) => ({
   bg:  (comercio?.colorFondo   || COLORS.white).toUpperCase(),
@@ -412,6 +429,11 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
   const [fotoModal, setFotoModal]         = useState(null);
   const [categoriaFiltro, setCategoriaFiltro] = useState(null);
   const [busqueda, setBusqueda] = useState('');
+  const [resenas, setResenas] = useState([]);
+  const [resenasTotal, setResenasTotal] = useState(0);
+  const [verResenas, setVerResenas] = useState(false);
+  const [filtroResenas, setFiltroResenas] = useState('todo');
+  const [loadingResenas, setLoadingResenas] = useState(false);
 
   useEffect(() => {
     const fetchComercio = async () => {
@@ -424,8 +446,37 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
         setLoading(false);
       }
     };
+    const fetchResenas = async () => {
+      setLoadingResenas(true);
+      try {
+        const { data } = await comerciosAPI.calificaciones(comercioId, { limit: 50, ...getRango('todo') });
+        setResenas(data.resenas || []);
+        setResenasTotal(data.total || 0);
+      } catch (e) {
+        console.log('No se pudieron cargar calificaciones:', e?.message);
+      } finally {
+        setLoadingResenas(false);
+      }
+    };
     fetchComercio();
+    fetchResenas();
   }, [comercioId]);
+
+  useEffect(() => {
+    const fetchResenas = async () => {
+      setLoadingResenas(true);
+      try {
+        const { data } = await comerciosAPI.calificaciones(comercioId, { limit: 50, ...getRango(filtroResenas) });
+        setResenas(data.resenas || []);
+        setResenasTotal(data.total || 0);
+      } catch (e) {
+        console.log('No se pudieron cargar calificaciones:', e?.message);
+      } finally {
+        setLoadingResenas(false);
+      }
+    };
+    fetchResenas();
+  }, [filtroResenas, comercioId]);
 
   // Tema derivado del comercio — se recalcula solo cuando cambia el comercio
   const theme = useMemo(() => getTheme(comercio), [comercio]);
@@ -560,18 +611,61 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
               <Text style={[styles.comercioNombre, { color: theme.txt }]}>{comercio.nombre}</Text>
               <Text style={[styles.comercioDesc, { color: theme.txt + 'AA' }]}>{comercio.descripcion}</Text>
               <View style={styles.metaRow}>
-                <Text style={[styles.metaItem, { color: theme.txt + '99' }]}>⭐ {comercio.rating?.toFixed(1) || '—'}</Text>
                 {tiempoEstimado !== null && (
                   <>
+                    <Text style={[styles.metaItem, { color: theme.txt + '99' }]}>~{tiempoEstimado} min</Text>
                     <Text style={[styles.metaDot, { color: theme.txt + '44' }]}>·</Text>
-                    <Text style={[styles.metaItem, { color: theme.txt + '99' }]}>🕐 ~{tiempoEstimado} min</Text>
                   </>
                 )}
-                <Text style={[styles.metaDot, { color: theme.txt + '44' }]}>·</Text>
                 <Text style={[styles.metaItem, { color: comercio.estado === 'abierto' ? COLORS.success : COLORS.error }]}>
-                  {comercio.estado === 'abierto' ? '● Abierto' : '● Cerrado'}
+                  {comercio.estado === 'abierto' ? 'Abierto' : 'Cerrado'}
                 </Text>
               </View>
+
+              {/* Calificaciones y comentarios */}
+              <TouchableOpacity style={[styles.resenasToggle, { borderColor: theme.acc + '44' }]} onPress={() => setVerResenas(v => !v)} activeOpacity={0.8}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.resenasTitle, { color: theme.txt }]}>Calificaciones y comentarios</Text>
+                  <Text style={[styles.resenasSub, { color: theme.txt + '99' }]}>
+                    {resenasTotal > 0
+                      ? `★ ${(comercio.rating || 0).toFixed(1)} · ${resenasTotal} ${resenasTotal === 1 ? 'opinión' : 'opiniones'}`
+                      : 'Todavía no hay opiniones'}
+                  </Text>
+                </View>
+                <Text style={[styles.resenasChevron, { color: theme.acc }]}>{verResenas ? '▲' : '▼'}</Text>
+              </TouchableOpacity>
+
+              {verResenas && (
+                <View style={styles.resenasList}>
+                  <View style={styles.filtrosRow}>
+                    {FILTROS_FECHA.map(f => (
+                      <TouchableOpacity key={f.key} style={[styles.filtroBtn, filtroResenas === f.key && styles.filtroBtnActive, { borderColor: filtroResenas === f.key ? theme.acc : theme.acc + '44', backgroundColor: filtroResenas === f.key ? theme.acc + '22' : 'transparent' }]} onPress={() => setFiltroResenas(f.key)}>
+                        <Text style={[styles.filtroTxt, { color: filtroResenas === f.key ? theme.acc : theme.txt + '99' }]}>{f.label}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  {loadingResenas ? (
+                    <ActivityIndicator color={theme.acc} style={{ marginVertical: 10 }} />
+                  ) : resenas.length === 0 ? (
+                    <Text style={[styles.resenaVacia, { color: theme.txt + '88' }]}>Cuando los clientes califiquen, sus comentarios van a aparecer acá.</Text>
+                  ) : (
+                    resenas.map((r) => (
+                      <View key={r.id} style={[styles.resenaCard, { borderColor: theme.acc + '22', backgroundColor: theme.acc + '08' }]}>
+                        <View style={styles.resenaTop}>
+                          <Text style={[styles.resenaCliente, { color: theme.txt }]} numberOfLines={1}>{r.cliente}</Text>
+                          <Text style={styles.resenaEstrellas}>{'★'.repeat(Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}{'☆'.repeat(5 - Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}</Text>
+                        </View>
+                        {r.comentario ? (
+                          <Text style={[styles.resenaComentario, { color: theme.txt + 'CC' }]}>{r.comentario}</Text>
+                        ) : (
+                          <Text style={[styles.resenaSinComentario, { color: theme.txt + '77' }]}>Sin comentario</Text>
+                        )}
+                        <Text style={[styles.resenaFecha, { color: theme.txt + '66' }]}>{new Date(r.fecha).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })}</Text>
+                      </View>
+                    ))
+                  )}
+                </View>
+              )}
             </View>
 
             {/* Filtros de categoría */}

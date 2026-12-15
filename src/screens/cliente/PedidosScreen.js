@@ -11,6 +11,7 @@ import { faBox } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI, comerciosAPI } from '../../api';
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
+import PedidoDetalleModal from '../../components/pedidos/PedidoDetalleModal';
 
 const STORAGE_KEY = 'pedidos_ocultos';
 
@@ -26,12 +27,13 @@ const ESTADO_CONFIG = {
 
 const ESTADOS_ACTIVOS = ['programado', 'pendiente', 'preparando', 'listo', 'en_entrega'];
 
-/* ─── Modal de calificación ─────────────────────────────────────── */
+
+/* ─── Modal de calificación ─── */
 const Estrellas = ({ value, onChange }) => (
   <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 16 }}>
     {[1, 2, 3, 4, 5].map(n => (
       <TouchableOpacity key={n} onPress={() => onChange(n)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-        <Text style={{ fontSize: 34 }}>{n <= value ? '⭐' : '☆'}</Text>
+        <Text style={{ fontSize: 34, color: n <= value ? '#F5A623' : '#D1D5DB' }}>{n <= value ? '★' : '☆'}</Text>
       </TouchableOpacity>
     ))}
   </View>
@@ -41,6 +43,7 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const [estrellasComer,    setEstrellasComer]    = useState(5);
   const [estrellasDelivery, setEstrellasDelivery] = useState(5);
+  const [comentario,        setComentario]        = useState('');
   const [enviando,          setEnviando]          = useState(false);
   const tieneDelivery = !!pedido?.deliveryId;
   const comercioNombre = pedido?.Comercio?.nombre || pedido?.comercio?.nombre || 'este comercio';
@@ -51,7 +54,9 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
       await pedidosAPI.calificar(pedido.id, {
         calificacionComercio:  estrellasComer,
         calificacionDelivery:  tieneDelivery ? estrellasDelivery : undefined,
+        comentario:            comentario.trim() || undefined,
       });
+      setComentario('');
       onConfirm();
     } catch {
       Alert.alert('Error', 'No se pudo enviar la calificación. Intentá de nuevo.');
@@ -79,13 +84,24 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
             </>
           )}
 
+          <Text style={qs.label}>Comentario (opcional)</Text>
+          <TextInput
+            style={qs.input}
+            placeholder="Contanos cómo estuvo tu pedido..."
+            placeholderTextColor={COLORS.textSecondary}
+            value={comentario}
+            onChangeText={setComentario}
+            multiline
+            maxLength={500}
+          />
+
           <TouchableOpacity style={qs.confirmBtn} onPress={handleConfirm} disabled={enviando}>
             {enviando
               ? <ActivityIndicator color={COLORS.white} />
-              : <Text style={qs.confirmBtnTxt}>Enviar calificación ✓</Text>
+              : <Text style={qs.confirmBtnTxt}>Enviar calificación</Text>
             }
           </TouchableOpacity>
-          <TouchableOpacity style={qs.cancelBtn} onPress={onClose}>
+          <TouchableOpacity style={qs.cancelBtn} onPress={() => { setComentario(''); onClose(); }}>
             <Text style={qs.cancelBtnTxt}>Ahora no</Text>
           </TouchableOpacity>
         </View>
@@ -94,24 +110,26 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
   );
 };
 
+const formatFecha = (iso) => {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
 const PedidoCard = ({ pedido, onPress, onRepetir, onCalificar }) => {
   const cfg = ESTADO_CONFIG[pedido.estado] || ESTADO_CONFIG.pendiente;
-  const fecha = new Date(pedido.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const fechaProgramada = pedido.programadoPara
-    ? new Date(pedido.programadoPara).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
-    : null;
+  const fecha = formatFecha(pedido.createdAt);
+  const fechaProgramada = pedido.programadoPara ? formatFecha(pedido.programadoPara) : null;
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.85}>
       <View style={styles.cardTop}>
-        <View>
-          <Text style={styles.cardNum}>#{pedido.numeroPedido}</Text>
-          <Text style={styles.cardFecha}>{fecha}</Text>
+        <View style={{ flex: 1, paddingRight: 8 }}>
+          <Text style={styles.cardComercioMain} numberOfLines={1}>{pedido.comercio?.nombre || pedido.Comercio?.nombre || 'Comercio'}</Text>
+          <Text style={styles.cardFecha}>#{pedido.numeroPedido} · {fecha}</Text>
         </View>
         <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
           <Text style={[styles.estadoText, { color: cfg.color }]}>{cfg.label}</Text>
         </View>
       </View>
-      <Text style={styles.cardComercio}>{pedido.Comercio?.nombre}</Text>
       {fechaProgramada && (
         <Text style={styles.cardProgramado}>Para el {fechaProgramada}</Text>
       )}
@@ -141,6 +159,7 @@ const PedidosScreen = ({ navigation }) => {
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [calModal, setCalModal]     = useState({ visible: false, pedido: null });
+  const [detalleModal, setDetalleModal] = useState({ visible: false, pedido: null });
   const { addItem, clearCart }      = useCart();
   const flatListRef = useRef(null);
   useEffect(() => {
@@ -286,11 +305,7 @@ const PedidosScreen = ({ navigation }) => {
         renderItem={({ item }) => (
           <PedidoCard
             pedido={item}
-            onPress={() => {
-              if (ESTADOS_ACTIVOS.includes(item.estado)) {
-                navigation.navigate('Tracking', { pedidoId: item.id });
-              }
-            }}
+            onPress={() => setDetalleModal({ visible: true, pedido: item })}
             onRepetir={handleRepetir}
             onCalificar={(p) => setCalModal({ visible: true, pedido: p })}
           />
@@ -303,6 +318,16 @@ const PedidosScreen = ({ navigation }) => {
             <Text style={styles.emptyTitle}>Todavía no hiciste pedidos</Text>
           </View>
         }
+      />
+      <PedidoDetalleModal
+        visible={detalleModal.visible}
+        pedido={detalleModal.pedido}
+        onClose={() => setDetalleModal({ visible: false, pedido: null })}
+        actionLabel={detalleModal.pedido && ESTADOS_ACTIVOS.includes(detalleModal.pedido.estado) ? 'Ver seguimiento' : null}
+        onAction={(p) => {
+          setDetalleModal({ visible: false, pedido: null });
+          navigation.navigate('Tracking', { pedidoId: p.id });
+        }}
       />
       <CalificarModal
         visible={calModal.visible}
@@ -317,6 +342,20 @@ const PedidosScreen = ({ navigation }) => {
   );
 };
 
+const qs = StyleSheet.create({
+  overlay:      { flex: 1, backgroundColor: '#00000066', justifyContent: 'flex-end' },
+  sheet:        { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 8 },
+  handle:       { width: 40, height: 4, backgroundColor: COLORS.grayMid, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
+  titulo:       { fontSize: 20, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center' },
+  subtitulo:    { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginTop: 4, marginBottom: 20 },
+  label:        { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary, textAlign: 'center', marginBottom: 6 },
+  confirmBtn:   { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
+  confirmBtnTxt:{ color: COLORS.white, fontSize: 15, fontWeight: '700' },
+  cancelBtn:    { alignItems: 'center', paddingVertical: 14 },
+  cancelBtnTxt: { color: COLORS.textSecondary, fontSize: 14, fontWeight: '600' },
+  input:        { backgroundColor: '#F7F8FA', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: COLORS.textPrimary, borderWidth: 1, borderColor: COLORS.grayMid, minHeight: 72, textAlignVertical: 'top', marginBottom: 8 },
+});
+
 const styles = StyleSheet.create({
   container:   { flex: 1, backgroundColor: COLORS.background },
   center:      { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -327,6 +366,7 @@ const styles = StyleSheet.create({
   card:        { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginBottom: 14, elevation: 2 },
   cardTop:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   cardNum:     { fontSize: 16, fontWeight: '800', color: COLORS.textPrimary },
+  cardComercioMain: { fontSize: 16, fontWeight: '800', color: COLORS.textPrimary },
   cardFecha:   { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
   estadoBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   estadoText:  { fontSize: 12, fontWeight: '700' },
@@ -344,18 +384,6 @@ const styles = StyleSheet.create({
   actionBtnSecondaryTxt:{ color: COLORS.primary, fontSize: 13, fontWeight: '700' },
 });
 
-/* ─── Calificar modal styles ─────────────────────────────────────── */
-const qs = StyleSheet.create({
-  overlay:     { flex: 1, backgroundColor: '#00000066', justifyContent: 'flex-end' },
-  sheet:       { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 36, paddingTop: 8 },
-  handle:      { width: 40, height: 4, backgroundColor: COLORS.grayMid, borderRadius: 2, alignSelf: 'center', marginBottom: 20 },
-  titulo:      { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center', marginBottom: 4 },
-  subtitulo:   { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginBottom: 24 },
-  label:       { fontSize: 14, fontWeight: '600', color: COLORS.textPrimary, textAlign: 'center', marginBottom: 8 },
-  confirmBtn:  { marginHorizontal: 24, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginBottom: 10 },
-  confirmBtnTxt:{ color: COLORS.white, fontSize: 16, fontWeight: '800' },
-  cancelBtn:   { alignItems: 'center', paddingVertical: 8 },
-  cancelBtnTxt:{ fontSize: 14, color: COLORS.textSecondary },
-});
 
 export default PedidosScreen;
+
