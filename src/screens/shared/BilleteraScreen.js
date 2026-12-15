@@ -5,7 +5,8 @@ import {
   Alert, KeyboardAvoidingView, Platform, DeviceEventEmitter,
   Linking, AppState,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { walletAPI } from '../../api';
 import { useAuth } from '../../context/AuthContext';
@@ -36,7 +37,7 @@ const BilleteraScreen = () => {
   const { user } = useAuth();
   const puedeCargar = user?.rol === 'delivery' || user?.rol === 'comerciante';
   const flatListRef = useRef(null);
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {

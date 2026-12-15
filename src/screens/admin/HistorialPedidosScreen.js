@@ -3,7 +3,8 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, TextInput, Modal, ScrollView, DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { pedidosAPI } from '../../api';
 import PedidoDetalleModal from '../../components/pedidos/PedidoDetalleModal';
@@ -31,7 +32,7 @@ const ESTADO_CFG = {
 };
 
 const PickerModal = ({ visible, title, options, selectedId, onSelect, onClose }) => {
-  const { bottom } = useSafeAreaInsets();
+  const { bottom } = useLayoutInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={pm.overlay}>

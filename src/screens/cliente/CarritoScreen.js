@@ -2,7 +2,8 @@ import React, { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, TextInput,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faTrashCan, faCartShopping, faShop, faNoteSticky } from '@fortawesome/free-solid-svg-icons';
@@ -24,7 +25,7 @@ const formatPeso = (valor, unidad) => {
 
 const CarritoScreen = ({ navigation }) => {
   const { items, removeItem, updateCantidad, updateObservaciones, clearCart, subtotal, comercioId, costoEnvio, comisionPorcentaje, tipoEntrega } = useCart();
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   const [notaAbierta, setNotaAbierta] = useState(null); // id del item con nota abierta
   const [vigente, setVigente] = useState(null);         // envío/comisión actuales del comercio
 
@@ -182,10 +183,10 @@ const CarritoScreen = ({ navigation }) => {
           </View>
           );
         }}
-        contentContainerStyle={{ paddingBottom: 160 }}
+        contentContainerStyle={{ paddingBottom: 160 + Math.max(0, bottomInset) }}
       />
 
-      <View style={[styles.footer, { padding: 20, paddingBottom: 20 + bottomInset }]}>
+      <View style={[styles.footer, { padding: 20, paddingBottom: Math.max(20, bottomInset + 12) }]}>
         <View style={styles.subtotalRow}>
           <Text style={styles.subtotalLabel}>Subtotal</Text>
           <Text style={styles.subtotalVal}>${fp(subtotal)}</Text>

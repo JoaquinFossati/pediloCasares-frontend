@@ -4,7 +4,8 @@ import {
   RefreshControl, Alert, ActivityIndicator, Modal,
   TextInput, KeyboardAvoidingView, Platform, DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faList, faTableCells, faMotorcycle, faPersonWalking, faBell, faBox, faCalendarDays, faUser, faPhone, faMapLocationDot, faComment, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
@@ -165,7 +166,7 @@ const PedidoCard = ({ pedido, onCambiarEstado, onCancelar, onChat, onCodigoRetir
 
 // ── Modal detalle de pedido ───────────────────────────────────────────────────
 const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCancelar, onCodigoRetiro, onChat, onConfirmarPago }) => {
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   if (!pedido) return null;
   const cfg      = ESTADO_CONFIG[pedido.estado];
   const esRetiro = pedido.tipoEntrega === 'retiro';
@@ -435,7 +436,7 @@ const PedidosActivosScreen = ({ navigation }) => {
   const [codigoError, setCodigoError]     = useState('');
   const [confirmando, setConfirmando]     = useState(false);
   const flatListRef = useRef(null);
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {
       try {

@@ -1,37 +1,61 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, Image, StyleSheet, DeviceEventEmitter } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  View, Text, TouchableOpacity, Image, StyleSheet, DeviceEventEmitter, Dimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBell } from '@fortawesome/free-solid-svg-icons';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import { COLORS } from '../../constants';
+import { getHeaderContentHeight, getLayoutScale } from '../../utils/layout';
 
 const LogoHeader = ({ onPress }) => {
-  const insets    = useSafeAreaInsets();
+  const insets     = useSafeAreaInsets();
   const navigation = useNavigation();
   const { noLeidas } = useNotificaciones();
+  const [width, setWidth] = useState(Dimensions.get('window').width);
+
+  useEffect(() => {
+    const sub = Dimensions.addEventListener('change', ({ window }) => setWidth(window.width));
+    return () => sub?.remove?.();
+  }, []);
+
+  const s = getLayoutScale();
+  const contentHeight = getHeaderContentHeight();
+  // El logo se adapta al ancho del dispositivo: en pantallas chicas se achica
+  // y en tablet/grandes se mantiene dentro del header.
+  const logoWidth = Math.min(width * 0.58, 240 * s);
+  const logoHeight = Math.min(56 * s, contentHeight - 8);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top, minHeight: insets.top + contentHeight }]}>
       <TouchableOpacity
-        style={styles.btn}
+        style={[styles.btn, { height: contentHeight }]}
         onPress={() => { DeviceEventEmitter.emit('scrollToTop'); onPress?.(); }}
         activeOpacity={0.75}
       >
         <Image
           source={require('../../../assets/logo-header.png')}
-          style={styles.logo}
+          style={[
+            styles.logo,
+            {
+              width: logoWidth,
+              height: logoHeight,
+              marginLeft: -12 * s,
+            },
+          ]}
           resizeMode="contain"
         />
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={styles.bellBtn}
+        style={[styles.bellBtn, { padding: 8 * s }]}
         onPress={() => navigation.navigate('Notificaciones')}
         activeOpacity={0.7}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
-        <FontAwesomeIcon icon={faBell} size={22} color={COLORS.gray} />
+        <FontAwesomeIcon icon={faBell} size={22 * s} color={COLORS.gray} />
         {noLeidas > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeTxt}>{noLeidas > 9 ? '9+' : noLeidas}</Text>
@@ -48,7 +72,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingLeft: 0,
     paddingRight: 12,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.grayMid,
@@ -61,22 +84,21 @@ const styles = StyleSheet.create({
   btn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 6,
-    paddingLeft: 0,
+    justifyContent: 'center',
+    paddingRight: 4,
   },
   logo: {
-    width: 260,
-    height: 64,
-    marginLeft: -18,
+    resizeMode: 'contain',
   },
   bellBtn: {
-    padding: 8,
     position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   badge: {
     position: 'absolute',
-    top: 4,
-    right: 4,
+    top: 2,
+    right: 2,
     backgroundColor: COLORS.error,
     borderRadius: 8,
     minWidth: 16,

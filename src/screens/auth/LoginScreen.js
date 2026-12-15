@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { COLORS } from '../../constants';
+import SafeAreaView from '../../components/common/SafeAreaView';
 
 const LoginScreen = ({ navigation }) => {
   const { login } = useAuth();
@@ -37,6 +38,7 @@ const LoginScreen = ({ navigation }) => {
   };
 
   return (
+    <SafeAreaView style={{ flex: 1 }}>
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
 
@@ -85,13 +87,14 @@ const LoginScreen = ({ navigation }) => {
 
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   scroll:       { flexGrow: 1, backgroundColor: COLORS.background, padding: 24 },
-  header:       { alignItems: 'center', marginTop: 60, marginBottom: 40 },
-  logoHeader:   { width: 260, height: 110, marginBottom: 24 },
+  header:       { alignItems: 'center', marginTop: 24, marginBottom: 40 },
+  logoHeader: { width: 220, height: 94, marginBottom: 16 },
   form:         { backgroundColor: COLORS.white, borderRadius: 24, padding: 24, elevation: 4 },
   formTitle:    { fontSize: 22, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 24 },
   forgotBtn:    { alignSelf: 'flex-end', marginBottom: 24, marginTop: -8 },

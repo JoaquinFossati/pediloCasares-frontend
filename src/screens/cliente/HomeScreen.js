@@ -4,7 +4,7 @@ import {
   StyleSheet, RefreshControl, ActivityIndicator, Image, ScrollView,
   DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faList, faTableCells, faShop, faSackDollar, faStar, faHeart } from '@fortawesome/free-solid-svg-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';

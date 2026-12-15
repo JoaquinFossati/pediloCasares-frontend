@@ -8,6 +8,7 @@ import { faMotorcycle, faClipboardList, faSackDollar } from '@fortawesome/free-s
 import { faUser } from '@fortawesome/free-regular-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
+import { getTabBarContentHeight, getFontScale } from '../utils/layout';
 
 import DashboardDeliveryScreen from '../screens/delivery/DashboardScreen';
 import DisponiblesScreen       from '../screens/delivery/DisponiblesScreen';
@@ -42,7 +43,14 @@ const DeliveryTabs = () => {
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: { height: 60 + insets.bottom, paddingBottom: 8 + insets.bottom, paddingTop: 4 },
+        tabBarStyle: {
+          height: getTabBarContentHeight() + insets.bottom,
+          paddingBottom: Math.max(4, insets.bottom - 2),
+          paddingTop: 4,
+          minHeight: 48,
+        },
+        tabBarLabelStyle: { fontSize: Math.round(11 * getFontScale()), fontWeight: '600' },
+        tabBarIconStyle: { marginTop: 2 },
       })}
     >
       <Tab.Screen name="Inicio"    component={HomeStack}               options={{ tabBarIcon: faIcon(faMotorcycle),    title: 'Inicio' }}    listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />

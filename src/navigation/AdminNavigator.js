@@ -8,6 +8,7 @@ import { faChartColumn, faUsers, faShop, faSackDollar, faClipboardList } from '@
 import { faUser } from '@fortawesome/free-regular-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
+import { getTabBarContentHeight, getFontScale } from '../utils/layout';
 
 import AdminDashboardScreen   from '../screens/admin/DashboardScreen';
 import AdminUsuariosScreen    from '../screens/admin/UsuariosScreen';
@@ -35,7 +36,14 @@ const AdminTabs = () => {
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: { height: 60 + insets.bottom, paddingBottom: 8 + insets.bottom, paddingTop: 4 },
+        tabBarStyle: {
+          height: getTabBarContentHeight() + insets.bottom,
+          paddingBottom: Math.max(4, insets.bottom - 2),
+          paddingTop: 4,
+          minHeight: 48,
+        },
+        tabBarLabelStyle: { fontSize: Math.round(10 * getFontScale()), fontWeight: '600' },
+        tabBarIconStyle: { marginTop: 2 },
       })}
     >
       <Tab.Screen name="Dashboard" component={AdminDashboardScreen} options={{ tabBarIcon: faIcon(faChartColumn), title: 'Dashboard' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />

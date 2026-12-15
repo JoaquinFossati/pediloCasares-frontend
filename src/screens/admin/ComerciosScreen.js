@@ -4,7 +4,7 @@ import {
   RefreshControl, ActivityIndicator, Alert, Modal,
   TextInput, ScrollView, KeyboardAvoidingView, Platform, DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { comerciosAPI, usuariosAPI, configuracionAPI } from '../../api';
 import { COLORS, fp } from '../../constants';

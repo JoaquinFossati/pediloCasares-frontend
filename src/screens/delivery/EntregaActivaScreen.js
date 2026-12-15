@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView,
   ActivityIndicator, TextInput, KeyboardAvoidingView, Platform, Linking,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
 import * as Location from 'expo-location';
 import { io } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';

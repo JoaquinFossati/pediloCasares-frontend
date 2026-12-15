@@ -3,7 +3,8 @@ import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Image, Switch,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import * as ImagePicker from 'expo-image-picker';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faShop, faStar, faSackDollar, faCamera } from '@fortawesome/free-solid-svg-icons';
@@ -149,7 +150,7 @@ const CAMPO = ({ label, required, children }) => (
 
 // ── Pantalla principal ───────────────────────────────────────────────────────
 const MiComercioScreen = ({ navigation }) => {
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   const [comercio, setComercio]   = useState(null);
   const [loading, setLoading]     = useState(true);
   const [guardando, setGuardando] = useState(false);

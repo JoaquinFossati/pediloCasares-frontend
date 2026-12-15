@@ -3,7 +3,8 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter, Modal,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -40,7 +41,7 @@ const Estrellas = ({ value, onChange }) => (
 );
 
 const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   const [estrellasComer,    setEstrellasComer]    = useState(5);
   const [estrellasDelivery, setEstrellasDelivery] = useState(5);
   const [comentario,        setComentario]        = useState('');

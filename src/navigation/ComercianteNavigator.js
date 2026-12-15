@@ -8,6 +8,7 @@ import { faChartColumn, faCartShopping, faPizzaSlice, faClipboardList, faSackDol
 import { faUser } from '@fortawesome/free-regular-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
+import { getTabBarContentHeight, getFontScale } from '../utils/layout';
 
 import DashboardComercioScreen from '../screens/comerciante/DashboardScreen';
 import PedidosActivosScreen    from '../screens/comerciante/PedidosActivosScreen';
@@ -51,7 +52,14 @@ const ComercianteTabs = () => {
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: { height: 60 + insets.bottom, paddingBottom: 8 + insets.bottom, paddingTop: 4 },
+        tabBarStyle: {
+          height: getTabBarContentHeight() + insets.bottom,
+          paddingBottom: Math.max(4, insets.bottom - 2),
+          paddingTop: 4,
+          minHeight: 48,
+        },
+        tabBarLabelStyle: { fontSize: Math.round(10 * getFontScale()), fontWeight: '600' },
+        tabBarIconStyle: { marginTop: 2 },
       })}
     >
       <Tab.Screen name="Dashboard" component={DashboardStack}  options={{ tabBarIcon: faIcon(faChartColumn),   title: 'Dashboard' }} listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />

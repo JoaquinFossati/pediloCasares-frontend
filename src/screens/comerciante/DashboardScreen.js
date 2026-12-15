@@ -3,7 +3,8 @@ import {
   View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Alert, ActivityIndicator,
   DeviceEventEmitter, Modal, TextInput,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faPenToSquare, faBell, faSackDollar, faBox, faStar } from '@fortawesome/free-solid-svg-icons';
@@ -49,7 +50,7 @@ const DashboardComercioScreen = ({ navigation }) => {
   const [filtroResenas, setFiltroResenas] = useState('todo');
   const [reporteModal, setReporteModal] = useState({ visible: false, resena: null, motivo: '', enviando: false });
   const scrollRef = useRef(null);
-  const { bottom } = useSafeAreaInsets();
+  const { bottom } = useLayoutInsets();
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {

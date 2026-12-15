@@ -8,6 +8,7 @@ import { faHouse, faUser } from '@fortawesome/free-regular-svg-icons';
 import { faBox } from '@fortawesome/free-solid-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
+import { getTabBarContentHeight, getFontScale } from '../utils/layout';
 
 import HomeScreen             from '../screens/cliente/HomeScreen';
 import ComercioDetalleScreen  from '../screens/cliente/ComercioDetalleScreen';
@@ -50,8 +51,14 @@ const ClienteTabs = () => {
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: { height: 60 + insets.bottom, paddingBottom: 8 + insets.bottom, paddingTop: 4 },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarStyle: {
+          height: getTabBarContentHeight() + insets.bottom,
+          paddingBottom: Math.max(4, insets.bottom - 2),
+          paddingTop: 4,
+          minHeight: 48,
+        },
+        tabBarLabelStyle: { fontSize: Math.round(11 * getFontScale()), fontWeight: '600' },
+        tabBarIconStyle: { marginTop: 2 },
       })}
     >
       <Tab.Screen name="Inicio"  component={HomeStack}    options={{ tabBarIcon: faIcon(faHouse), title: 'Inicio' }}  listeners={({ navigation }) => ({ tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit('scrollToTop'); } })} />

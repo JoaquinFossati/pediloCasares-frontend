@@ -3,7 +3,7 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter, TextInput,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { usuariosAPI } from '../../api';
 import { COLORS } from '../../constants';

@@ -3,7 +3,8 @@ import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   Alert, ActivityIndicator, TextInput, Switch, Platform,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import * as Location from 'expo-location';
 import { useCart } from '../../context/CartContext';
 import { pedidosAPI, usuariosAPI, cuponesAPI, comerciosAPI } from '../../api';
@@ -23,7 +24,7 @@ const TIPO_ENTREGA_OPTS = [
 
 const CheckoutScreen = ({ navigation }) => {
   const { items, subtotal, clearCart, comercioId, costoEnvio, comisionPorcentaje, tipoEntrega, setTipoEntrega } = useCart();
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   const [metodoPago, setMetodoPago]         = useState('efectivo');
   const [billetera, setBilletera]           = useState(null); // sub-tipo cuando metodoPago='transferencia'
   const [sinDelivery, setSinDelivery]       = useState(false);
@@ -661,7 +662,7 @@ const CheckoutScreen = ({ navigation }) => {
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { padding: 16, paddingBottom: 16 + bottomInset }]}>
+      <View style={[styles.footer, { padding: 16, paddingBottom: Math.max(16, bottomInset + 10) }]}>
         <TouchableOpacity
           style={[styles.confirmBtn, loading && styles.confirmBtnDisabled]}
           onPress={handleConfirmar}

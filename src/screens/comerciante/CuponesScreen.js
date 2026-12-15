@@ -4,7 +4,8 @@ import {
   Alert, TextInput, Modal, KeyboardAvoidingView, Platform,
   Switch, ActivityIndicator, ScrollView,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { cuponesAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
@@ -83,7 +84,7 @@ const CuponesScreen = ({ navigation }) => {
   const [form,          setForm]          = useState(FORM_VACIO);
   const [guardando,     setGuardando]     = useState(false);
   const [errors,        setErrors]        = useState({});
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
 
   const fetchCupones = async () => {
     try {

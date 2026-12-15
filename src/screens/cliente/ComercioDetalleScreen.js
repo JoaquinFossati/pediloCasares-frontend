@@ -3,7 +3,8 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   Image, ActivityIndicator, Alert, Modal, ScrollView, Dimensions, TextInput,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faCartShopping } from '@fortawesome/free-solid-svg-icons';
 import { comerciosAPI } from '../../api';
@@ -49,7 +50,7 @@ const formatPeso = (valor, unidad) => {
 
 /* ─── Weight picker modal ───────────────────────────────────────── */
 const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   const paso     = parseFloat(producto?.pasoPeso  || 0.25);
   const minPeso  = parseFloat(producto?.pesoMinimo || paso);
   const unidad   = producto?.unidadPeso || 'kg';
@@ -114,7 +115,7 @@ const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
 
 /* ─── Variant picker modal ─────────────────────────────────────── */
 const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInicial = 1 }) => {
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   const [cantidades, setCantidades]     = useState({});
   const [numProductos, setNumProductos] = useState(numProductosInicial);
 
@@ -421,7 +422,7 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
 const ComercioDetalleScreen = ({ route, navigation }) => {
   const { comercioId, nombre } = route.params;
   const { addItem, totalItems } = useCart();
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   const [comercio, setComercio]           = useState(null);
   const [loading, setLoading]             = useState(true);
   const [varModal, setVarModal]           = useState({ visible: false, producto: null, numProductosInicial: 1 });
@@ -752,7 +753,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
             <Text style={[styles.emptyText, { color: theme.txt + '88' }]}>No hay productos disponibles</Text>
           </View>
         }
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 100 + Math.max(0, bottomInset) }}
       />
 
       {/* Floating cart button */}

@@ -5,7 +5,8 @@ import {
   ScrollView, Modal, TextInput, KeyboardAvoidingView, Platform,
   DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -29,7 +30,7 @@ const ProductosScreen = ({ navigation }) => {
   const [loading, setLoading]         = useState(true);
   const [refreshing, setRefreshing]   = useState(false);
   const [uploadingId, setUploadingId] = useState(null);
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
 
   // Modal crear/editar producto
   const [modalVisible, setModalVisible] = useState(false);

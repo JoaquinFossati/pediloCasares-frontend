@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView,
   TextInput, ActivityIndicator, Modal, KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faLock, faUser, faMotorcycle, faKey, faShop } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '../../context/AuthContext';

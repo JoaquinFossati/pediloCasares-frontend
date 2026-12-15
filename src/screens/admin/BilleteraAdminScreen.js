@@ -4,7 +4,8 @@ import {
   ActivityIndicator, Modal, TextInput, Alert, ScrollView,
   KeyboardAvoidingView, Platform, DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { walletAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
@@ -45,7 +46,7 @@ const BilleteraAdminScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [filtroMov, setFiltroMov]   = useState('todos');
   const scrollRef = useRef(null);
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('scrollToTop', () => {

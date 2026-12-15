@@ -3,7 +3,8 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, Alert, ActivityIndicator, Modal, ScrollView,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import SafeAreaView from '../../components/common/SafeAreaView';
+import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faMoneyBills, faMobileScreen, faMapLocationDot, faShop, faHouseChimney, faBox } from '@fortawesome/free-solid-svg-icons';
@@ -21,7 +22,7 @@ const calcDistanciaKm = (lat1, lon1, lat2, lon2) => {
 
 /* ── Modal con info completa del pedido ─────────────────────────── */
 const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) => {
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset } = useLayoutInsets();
   if (!pedido) return null;
   const esEfectivo       = pedido.metodoPago === 'efectivo';
   const totalNum         = parseFloat(pedido.total);

@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { COLORS } from '../../constants';
+import SafeAreaView from '../../components/common/SafeAreaView';
 
 const ROLES = [
   { value: 'cliente',     label: 'Soy cliente' },
@@ -61,6 +62,7 @@ const RegisterScreen = ({ navigation }) => {
   };
 
   return (
+    <SafeAreaView style={{ flex: 1 }}>
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
@@ -105,12 +107,13 @@ const RegisterScreen = ({ navigation }) => {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   scroll:        { flexGrow: 1, backgroundColor: COLORS.background, padding: 24 },
-  back:          { marginTop: 16, marginBottom: 8 },
+  back:          { marginTop: 8, marginBottom: 8 },
   backText:      { color: COLORS.primary, fontSize: 16, fontWeight: '600' },
   title:         { fontSize: 28, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 24 },
   rolesRow:      { flexDirection: 'row', gap: 8, marginBottom: 24, flexWrap: 'wrap' },
