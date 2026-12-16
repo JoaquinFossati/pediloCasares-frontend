@@ -16,7 +16,7 @@ Notifications.setNotificationHandler({
   }),
 });
 
-async function registrarPushToken() {
+export async function registrarPushToken() {
   try {
     // En Expo Go con SDK 53, Android Push fue removido. Solo funciona en dev builds.
     const isExpoGo = Constants.appOwnership === 'expo';

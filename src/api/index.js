@@ -135,6 +135,7 @@ export const notificacionesAPI = {
   contarNoLeidas:    ()   => api.get('/notificaciones/no-leidas'),
   marcarLeida:       (id) => api.patch(`/notificaciones/${id}/leer`),
   marcarTodasLeidas: ()   => api.patch('/notificaciones/leer-todo'),
+  testPush:          ()   => api.post('/notificaciones/test-push'),
 };
 
 // ── Cupones ───────────────────────────────────────────────────────────
