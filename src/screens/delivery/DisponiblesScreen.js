@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+﻿import React, { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, Alert, ActivityIndicator, Modal, ScrollView,
@@ -20,7 +20,7 @@ const calcDistanciaKm = (lat1, lon1, lat2, lon2) => {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
-/* ── Modal con info completa del pedido ─────────────────────────── */
+/* â”€â”€ Modal con info completa del pedido â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) => {
   const { bottom: bottomInset } = useLayoutInsets();
   if (!pedido) return null;
@@ -39,9 +39,9 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
           <Text style={ms.titulo}>#{pedido.numeroPedido}</Text>
           <ScrollView showsVerticalScrollIndicator={false}>
 
-          {/* Método de pago */}
+          {/* MÃ©todo de pago */}
           <View style={ms.row}>
-            <Text style={ms.label}>Método de pago</Text>
+            <Text style={ms.label}>MÃ©todo de pago</Text>
             <View style={[ms.pagoBadge, esEfectivo && ms.pagoBadgeEfectivo]}>
               <FontAwesomeIcon icon={esEfectivo ? faMoneyBills : faMobileScreen} size={12} color={esEfectivo ? '#65530F' : '#1E40AF'} style={{ marginRight: 4 }} />
               <Text style={[ms.pagoTxt, esEfectivo && ms.pagoTxtEfectivo]}>
@@ -61,7 +61,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
             </View>
           )}
 
-          {/* Dirección comercio */}
+          {/* DirecciÃ³n comercio */}
           {comercio && (
             <View style={ms.block}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faShop} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Comercio (punto de retiro)</Text></View>
@@ -72,7 +72,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
             </View>
           )}
 
-          {/* Dirección destino */}
+          {/* DirecciÃ³n destino */}
           <View style={ms.block}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faHouseChimney} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Destino (entrega)</Text></View>
             <Text style={ms.value}>{pedido.direccionEntrega}</Text>
@@ -83,7 +83,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faBox} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Productos</Text></View>
             {(pedido.detalles || []).map((d, i) => (
               <Text key={d.id || i} style={ms.detalle}>
-                · {d.cantidad}x {d.nombreProducto || d.producto?.nombre}
+                Â· {d.cantidad}x {d.nombreProducto || d.producto?.nombre}
               </Text>
             ))}
             {(!pedido.detalles || pedido.detalles.length === 0) && (
@@ -100,7 +100,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
           {saldoInsuficiente && (
             <View style={ms.warningBox}>
               <Text style={ms.warningTxt}>
-                ⚠️ Saldo insuficiente — necesitás ${fp(saldoRequerido)} en tu billetera para tomar este pedido en efectivo
+                âš ï¸ Saldo insuficiente â€” necesitÃ¡s ${fp(saldoRequerido)} en tu billetera para tomar este pedido en efectivo
               </Text>
             </View>
           )}
@@ -117,7 +117,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
               onPress={() => { onClose(); onTomar(pedido.id); }}
               disabled={saldoInsuficiente}
             >
-              <Text style={ms.btnTomarTxt}>Tomar entrega →</Text>
+              <Text style={ms.btnTomarTxt}>Tomar entrega â†’</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -126,7 +126,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
   );
 };
 
-/* ── Card del pedido disponible ─────────────────────────────────── */
+/* â”€â”€ Card del pedido disponible â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PedidoDisponibleCard = ({ pedido, onVerDetalle, saldoPropio }) => {
   const esEfectivo       = pedido.metodoPago === 'efectivo';
   const totalNum         = parseFloat(pedido.total);
@@ -163,17 +163,17 @@ const PedidoDisponibleCard = ({ pedido, onVerDetalle, saldoPropio }) => {
       </View>
       {saldoInsuficiente && (
         <View style={styles.warningBox}>
-          <Text style={styles.warningTxt}>⚠️ Saldo insuficiente para tomar este pedido en efectivo</Text>
+          <Text style={styles.warningTxt}>âš ï¸ Saldo insuficiente para tomar este pedido en efectivo</Text>
         </View>
       )}
       <View style={styles.verDetalleBtnRow}>
-        <Text style={styles.verDetalleTxt}>Ver detalle y tomar →</Text>
+        <Text style={styles.verDetalleTxt}>Ver detalle y tomar â†’</Text>
       </View>
     </TouchableOpacity>
   );
 };
 
-/* ── Pantalla principal ─────────────────────────────────────────── */
+/* â”€â”€ Pantalla principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const DisponiblesScreen = ({ navigation }) => {
   const [pedidos, setPedidos]         = useState([]);
   const [loading, setLoading]         = useState(true);
@@ -221,10 +221,10 @@ const DisponiblesScreen = ({ navigation }) => {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={[]}>
+    <SafeAreaView style={styles.container} >
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <Text style={styles.backIcon}>â†</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Pedidos disponibles</Text>
       </View>
@@ -243,7 +243,7 @@ const DisponiblesScreen = ({ navigation }) => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyEmoji}>🔍</Text>
+            <Text style={styles.emptyEmoji}>ðŸ”</Text>
             <Text style={styles.emptyTitle}>Sin pedidos disponibles</Text>
             <Text style={styles.emptySubtitle}>Se actualizan cada 10 segundos</Text>
           </View>
@@ -261,7 +261,7 @@ const DisponiblesScreen = ({ navigation }) => {
   );
 };
 
-/* ── Estilos ────────────────────────────────────────────────────── */
+/* â”€â”€ Estilos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const styles = StyleSheet.create({
   container:    { flex: 1, backgroundColor: COLORS.background },
   center:       { flex: 1, justifyContent: 'center', alignItems: 'center' },

@@ -8,8 +8,16 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBell } from '@fortawesome/free-solid-svg-icons';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import { COLORS } from '../../constants';
-import { getHeaderContentHeight, getLayoutScale } from '../../utils/layout';
+import { getHeaderContentHeight, getLayoutScale, getTopInset } from '../../utils/layout';
 
+/**
+ * TOP APP BAR de la app.
+ *
+ * Importante (edge-to-edge Android / iOS):
+ * - paddingTop = top inset real => reserva la STATUS BAR del sistema.
+ * - El contenido del header va DEBAJO de esa reserva.
+ * Así nunca se superpone con hora/wifi/batería/señal.
+ */
 const LogoHeader = ({ onPress }) => {
   const insets     = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -22,14 +30,13 @@ const LogoHeader = ({ onPress }) => {
   }, []);
 
   const s = getLayoutScale();
+  const topInset = getTopInset(insets.top);
   const contentHeight = getHeaderContentHeight();
-  // El logo se adapta al ancho del dispositivo: en pantallas chicas se achica
-  // y en tablet/grandes se mantiene dentro del header.
-  const logoWidth = Math.min(width * 0.58, 240 * s);
-  const logoHeight = Math.min(56 * s, contentHeight - 8);
+  const logoWidth = Math.min(width * 0.56, 230 * s);
+  const logoHeight = Math.min(52 * s, contentHeight - 10);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, minHeight: insets.top + contentHeight }]}>
+    <View style={[styles.container, { paddingTop: topInset, height: topInset + contentHeight }]}>
       <TouchableOpacity
         style={[styles.btn, { height: contentHeight }]}
         onPress={() => { DeviceEventEmitter.emit('scrollToTop'); onPress?.(); }}
@@ -42,7 +49,7 @@ const LogoHeader = ({ onPress }) => {
             {
               width: logoWidth,
               height: logoHeight,
-              marginLeft: -12 * s,
+              marginLeft: -10 * s,
             },
           ]}
           resizeMode="contain"
@@ -50,7 +57,7 @@ const LogoHeader = ({ onPress }) => {
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={[styles.bellBtn, { padding: 8 * s }]}
+        style={[styles.bellBtn, { height: contentHeight, minWidth: 44 }]}
         onPress={() => navigation.navigate('Notificaciones')}
         activeOpacity={0.7}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -70,9 +77,10 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: COLORS.white,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
-    paddingRight: 12,
+    paddingRight: 10,
+    paddingBottom: 0,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.grayMid,
     elevation: 3,
@@ -84,7 +92,7 @@ const styles = StyleSheet.create({
   btn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     paddingRight: 4,
   },
   logo: {
@@ -94,11 +102,12 @@ const styles = StyleSheet.create({
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 8,
   },
   badge: {
     position: 'absolute',
-    top: 2,
-    right: 2,
+    top: 8,
+    right: 4,
     backgroundColor: COLORS.error,
     borderRadius: 8,
     minWidth: 16,

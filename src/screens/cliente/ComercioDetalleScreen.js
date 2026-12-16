@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   Image, ActivityIndicator, Alert, Modal, ScrollView, Dimensions, TextInput,
@@ -35,11 +35,11 @@ const getTheme = (comercio) => ({
   acc: (comercio?.colorAccento || COLORS.primary).toUpperCase(),
 });
 
-/* ─── Utilidad de formato de peso ──────────────────────────────── */
+/* â”€â”€â”€ Utilidad de formato de peso â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const formatPeso = (valor, unidad) => {
   const num = parseFloat(valor);
   if (isNaN(num)) return `0 ${unidad || ''}`;
-  // kg/lt con valor < 1 → mostrar en g/ml
+  // kg/lt con valor < 1 â†’ mostrar en g/ml
   if ((unidad === 'kg' || unidad === 'L') && num > 0 && num < 1) {
     const sub = unidad === 'kg' ? 'g' : 'ml';
     return `${Math.round(num * 1000)} ${sub}`;
@@ -48,7 +48,7 @@ const formatPeso = (valor, unidad) => {
   return `${str} ${unidad || ''}`;
 };
 
-/* ─── Weight picker modal ───────────────────────────────────────── */
+/* â”€â”€â”€ Weight picker modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
   const { bottom: bottomInset } = useLayoutInsets();
   const paso     = parseFloat(producto?.pasoPeso  || 0.25);
@@ -89,7 +89,7 @@ const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
               onPress={decrementar}
               disabled={peso <= minPeso + 0.0001}
             >
-              <Text style={pv.stepBtnTxt}>−</Text>
+              <Text style={pv.stepBtnTxt}>âˆ’</Text>
             </TouchableOpacity>
             <Text style={pv.pesoTxt}>{formatPeso(peso, unidad)}</Text>
             <TouchableOpacity style={pv.stepBtn} onPress={incrementar}>
@@ -113,7 +113,7 @@ const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
   );
 };
 
-/* ─── Variant picker modal ─────────────────────────────────────── */
+/* â”€â”€â”€ Variant picker modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInicial = 1 }) => {
   const { bottom: bottomInset } = useLayoutInsets();
   const [cantidades, setCantidades]     = useState({});
@@ -151,10 +151,10 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
     : 0;
 
   const formatNum = (n) => {
-    if (n === 0.5) return '½';
+    if (n === 0.5) return 'Â½';
     const whole = Math.floor(n);
     const dec   = parseFloat((n - whole).toFixed(1));
-    return dec === 0.5 ? `${whole}½` : String(n);
+    return dec === 0.5 ? `${whole}Â½` : String(n);
   };
 
   const cambiarNumProductos = (delta) => {
@@ -202,7 +202,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
   };
 
   const handleConfirm = () => {
-    if (total === 0) { Alert.alert('', 'Elegí al menos una variante'); return; }
+    if (total === 0) { Alert.alert('', 'ElegÃ­ al menos una variante'); return; }
     const variantes = (producto.variantes || [])
       .filter(v => cantidades[v.id] > 0)
       .map(v => ({ varianteId: v.id, nombre: v.nombre, cantidad: cantidades[v.id] }));
@@ -217,7 +217,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
           <View style={mv.handle} />
           <Text style={mv.titulo}>{producto.nombre}</Text>
 
-          {/* Contador de productos — solo para precio fijo */}
+          {/* Contador de productos â€” solo para precio fijo */}
           {!precioVariable && (
             <View style={mv.cantRow}>
               {permiteMedia && (
@@ -226,7 +226,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                   onPress={() => cambiarNumProductos(-0.5)}
                   disabled={numProductos <= minProductos}
                 >
-                  <Text style={[mv.mediaBtnTxt, numProductos <= minProductos && mv.mediaBtnTxtDisabled]}>− ½</Text>
+                  <Text style={[mv.mediaBtnTxt, numProductos <= minProductos && mv.mediaBtnTxtDisabled]}>âˆ’ Â½</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -234,7 +234,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                 onPress={() => cambiarNumProductos(-1)}
                 disabled={numProductos <= minProductos}
               >
-                <Text style={mv.cantBtnTxt}>−</Text>
+                <Text style={mv.cantBtnTxt}>âˆ’</Text>
               </TouchableOpacity>
               <Text style={mv.cantTxt}>
                 {formatNum(numProductos)} {numProductos <= 1 ? 'producto' : 'productos'}
@@ -244,7 +244,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
               </TouchableOpacity>
               {permiteMedia && (
                 <TouchableOpacity style={mv.mediaBtn} onPress={() => cambiarNumProductos(+0.5)}>
-                  <Text style={mv.mediaBtnTxt}>+ ½</Text>
+                  <Text style={mv.mediaBtnTxt}>+ Â½</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -259,7 +259,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
             </View>
           ) : (
             <Text style={mv.subtitulo}>
-              {precioVariable ? 'Elegí la cantidad de cada variante' : 'Elegí las variantes'}
+              {precioVariable ? 'ElegÃ­ la cantidad de cada variante' : 'ElegÃ­ las variantes'}
             </Text>
           )}
 
@@ -281,7 +281,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                         disabled={(cantidades[v.id] || 0) === 0}
                       >
                         <Text style={[mv.quickBtnTxt, (cantidades[v.id] || 0) === 0 && mv.quickBtnTxtDisabled]}>
-                          − ½
+                          âˆ’ Â½
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -289,7 +289,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                         onPress={() => asignarMitad(v.id)}
                       >
                         <Text style={[mv.quickBtnTxt, cantidades[v.id] === Math.ceil(maxEfectivo / 2) && mv.quickBtnTxtActivo]}>
-                          ½
+                          Â½
                         </Text>
                       </TouchableOpacity>
                       {restantes > 0 && (
@@ -301,7 +301,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                   )}
                   <View style={mv.stepper}>
                     <TouchableOpacity style={mv.stepBtn} onPress={() => cambiar(v.id, -1)}>
-                      <Text style={mv.stepBtnText}>−</Text>
+                      <Text style={mv.stepBtnText}>âˆ’</Text>
                     </TouchableOpacity>
                     <Text style={mv.stepNum}>{cantidades[v.id] || 0}</Text>
                     <TouchableOpacity
@@ -320,11 +320,11 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
           <View style={mv.footer}>
             {precioVariable ? (
               <Text style={mv.totalTxt}>
-                {total} {total === 1 ? 'unidad' : 'unidades'} · ${fp(totalPrecioVariable)}
+                {total} {total === 1 ? 'unidad' : 'unidades'} Â· ${fp(totalPrecioVariable)}
               </Text>
             ) : (
               <Text style={mv.totalTxt}>
-                {total} {total === 1 ? 'unidad' : 'unidades'} · ${fp(precio * numProductos)}
+                {total} {total === 1 ? 'unidad' : 'unidades'} Â· ${fp(precio * numProductos)}
               </Text>
             )}
             <TouchableOpacity
@@ -343,11 +343,11 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
   );
 };
 
-/* ─── Product row ──────────────────────────────────────────────── */
+/* â”€â”€â”€ Product row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVarianteMedia, onAddPeso, onFotoPress, theme }) => {
   const esPeso = producto.vendePorPeso === true;
 
-  // Label de precio según el tipo de producto
+  // Label de precio segÃºn el tipo de producto
   const precioLabel = (() => {
     if (esPeso) return `$${fp(producto.precio)} / ${producto.unidadPeso || 'kg'}`;
     if (producto.precioVariable && producto.variantes?.length > 0) {
@@ -377,13 +377,13 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
       ) : null}
       <Text style={[styles.productoPrecio, { color: theme.acc }]}>{precioLabel}</Text>
       {producto.tiempoPreparacion > 0 && (
-        <Text style={[styles.productoTiempo, { color: theme.txt + '88' }]}>⏱ {producto.tiempoPreparacion} min</Text>
+        <Text style={[styles.productoTiempo, { color: theme.txt + '88' }]}>â± {producto.tiempoPreparacion} min</Text>
       )}
       {esPeso && (
-        <Text style={[styles.variantesHint, { color: theme.acc }]}>Elegí el peso →</Text>
+        <Text style={[styles.variantesHint, { color: theme.acc }]}>ElegÃ­ el peso â†’</Text>
       )}
       {!esPeso && producto.tieneVariantes && (
-        <Text style={[styles.variantesHint, { color: theme.acc }]}>Elegí variantes →</Text>
+        <Text style={[styles.variantesHint, { color: theme.acc }]}>ElegÃ­ variantes â†’</Text>
       )}
     </View>
     {producto.foto ? (
@@ -392,18 +392,18 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
       </TouchableOpacity>
     ) : (
       <View style={[styles.productoFoto, styles.productoFotoPlaceholder, { backgroundColor: theme.acc + '22' }]}>
-        <Text style={{ fontSize: 28 }}>🍽️</Text>
+        <Text style={{ fontSize: 28 }}>ðŸ½ï¸</Text>
       </View>
     )}
     <View style={styles.addBtns}>
-      {/* Media porción solo para productos normales (no peso, no precio-variable) */}
+      {/* Media porciÃ³n solo para productos normales (no peso, no precio-variable) */}
       {!esPeso && producto.permiteMedia && (
         <TouchableOpacity
           style={[styles.addBtnMedia, { backgroundColor: theme.acc + 'BB' }, !producto.disponible && styles.addBtnDisabled]}
           onPress={() => producto.tieneVariantes ? onAddVarianteMedia(producto) : onAddMedia(producto)}
           disabled={!producto.disponible}
         >
-          <Text style={styles.addBtnMediaText}>+½</Text>
+          <Text style={styles.addBtnMediaText}>+Â½</Text>
         </TouchableOpacity>
       )}
       <TouchableOpacity
@@ -418,7 +418,7 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
   );
 };
 
-/* ─── Main screen ──────────────────────────────────────────────── */
+/* â”€â”€â”€ Main screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const ComercioDetalleScreen = ({ route, navigation }) => {
   const { comercioId, nombre } = route.params;
   const { addItem, totalItems } = useCart();
@@ -479,7 +479,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
     fetchResenas();
   }, [filtroResenas, comercioId]);
 
-  // Tema derivado del comercio — se recalcula solo cuando cambia el comercio
+  // Tema derivado del comercio â€” se recalcula solo cuando cambia el comercio
   const theme = useMemo(() => getTheme(comercio), [comercio]);
 
   const handleAdd = (producto, cantidad = 1) => {
@@ -522,7 +522,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
 
   const handleConfirmVariantes = (variantes, numProductos, precioCalculado) => {
     const producto = varModal.producto;
-    // Para precioVariable: usamos el precio calculado (suma de variantePrice × cantidad)
+    // Para precioVariable: usamos el precio calculado (suma de variantePrice Ã— cantidad)
     const precioFinal = precioCalculado !== null && precioCalculado !== undefined
       ? precioCalculado
       : producto.precio;
@@ -579,7 +579,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       {/* Header */}
       <View style={[styles.header, { backgroundColor: theme.bg, borderBottomColor: theme.acc + '33' }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={[styles.backIcon, { color: theme.txt }]}>←</Text>
+          <Text style={[styles.backIcon, { color: theme.txt }]}>â†</Text>
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: theme.txt }]} numberOfLines={1}>{nombre}</Text>
         {totalItems > 0 && (
@@ -603,7 +603,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
               <Image source={{ uri: comercio.foto }} style={styles.banner} />
             ) : (
               <View style={[styles.banner, styles.bannerPlaceholder, { backgroundColor: theme.acc + '33' }]}>
-                <Text style={{ fontSize: 48 }}>🏪</Text>
+                <Text style={{ fontSize: 48 }}>ðŸª</Text>
               </View>
             )}
 
@@ -615,7 +615,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
                 {tiempoEstimado !== null && (
                   <>
                     <Text style={[styles.metaItem, { color: theme.txt + '99' }]}>~{tiempoEstimado} min</Text>
-                    <Text style={[styles.metaDot, { color: theme.txt + '44' }]}>·</Text>
+                    <Text style={[styles.metaDot, { color: theme.txt + '44' }]}>Â·</Text>
                   </>
                 )}
                 <Text style={[styles.metaItem, { color: comercio.estado === 'abierto' ? COLORS.success : COLORS.error }]}>
@@ -629,11 +629,11 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
                   <Text style={[styles.resenasTitle, { color: theme.txt }]}>Calificaciones y comentarios</Text>
                   <Text style={[styles.resenasSub, { color: theme.txt + '99' }]}>
                     {resenasTotal > 0
-                      ? `★ ${(comercio.rating || 0).toFixed(1)} · ${resenasTotal} ${resenasTotal === 1 ? 'opinión' : 'opiniones'}`
-                      : 'Todavía no hay opiniones'}
+                      ? `â˜… ${(comercio.rating || 0).toFixed(1)} Â· ${resenasTotal} ${resenasTotal === 1 ? 'opiniÃ³n' : 'opiniones'}`
+                      : 'TodavÃ­a no hay opiniones'}
                   </Text>
                 </View>
-                <Text style={[styles.resenasChevron, { color: theme.acc }]}>{verResenas ? '▲' : '▼'}</Text>
+                <Text style={[styles.resenasChevron, { color: theme.acc }]}>{verResenas ? 'â–²' : 'â–¼'}</Text>
               </TouchableOpacity>
 
               {verResenas && (
@@ -648,13 +648,13 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
                   {loadingResenas ? (
                     <ActivityIndicator color={theme.acc} style={{ marginVertical: 10 }} />
                   ) : resenas.length === 0 ? (
-                    <Text style={[styles.resenaVacia, { color: theme.txt + '88' }]}>Cuando los clientes califiquen, sus comentarios van a aparecer acá.</Text>
+                    <Text style={[styles.resenaVacia, { color: theme.txt + '88' }]}>Cuando los clientes califiquen, sus comentarios van a aparecer acÃ¡.</Text>
                   ) : (
                     resenas.map((r) => (
                       <View key={r.id} style={[styles.resenaCard, { borderColor: theme.acc + '22', backgroundColor: theme.acc + '08' }]}>
                         <View style={styles.resenaTop}>
                           <Text style={[styles.resenaCliente, { color: theme.txt }]} numberOfLines={1}>{r.cliente}</Text>
-                          <Text style={styles.resenaEstrellas}>{'★'.repeat(Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}{'☆'.repeat(5 - Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}</Text>
+                          <Text style={styles.resenaEstrellas}>{'â˜…'.repeat(Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}{'â˜†'.repeat(5 - Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}</Text>
                         </View>
                         {r.comentario ? (
                           <Text style={[styles.resenaComentario, { color: theme.txt + 'CC' }]}>{r.comentario}</Text>
@@ -669,7 +669,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
               )}
             </View>
 
-            {/* Filtros de categoría */}
+            {/* Filtros de categorÃ­a */}
             {categoriasConProductos.length > 1 && (
               <ScrollView
                 horizontal
@@ -707,20 +707,20 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
               </ScrollView>
             )}
 
-            {/* Búsqueda de productos */}
+            {/* BÃºsqueda de productos */}
             <View style={[styles.menuSearch, { backgroundColor: theme.bg }]}>
               <View style={[styles.menuSearchBox, { borderColor: theme.acc + '55' }]}>
-                <Text style={styles.menuSearchIcon}>🔍</Text>
+                <Text style={styles.menuSearchIcon}>ðŸ”</Text>
                 <TextInput
                   style={[styles.menuSearchInput, { color: theme.txt }]}
-                  placeholder="Buscar en el menú..."
+                  placeholder="Buscar en el menÃº..."
                   placeholderTextColor={theme.txt + '66'}
                   value={busqueda}
                   onChangeText={setBusqueda}
                 />
                 {busqueda.length > 0 && (
                   <TouchableOpacity onPress={() => setBusqueda('')}>
-                    <Text style={[styles.menuSearchClear, { color: theme.txt + '88' }]}>✕</Text>
+                    <Text style={[styles.menuSearchClear, { color: theme.txt + '88' }]}>âœ•</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -729,7 +729,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
         ) : null}
         renderItem={({ item: grupo }) => (
           <View style={styles.grupo}>
-            {/* Título de categoría con acento lateral */}
+            {/* TÃ­tulo de categorÃ­a con acento lateral */}
             <View style={[styles.grupoTitleRow, { backgroundColor: theme.acc + '18', borderLeftColor: theme.acc }]}>
               <Text style={[styles.grupoTitle, { color: theme.txt }]}>{grupo.categoria.nombre}</Text>
             </View>
@@ -774,7 +774,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
             style={styles.fotoAmpliada}
             resizeMode="contain"
           />
-          <Text style={styles.fotoCerrarHint}>Tocá para cerrar</Text>
+          <Text style={styles.fotoCerrarHint}>TocÃ¡ para cerrar</Text>
         </TouchableOpacity>
       </Modal>
 
@@ -798,7 +798,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
   );
 };
 
-/* ─── Styles ───────────────────────────────────────────────────── */
+/* â”€â”€â”€ Styles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const styles = StyleSheet.create({
   container:    { flex: 1 },
   center:       { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -855,7 +855,7 @@ const styles = StyleSheet.create({
   fotoCerrarHint:     { marginTop: 20, fontSize: 13, color: 'rgba(255,255,255,0.5)', fontWeight: '500' },
 });
 
-/* ─── Variant modal styles ─────────────────────────────────────── */
+/* â”€â”€â”€ Variant modal styles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const mv = StyleSheet.create({
   overlay:     { flex: 1, backgroundColor: '#00000066', justifyContent: 'flex-end' },
   sheet:       { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 32, maxHeight: '80%' },
@@ -902,7 +902,7 @@ const mv = StyleSheet.create({
   rellenarBtnTxt:    { fontSize: 12, fontWeight: '700', color: COLORS.success },
 });
 
-/* ─── Peso modal styles ────────────────────────────────────────── */
+/* â”€â”€â”€ Peso modal styles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const pv = StyleSheet.create({
   overlay:      { flex: 1, backgroundColor: '#00000066', justifyContent: 'flex-end' },
   sheet:        { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 36, maxHeight: '60%' },

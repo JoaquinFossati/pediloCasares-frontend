@@ -2,13 +2,12 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { DeviceEventEmitter } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faChartColumn, faCartShopping, faPizzaSlice, faClipboardList, faSackDollar } from '@fortawesome/free-solid-svg-icons';
 import { faUser } from '@fortawesome/free-regular-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
-import { getTabBarContentHeight, getFontScale } from '../utils/layout';
+import { getFontScale } from '../utils/layout';
 
 import DashboardComercioScreen from '../screens/comerciante/DashboardScreen';
 import PedidosActivosScreen    from '../screens/comerciante/PedidosActivosScreen';
@@ -43,7 +42,7 @@ const faIcon = (iconDef) => ({ color }) => (
 );
 
 const ComercianteTabs = () => {
-  const insets = useSafeAreaInsets();
+  // React Navigation maneja el inset inferior de la system nav bar.
   return (
     <Tab.Navigator
       screenOptions={({ navigation }) => ({
@@ -53,10 +52,7 @@ const ComercianteTabs = () => {
         tabBarInactiveTintColor: COLORS.gray,
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          height: getTabBarContentHeight() + insets.bottom,
-          paddingBottom: Math.max(4, insets.bottom - 2),
           paddingTop: 4,
-          minHeight: 48,
         },
         tabBarLabelStyle: { fontSize: Math.round(10 * getFontScale()), fontWeight: '600' },
         tabBarIconStyle: { marginTop: 2 },

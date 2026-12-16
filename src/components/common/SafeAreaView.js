@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import {
   SafeAreaView as RNSafeAreaView,
   useSafeAreaInsets,
@@ -9,31 +9,30 @@ import {
 /**
  * SafeAreaView usado por TODAS las pantallas.
  *
- * El header de las tabs ya incluye `insets.top` y la bottom tab bar ya
- * incluye `insets.bottom`, por lo que esos edges se aplican acá solo cuando
- * la pantalla no los está usando. Esto evita el típico "quedó muy arriba" o
- * "quedó muy abajo" al cambiar de teléfono.
+ * Regla de layout (orden vertical):
+ * 1) STATUS BAR del sistema          -> la reserva el header o el edge top
+ * 2) TOP APP BAR / Header de la app   -> LogoHeader (tabs) o header local (detalle)
+ * 3) MAIN CONTENT                     -> contenido de la pantalla
+ * 4) BOTTOM NAVIGATION BAR de la app  -> tab bar (solo pantallas de tabs)
+ * 5) SYSTEM NAVIGATION BAR            -> la reserva el tab bar o el edge bottom
+ *
+ * - edges={[]}   => pantalla dentro de TAB: el Top App Bar ya reserva top y la
+ *                  Bottom Tab Bar ya reserva bottom. NO agregar insets acá
+ *                  (evita doble espacio y "contenido chico").
+ * - edges undefined => pantalla de detalle/stack SIN tab bar: reservar top y
+ *                  bottom para no chocar con barras del sistema.
+ * - edges explícitos => se respetan tal cual.
  */
 const SafeAreaView = ({ children, style, edges, ...props }) => {
-  const insets = useSafeAreaInsets();
-  let resolvedEdges = edges;
-
-  if (resolvedEdges === undefined) {
-    resolvedEdges = Platform.OS === 'android' && insets.top === 0
-      ? ['bottom']
-      : ['top', 'bottom'];
-  }
-
-  // edges={[]} se usa en pantallas con header global: solo aseguramos el
-  // bottom para que el contenido no se superponga con la barra de gestos.
-  const effectiveEdges = Array.isArray(resolvedEdges) && resolvedEdges.length === 0
-    ? ['bottom']
-    : resolvedEdges;
+  const resolvedEdges =
+    edges === undefined ? ['top', 'bottom'] :
+    Array.isArray(edges) && edges.length === 0 ? [] :
+    edges;
 
   return (
     <RNSafeAreaView
-      style={[styles.flex, { flexDirection: 'column' }, style]}
-      edges={effectiveEdges}
+      style={[styles.flex, style]}
+      edges={resolvedEdges}
       {...props}
     >
       {children}

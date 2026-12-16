@@ -1,7 +1,7 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { AuthProvider } from './src/context/AuthContext';
 import { CartProvider } from './src/context/CartContext';
@@ -10,22 +10,28 @@ import RootNavigator from './src/navigation';
 
 export default function App() {
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       {/*
-        KeyboardAvoidingView global: cubre todas las pantallas, modales y secciones
-        de todos los roles sin necesidad de aplicarlo individualmente en cada vista.
-        · iOS   → behavior="padding": empuja el contenido hacia arriba con un padding.
-        · Android → behavior={undefined}: el SO ya maneja el desplazamiento con
-                    softwareKeyboardLayoutMode "pan" configurado en app.json.
+        Layout global (orden vertical):
+        1) STATUS BAR del sistema (hora/wifi/batería/señal)
+        2) TOP APP BAR / Header de Pintó
+        3) MAIN CONTENT
+        4) BOTTOM NAVIGATION BAR de Pintó
+        5) SYSTEM NAVIGATION BAR (botones/gestos del celular)
+
+        initialMetrics evita que en el primer render los insets vengan en 0
+        (que causaba que el header se superponga con la status bar).
       */}
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior="padding"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <AuthProvider>
           <NotificacionesProvider>
             <CartProvider>
-              <StatusBar style="auto" />
+              {/* Translucent + edge-to-edge: la app dibuja bajo las barras del sistema
+                  y nosotros reservamos el espacio con safe-area insets. */}
+              <StatusBar style="dark" translucent backgroundColor="transparent" />
               <RootNavigator />
             </CartProvider>
           </NotificacionesProvider>

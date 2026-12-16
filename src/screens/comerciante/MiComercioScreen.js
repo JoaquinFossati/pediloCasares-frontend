@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Image, Switch,
@@ -16,10 +16,10 @@ const TIPOS = ['Comida', 'Bebidas', 'Farmacia', 'Supermercado', 'Otros'];
 const DIAS = [
   { key: 'lunes',     label: 'Lunes' },
   { key: 'martes',    label: 'Martes' },
-  { key: 'miercoles', label: 'Miércoles' },
+  { key: 'miercoles', label: 'MiÃ©rcoles' },
   { key: 'jueves',    label: 'Jueves' },
   { key: 'viernes',   label: 'Viernes' },
-  { key: 'sabado',    label: 'Sábado' },
+  { key: 'sabado',    label: 'SÃ¡bado' },
   { key: 'domingo',   label: 'Domingo' },
 ];
 
@@ -28,15 +28,15 @@ const HORARIO_DEFAULT = DIAS.reduce((acc, { key }) => {
   return acc;
 }, {});
 
-// ── Temas de color para el card ─────────────────────────────────────────────
+// â”€â”€ Temas de color para el card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const TEMAS = [
   // Claros
-  { id: 'clasico',    nombre: 'Clásico',    colorFondo: '#FFFFFF', colorTexto: '#212121', colorAccento: '#2D6CDF' },
+  { id: 'clasico',    nombre: 'ClÃ¡sico',    colorFondo: '#FFFFFF', colorTexto: '#212121', colorAccento: '#2D6CDF' },
   { id: 'cielo',      nombre: 'Cielo',      colorFondo: '#EFF6FF', colorTexto: '#1E3A5F', colorAccento: '#2D6CDF' },
   { id: 'fresco',     nombre: 'Fresco',     colorFondo: '#F0FDF4', colorTexto: '#14532D', colorAccento: '#16A34A' },
   { id: 'menta',      nombre: 'Menta',      colorFondo: '#F0FDFA', colorTexto: '#134E4A', colorAccento: '#14B8A6' },
   { id: 'aurora',     nombre: 'Aurora',     colorFondo: '#FAF5FF', colorTexto: '#4A1D96', colorAccento: '#8B5CF6' },
-  { id: 'salmon',     nombre: 'Salmón',     colorFondo: '#FFF1F2', colorTexto: '#881337', colorAccento: '#F43F5E' },
+  { id: 'salmon',     nombre: 'SalmÃ³n',     colorFondo: '#FFF1F2', colorTexto: '#881337', colorAccento: '#F43F5E' },
   { id: 'miel',       nombre: 'Miel',       colorFondo: '#FFFBEB', colorTexto: '#713F12', colorAccento: '#D97706' },
   { id: 'pastel',     nombre: 'Pastel',     colorFondo: '#FDF4FF', colorTexto: '#701A75', colorAccento: '#E879F9' },
   { id: 'hielo',      nombre: 'Hielo',      colorFondo: '#F0F9FF', colorTexto: '#0C4A6E', colorAccento: '#0284C7' },
@@ -46,21 +46,21 @@ const TEMAS = [
   { id: 'naturaleza', nombre: 'Naturaleza', colorFondo: '#1B4332', colorTexto: '#FFFFFF', colorAccento: '#52B788' },
   { id: 'fuego',      nombre: 'Fuego',      colorFondo: '#7F1D1D', colorTexto: '#FFFFFF', colorAccento: '#FB923C' },
   { id: 'dorado',     nombre: 'Dorado',     colorFondo: '#78350F', colorTexto: '#FFFFFF', colorAccento: '#FCD34D' },
-  { id: 'cafe',       nombre: 'Café',       colorFondo: '#292524', colorTexto: '#FAFAF9', colorAccento: '#D97706' },
+  { id: 'cafe',       nombre: 'CafÃ©',       colorFondo: '#292524', colorTexto: '#FAFAF9', colorAccento: '#D97706' },
   { id: 'brasa',      nombre: 'Brasa',      colorFondo: '#1A0800', colorTexto: '#FFF8F0', colorAccento: '#F97316' },
-  { id: 'japon',      nombre: 'Japón',      colorFondo: '#0C0A09', colorTexto: '#FAFAF9', colorAccento: '#EF4444' },
+  { id: 'japon',      nombre: 'JapÃ³n',      colorFondo: '#0C0A09', colorTexto: '#FAFAF9', colorAccento: '#EF4444' },
   { id: 'vino',       nombre: 'Vino',       colorFondo: '#4A0522', colorTexto: '#FFF1F2', colorAccento: '#F43F5E' },
   { id: 'cerveza',    nombre: 'Cerveza',    colorFondo: '#431407', colorTexto: '#FFF7ED', colorAccento: '#EA580C' },
   { id: 'acero',      nombre: 'Acero',      colorFondo: '#1C1917', colorTexto: '#F5F5F4', colorAccento: '#F59E0B' },
 ].map(t => ({ ...t, colorFondo: t.colorFondo.toUpperCase(), colorTexto: t.colorTexto.toUpperCase(), colorAccento: t.colorAccento.toUpperCase() }));
 
-// ── Preview del card ─────────────────────────────────────────────────────────
+// â”€â”€ Preview del card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const CardPreview = ({ form }) => {
   const bg      = form.colorFondo   || '#FFFFFF';
   const txt     = form.colorTexto   || '#212121';
   const accento = form.colorAccento || COLORS.primary;
   const nombre  = form.nombre      || 'Nombre del comercio';
-  const desc    = form.descripcion || 'Descripción del comercio';
+  const desc    = form.descripcion || 'DescripciÃ³n del comercio';
 
   const Portada = ({ style, iconSize }) => form.foto
     ? <Image source={{ uri: form.foto }} style={style} resizeMode="cover" />
@@ -81,7 +81,7 @@ const CardPreview = ({ form }) => {
 
   return (
     <View>
-      {/* ── Lista (card completo) ── */}
+      {/* â”€â”€ Lista (card completo) â”€â”€ */}
       <Text style={pv.modeLabel}>Lista</Text>
       <View style={[pv.card, { backgroundColor: bg, borderColor: accento + '44' }]}>
         <View style={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden' }}>
@@ -103,15 +103,15 @@ const CardPreview = ({ form }) => {
             <View style={pv.meta}>
               <FontAwesomeIcon icon={faStar} size={11} color={txt + '99'} style={{ marginRight: 2 }} />
               <Text style={[pv.metaItem, { color: txt + '99' }]}>4.8</Text>
-              <Text style={[pv.metaDot,  { color: txt + '55' }]}>·</Text>
+              <Text style={[pv.metaDot,  { color: txt + '55' }]}>Â·</Text>
               <FontAwesomeIcon icon={faSackDollar} size={11} color={txt + '99'} style={{ marginRight: 2 }} />
-              <Text style={[pv.metaItem, { color: txt + '99' }]}>Envío $300</Text>
+              <Text style={[pv.metaItem, { color: txt + '99' }]}>EnvÃ­o $300</Text>
             </View>
           </View>
         </View>
       </View>
 
-      {/* ── Grilla (card cuadrado ~120x120) ── */}
+      {/* â”€â”€ Grilla (card cuadrado ~120x120) â”€â”€ */}
       <Text style={[pv.modeLabel, { marginTop: 14 }]}>Grilla</Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[0, 1].map(i => (
@@ -140,7 +140,7 @@ const CardPreview = ({ form }) => {
   );
 };
 
-// ── Campo con label ──────────────────────────────────────────────────────────
+// â”€â”€ Campo con label â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const CAMPO = ({ label, required, children }) => (
   <View style={styles.field}>
     <Text style={styles.label}>{label}{required && ' *'}</Text>
@@ -148,7 +148,7 @@ const CAMPO = ({ label, required, children }) => (
   </View>
 );
 
-// ── Pantalla principal ───────────────────────────────────────────────────────
+// â”€â”€ Pantalla principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const MiComercioScreen = ({ navigation }) => {
   const { bottom: bottomInset } = useLayoutInsets();
   const [comercio, setComercio]   = useState(null);
@@ -165,9 +165,9 @@ const MiComercioScreen = ({ navigation }) => {
         const { data } = await dashboardAPI.comercio();
         const c = data.comercio;
         setComercio(c);
-        // Normaliza hora "HH:mm:ss" → "HH:mm"
+        // Normaliza hora "HH:mm:ss" â†’ "HH:mm"
         const normHora = (h) => h ? h.slice(0, 5) : '';
-        // Normaliza hex a mayúsculas para comparación consistente con TEMAS
+        // Normaliza hex a mayÃºsculas para comparaciÃ³n consistente con TEMAS
         const normColor = (c, fallback) => (c || fallback).toUpperCase();
 
         setForm({
@@ -186,7 +186,7 @@ const MiComercioScreen = ({ navigation }) => {
           colorAccento:    normColor(c.colorAccento, COLORS.primary),
         });
       } catch {
-        Alert.alert('Error', 'No se pudo cargar la información del comercio');
+        Alert.alert('Error', 'No se pudo cargar la informaciÃ³n del comercio');
       } finally {
         setLoading(false);
       }
@@ -221,7 +221,7 @@ const MiComercioScreen = ({ navigation }) => {
   const validar = () => {
     const e = {};
     if (!form.nombre?.trim())    e.nombre    = 'El nombre es requerido';
-    if (!form.direccion?.trim()) e.direccion = 'La dirección es requerida';
+    if (!form.direccion?.trim()) e.direccion = 'La direcciÃ³n es requerida';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -229,7 +229,7 @@ const MiComercioScreen = ({ navigation }) => {
   const subirLogo = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería para subir el logo.');
+      Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galerÃ­a para subir el logo.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -249,7 +249,7 @@ const MiComercioScreen = ({ navigation }) => {
       await comerciosAPI.actualizar(comercio.id, { logo: uploadData.url });
       setForm(f => ({ ...f, logo: uploadData.url }));
     } catch {
-      Alert.alert('Error', 'No se pudo subir el logo. Intentá de nuevo.');
+      Alert.alert('Error', 'No se pudo subir el logo. IntentÃ¡ de nuevo.');
     } finally {
       setSubiendoLogo(false);
     }
@@ -258,7 +258,7 @@ const MiComercioScreen = ({ navigation }) => {
   const subirFoto = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería para subir la foto.');
+      Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galerÃ­a para subir la foto.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -278,7 +278,7 @@ const MiComercioScreen = ({ navigation }) => {
       await comerciosAPI.actualizar(comercio.id, { foto: uploadData.url });
       setForm(f => ({ ...f, foto: uploadData.url }));
     } catch {
-      Alert.alert('Error', 'No se pudo subir la foto. Intentá de nuevo.');
+      Alert.alert('Error', 'No se pudo subir la foto. IntentÃ¡ de nuevo.');
     } finally {
       setSubiendo(false);
     }
@@ -289,7 +289,7 @@ const MiComercioScreen = ({ navigation }) => {
     setGuardando(true);
     try {
       await comerciosAPI.actualizar(comercio.id, form);
-      Alert.alert('¡Guardado!', 'Los datos de tu comercio fueron actualizados.');
+      Alert.alert('Â¡Guardado!', 'Los datos de tu comercio fueron actualizados.');
       navigation.goBack();
     } catch (err) {
       Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar');
@@ -305,18 +305,18 @@ const MiComercioScreen = ({ navigation }) => {
   );
 
   if (!comercio) return (
-    <SafeAreaView style={styles.container} edges={[]}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.center}>
-        <Text style={styles.errorTxt}>No tenés un comercio asignado todavía.</Text>
+        <Text style={styles.errorTxt}>No tenÃ©s un comercio asignado todavÃ­a.</Text>
       </View>
     </SafeAreaView>
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={[]}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <Text style={styles.backIcon}>â†</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Mi comercio</Text>
         <TouchableOpacity onPress={guardar} disabled={guardando}>
@@ -329,13 +329,13 @@ const MiComercioScreen = ({ navigation }) => {
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 48 + bottomInset }]} keyboardShouldPersistTaps="handled">
 
-          {/* ── Preview en tiempo real ── */}
+          {/* â”€â”€ Preview en tiempo real â”€â”€ */}
           <View style={styles.previewSection}>
             <Text style={styles.previewLabel}>Vista previa del card</Text>
             <CardPreview form={form} />
           </View>
 
-          {/* ── Foto de portada ── */}
+          {/* â”€â”€ Foto de portada â”€â”€ */}
           <Text style={styles.fotoLabel}>Foto de portada</Text>
           <TouchableOpacity style={styles.fotoPortada} onPress={subirFoto} disabled={subiendo} activeOpacity={0.8}>
             {form.foto
@@ -343,7 +343,7 @@ const MiComercioScreen = ({ navigation }) => {
               : <View style={styles.fotoPortadaPlaceholder}>
                   <FontAwesomeIcon icon={faShop} size={40} color={COLORS.textSecondary} style={{ marginBottom: 8 }} />
                   <Text style={styles.fotoPortadaTexto}>Foto de portada</Text>
-                  <Text style={styles.fotoPortadaHint}>Relación 16:9 recomendada</Text>
+                  <Text style={styles.fotoPortadaHint}>RelaciÃ³n 16:9 recomendada</Text>
                 </View>
             }
             <View style={styles.fotoPortadaOverlay}>
@@ -357,7 +357,7 @@ const MiComercioScreen = ({ navigation }) => {
             </View>
           </TouchableOpacity>
 
-          {/* ── Logo ── */}
+          {/* â”€â”€ Logo â”€â”€ */}
           <Text style={styles.fotoLabel}>Logo</Text>
           <View style={styles.logoRow}>
             <TouchableOpacity style={styles.logoCircle} onPress={subirLogo} disabled={subiendoLogo} activeOpacity={0.8}>
@@ -382,7 +382,7 @@ const MiComercioScreen = ({ navigation }) => {
             </View>
           </View>
 
-          {/* ── Datos ── */}
+          {/* â”€â”€ Datos â”€â”€ */}
           <CAMPO label="Nombre" required>
             <TextInput
               style={[styles.input, errors.nombre && styles.inputError]}
@@ -394,30 +394,30 @@ const MiComercioScreen = ({ navigation }) => {
             {errors.nombre && <Text style={styles.errorTxt}>{errors.nombre}</Text>}
           </CAMPO>
 
-          <CAMPO label="Descripción">
+          <CAMPO label="DescripciÃ³n">
             <TextInput
               style={[styles.input, styles.inputMulti]}
               value={form.descripcion}
               onChangeText={v => set('descripcion', v)}
-              placeholder="Breve descripción de tu comercio"
+              placeholder="Breve descripciÃ³n de tu comercio"
               placeholderTextColor={COLORS.gray}
               multiline
               numberOfLines={3}
             />
           </CAMPO>
 
-          <CAMPO label="Dirección" required>
+          <CAMPO label="DirecciÃ³n" required>
             <TextInput
               style={[styles.input, errors.direccion && styles.inputError]}
               value={form.direccion}
               onChangeText={v => set('direccion', v)}
-              placeholder="Ej: Av. San Martín 450"
+              placeholder="Ej: Av. San MartÃ­n 450"
               placeholderTextColor={COLORS.gray}
             />
             {errors.direccion && <Text style={styles.errorTxt}>{errors.direccion}</Text>}
           </CAMPO>
 
-          <CAMPO label="Teléfono">
+          <CAMPO label="TelÃ©fono">
             <TextInput
               style={styles.input}
               value={form.telefono}
@@ -442,9 +442,9 @@ const MiComercioScreen = ({ navigation }) => {
             </View>
           </CAMPO>
 
-          {/* ── Horarios por día ── */}
+          {/* â”€â”€ Horarios por dÃ­a â”€â”€ */}
           <View style={styles.sectionDivider}>
-            <Text style={styles.sectionDividerTxt}>Horarios por día</Text>
+            <Text style={styles.sectionDividerTxt}>Horarios por dÃ­a</Text>
           </View>
 
           {DIAS.map(({ key, label }) => {
@@ -475,7 +475,7 @@ const MiComercioScreen = ({ navigation }) => {
                         placeholderTextColor={COLORS.gray}
                       />
                     </View>
-                    <Text style={styles.diaHorarioSep}>—</Text>
+                    <Text style={styles.diaHorarioSep}>â€”</Text>
                     <View style={styles.diaHorarioField}>
                       <Text style={styles.diaHorarioLabel}>Cierre</Text>
                       <TextInput
@@ -492,13 +492,13 @@ const MiComercioScreen = ({ navigation }) => {
             );
           })}
 
-          {/* ── Diseño del card ── */}
+          {/* â”€â”€ DiseÃ±o del card â”€â”€ */}
           <View style={styles.sectionDivider}>
-            <Text style={styles.sectionDividerTxt}>Diseño del card</Text>
+            <Text style={styles.sectionDividerTxt}>DiseÃ±o del card</Text>
           </View>
 
           <Text style={styles.temaHint}>
-            Elegí un tema para personalizar cómo aparece tu comercio en el inicio. El cambio se ve en la vista previa de arriba.
+            ElegÃ­ un tema para personalizar cÃ³mo aparece tu comercio en el inicio. El cambio se ve en la vista previa de arriba.
           </Text>
 
           <View style={styles.temasGrid}>
@@ -518,7 +518,7 @@ const MiComercioScreen = ({ navigation }) => {
                 <Text style={[styles.temaNombre, temaActivo(tema) && styles.temaNombreActivo]}>
                   {tema.nombre}
                 </Text>
-                {temaActivo(tema) && <Text style={styles.temaCheck}>✓</Text>}
+                {temaActivo(tema) && <Text style={styles.temaCheck}>âœ“</Text>}
               </TouchableOpacity>
             ))}
           </View>
@@ -540,7 +540,7 @@ const MiComercioScreen = ({ navigation }) => {
   );
 };
 
-// ── Estilos preview ──────────────────────────────────────────────────────────
+// â”€â”€ Estilos preview â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const pv = StyleSheet.create({
   modeLabel:    { fontSize: 11, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 },
   // Lista
@@ -566,7 +566,7 @@ const pv = StyleSheet.create({
   gridRating:   { fontSize: 11 },
 });
 
-// ── Estilos pantalla ─────────────────────────────────────────────────────────
+// â”€â”€ Estilos pantalla â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const styles = StyleSheet.create({
   container:        { flex: 1, backgroundColor: COLORS.background },
   center:           { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
   tipoBtnActivo:    { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '12' },
   tipoBtnTxt:       { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   tipoBtnTxtActivo: { color: COLORS.primary },
-  // Sección diseño
+  // SecciÃ³n diseÃ±o
   sectionDivider:   { borderTopWidth: 1, borderTopColor: COLORS.grayMid, paddingTop: 20, marginTop: 4, marginBottom: 12 },
   sectionDividerTxt:{ fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
   temaHint:         { fontSize: 13, color: COLORS.textSecondary, marginBottom: 16, lineHeight: 18 },
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
   temaNombre:       { fontSize: 11, fontWeight: '600', color: COLORS.textSecondary, textAlign: 'center' },
   temaNombreActivo: { color: COLORS.primary },
   temaCheck:        { fontSize: 12, color: COLORS.primary, fontWeight: '800', marginTop: 2 },
-  // Horarios por día
+  // Horarios por dÃ­a
   diaRow:            { backgroundColor: COLORS.white, borderRadius: 12, borderWidth: 1, borderColor: COLORS.grayMid, padding: 12, marginBottom: 8 },
   diaHeader:         { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   diaNombre:         { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },

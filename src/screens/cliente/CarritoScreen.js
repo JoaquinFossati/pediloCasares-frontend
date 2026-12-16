@@ -186,7 +186,7 @@ const CarritoScreen = ({ navigation }) => {
         contentContainerStyle={{ paddingBottom: 160 + Math.max(0, bottomInset) }}
       />
 
-      <View style={[styles.footer, { padding: 20, paddingBottom: Math.max(20, bottomInset + 12) }]}>
+      <View style={[styles.footer, { padding: 20, paddingBottom: getBottomContentPadding(bottomInset, 20) }]}>
         <View style={styles.subtotalRow}>
           <Text style={styles.subtotalLabel}>Subtotal</Text>
           <Text style={styles.subtotalVal}>${fp(subtotal)}</Text>
