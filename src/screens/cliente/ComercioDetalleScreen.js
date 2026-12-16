@@ -134,13 +134,13 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
 
   // precioVariable products: no per-product counter, no unidades limit, no media
   const permiteMedia  = !precioVariable && producto.permiteMedia === true;
-  const maxUnidades   = !precioVariable  (producto.unidadesMaximas || null) : null;
-  const maxEfectivo   = maxUnidades !== null  Math.ceil(maxUnidades * numProductos) : null;
+  const maxUnidades   = !precioVariable ? (producto.unidadesMaximas || null) : null;
+  const maxEfectivo   = maxUnidades !== null ? Math.ceil(maxUnidades * numProductos) : null;
   const total         = Object.values(cantidades).reduce((s, c) => s + c, 0);
   const precio        = parseFloat(producto.precio || 0);
-  const restantes     = maxEfectivo !== null  maxEfectivo - total : null;
+  const restantes     = maxEfectivo !== null ? (maxEfectivo - total) : null;
   const agotado       = maxEfectivo !== null && total >= maxEfectivo;
-  const minProductos  = permiteMedia  0.5 : 1;
+  const minProductos  = permiteMedia ? 0.5 : 1;
 
   // Total calculado para productos con precio por variante
   const totalPrecioVariable = precioVariable
