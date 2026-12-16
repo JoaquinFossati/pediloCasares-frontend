@@ -10,6 +10,7 @@ import { faTrashCan, faCartShopping, faShop, faNoteSticky, faArrowLeft } from '@
 import { useCart } from '../../context/CartContext';
 import { comerciosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
+import { getBottomContentPadding } from '../../utils/layout';
 
 // Formatea un valor de peso con su unidad de forma legible
 const formatPeso = (valor, unidad) => {

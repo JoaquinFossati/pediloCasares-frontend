@@ -9,6 +9,7 @@ import * as Location from 'expo-location';
 import { useCart } from '../../context/CartContext';
 import { pedidosAPI, usuariosAPI, cuponesAPI, comerciosAPI } from '../../api';
 import { COLORS, fp, BILLETERAS } from '../../constants';
+import { getBottomContentPadding } from '../../utils/layout';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faMoneyBills, faMobileScreen, faMotorcycle, faPersonWalking, faBolt, faCalendarDays, faMapLocationDot, faNoteSticky, faClock, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
