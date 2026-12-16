@@ -221,6 +221,7 @@ const CheckoutScreen = ({ navigation }) => {
       numeroPedido: data.numeroPedido,
       metodoPago:   payload.metodoPago,
       billetera:    payload.billetera || null,
+      pagoEstado:   data.pagoEstado || null,
       total:        parseFloat(data.total) || total,
     });
   };
@@ -337,7 +338,7 @@ const CheckoutScreen = ({ navigation }) => {
           {sinDelivery && (
             <View style={styles.sinDeliveryBanner}>
               <Text style={styles.sinDeliveryTxt}>
-                âš ï¸ No hay repartidores disponibles en este momento. Podés igualmente hacer el pedido, pero puede demorar en ser tomado.
+                ⚠️ No hay repartidores disponibles en este momento. Podés igualmente hacer el pedido, pero puede demorar en ser tomado.
               </Text>
             </View>
           )}
@@ -631,15 +632,15 @@ const CheckoutScreen = ({ navigation }) => {
               onPress={() => setMetodoPago('transferencia')}
             >
               <FontAwesomeIcon icon={faMobileScreen} size={26} color={metodoPago === 'transferencia' ? COLORS.primary : COLORS.gray} style={{ marginBottom: 6 }} />
-              <Text style={[styles.tipoLabel, metodoPago === 'transferencia' && styles.tipoLabelActive]}>Online</Text>
-              <Text style={[styles.tipoSublabel, metodoPago === 'transferencia' && { color: COLORS.primary + '99' }]}>MP / Transferencia</Text>
+              <Text style={[styles.tipoLabel, metodoPago === 'transferencia' && styles.tipoLabelActive]}>Transferencia</Text>
+              <Text style={[styles.tipoSublabel, metodoPago === 'transferencia' && { color: COLORS.primary + '99' }]}>Alias / CBU</Text>
             </TouchableOpacity>
           </View>
 
           {/* Nivel 2 — Selector de billetera */}
           {metodoPago === 'transferencia' && (
             <>
-              <Text style={styles.billeteraLabel}>Elegí cómo pagás:</Text>
+              <Text style={styles.billeteraLabel}>Elegí desde dónde transferís:</Text>
               <View style={styles.billeterasGrid}>
                 {BILLETERAS.map(b => (
                   <TouchableOpacity
@@ -659,6 +660,9 @@ const CheckoutScreen = ({ navigation }) => {
                 ))}
               </View>
               {errors.billetera ? <Text style={styles.errorText}>{errors.billetera}</Text> : null}
+              <Text style={styles.transferHint}>
+                Vas a transferir manualmente a nuestro alias/CBU. El pedido se prepara cuando confirmemos la transferencia.
+              </Text>
             </>
           )}
         </View>
@@ -729,6 +733,7 @@ const styles = StyleSheet.create({
   billeteraEmoji:   { fontSize: 22, marginBottom: 4 },
   billeteraName:    { fontSize: 11, fontWeight: '600', color: COLORS.textPrimary, textAlign: 'center' },
   billeteraDesc:    { fontSize: 10, color: COLORS.textSecondary, textAlign: 'center', marginTop: 2 },
+  transferHint:     { fontSize: 12, color: COLORS.textSecondary, marginTop: 10, lineHeight: 17 },
   footer:         { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: COLORS.white, elevation: 8 },
   confirmBtn:     { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
   confirmBtnDisabled: { opacity: 0.6 },

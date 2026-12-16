@@ -3,15 +3,18 @@ import {
   View, Text, TouchableOpacity, StyleSheet,
   ScrollView, Alert, ActivityIndicator, Share, Linking,
 } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { pagosAPI } from '../../api';
 import { COLORS, fp, BILLETERAS } from '../../constants';
 
 const PedidoConfirmadoScreen = ({ route, navigation }) => {
-  const { pedidoId, numeroPedido, metodoPago, billetera, total } = route.params || {};
-  const [loadingMP, setLoadingMP] = useState(false);
-  const [cuenta, setCuenta]         = useState(null);
-  const [cuentaError, setCuentaError] = useState(false);
+  const { pedidoId, numeroPedido, metodoPago, billetera, pagoEstado, total } = route.params || {};
+  const [cuenta, setCuenta]             = useState(null);
+  const [cuentaError, setCuentaError]   = useState(false);
+  const [copiado, setCopiado]           = useState('');
+  const [informando, setInformando]     = useState(false);
+  const [informado, setInformado]       = useState(pagoEstado === 'informado' || pagoEstado === 'pagado');
 
   useEffect(() => {
     let mounted = true;
@@ -23,27 +26,26 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
 
   const billetera_info = BILLETERAS.find(b => b.id === billetera);
 
-  // ── MercadoPago: abre el link de pago en el browser ──────────────────
-  const pagarConMP = async () => {
-    setLoadingMP(true);
+  const copiar = async (texto, etiqueta) => {
+    if (!texto) return;
+    await Clipboard.setStringAsync(String(texto));
+    setCopiado(`${etiqueta} copiado`);
+    setTimeout(() => setCopiado(''), 2500);
+  };
+
+  // Abre MercadoPago (app o web) y deja el alias copiado para pegarlo en Transferir.
+  const abrirMercadoPago = async () => {
+    if (cuenta?.alias) {
+      await Clipboard.setStringAsync(cuenta.alias);
+      setCopiado('Alias copiado');
+    }
     try {
-      const { data } = await pagosAPI.crearPreferenciaMP(pedidoId);
-      // En DEV usamos sandbox, en producción usamos el link real
-      const url = __DEV__ ? data.sandboxInitPoint : data.initPoint;
-      const supported = await Linking.canOpenURL(url);
-      if (supported) {
-        await Linking.openURL(url);
-      } else {
-        Alert.alert('Error', 'No se pudo abrir MercadoPago. Instalá la app o intentá desde el browser.');
-      }
-    } catch (err) {
-      Alert.alert('Error', err.response?.data?.error || 'No se pudo generar el link de pago.');
-    } finally {
-      setLoadingMP(false);
+      await Linking.openURL('https://www.mercadopago.com.ar/');
+    } catch {
+      Alert.alert('No se pudo abrir MercadoPago', 'Abrí la app y transferí al alias copiado.');
     }
   };
 
-  // ── Transferencia: comparte los datos bancarios ───────────────────────
   const compartirDatos = async () => {
     if (!cuenta?.alias) {
       return Alert.alert(
@@ -55,27 +57,42 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
       await Share.share({
         title: 'Datos para transferir',
         message:
-          `Pedido #${numeroPedido} — Pintó\n\n` +
+          `Pedido #${numeroPedido} - Pintó\n\n` +
           `Alias: ${cuenta.alias}\n` +
           `CBU/CVU: ${cuenta.cbu || '-'}\n` +
           `Titular: ${cuenta.titular || '-'}\n` +
+          `Banco: ${cuenta.banco || '-'}\n` +
           `Monto: $${fp(total)}\n\n` +
           `Guardá el comprobante una vez que hagas la transferencia.`,
       });
     } catch {}
   };
 
-  // ── Render ────────────────────────────────────────────────────────────
+  const yaTransferi = async () => {
+    if (informado || informando) return;
+    setInformando(true);
+    try {
+      await pagosAPI.informarTransferencia(pedidoId);
+      setInformado(true);
+      Alert.alert(
+        'Transferencia informada',
+        'Le avisamos al comercio que ya transferiste. El pedido se prepara cuando confirmen el pago.'
+      );
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo avisar la transferencia. Intentá de nuevo.');
+    } finally {
+      setInformando(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
-        {/* Header */}
         <Text style={styles.emoji}>🎉</Text>
         <Text style={styles.title}>¡Pedido confirmado!</Text>
         <Text style={styles.numero}>#{numeroPedido}</Text>
 
-        {/* ── Efectivo ── */}
         {metodoPago === 'efectivo' && (
           <View style={styles.infoCard}>
             <Text style={styles.infoCardEmoji}>💵</Text>
@@ -86,51 +103,30 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        {/* ── MercadoPago ── */}
-        {metodoPago === 'transferencia' && billetera === 'mercadopago' && (
-          <View style={styles.infoCard}>
-            <Text style={styles.infoCardEmoji}>💚</Text>
-            <Text style={styles.infoCardTitle}>Completá el pago con MercadoPago</Text>
-            <Text style={styles.infoCardSub}>
-              El comercio empezará a preparar tu pedido una vez confirmado el pago.
-            </Text>
-            <TouchableOpacity
-              style={[styles.mpBtn, loadingMP && { opacity: 0.6 }]}
-              onPress={pagarConMP}
-              disabled={loadingMP}
-            >
-              {loadingMP
-                ? <ActivityIndicator color={COLORS.white} />
-                : <Text style={styles.mpBtnTxt}>💚  Pagar ahora →</Text>
-              }
-            </TouchableOpacity>
-            <Text style={styles.mpNote}>
-              Serás redirigido a MercadoPago para completar el pago de forma segura.
-            </Text>
-          </View>
-        )}
-
-        {/* ── Transferencia bancaria (cualquier otra billetera) ── */}
-        {metodoPago === 'transferencia' && billetera && billetera !== 'mercadopago' && (
+        {metodoPago === 'transferencia' && (
           <View style={styles.infoCard}>
             <Text style={styles.infoCardEmoji}>{billetera_info?.emoji || '💳'}</Text>
             <Text style={styles.infoCardTitle}>
               Transferí desde {billetera_info?.label || 'tu banco'}
             </Text>
             <Text style={styles.infoCardSub}>
-              El comercio comenzará a preparar tu pedido una vez verificado el pago.
+              El comercio comenzará a preparar tu pedido cuando confirmemos la transferencia.
             </Text>
 
-            {/* Datos bancarios (se cargan desde el backend, nunca del bundle) */}
             {cuenta ? (
               <View style={styles.transferBox}>
-                <DataRow label="Alias"   value={cuenta.alias   || '-'} />
-                <DataRow label="CBU/CVU" value={cuenta.cbu     || '-'} mono />
+                <DataRow label="Alias"   value={cuenta.alias || '-'}           onCopy={() => copiar(cuenta.alias, 'Alias')} />
+                <DataRow label="CBU/CVU" value={cuenta.cbu || '-'}             mono onCopy={() => copiar(cuenta.cbu, 'CBU/CVU')} />
                 <DataRow label="Titular" value={cuenta.titular || '-'} />
-                <DataRow label="Banco"   value={cuenta.banco   || '-'} />
+                <DataRow label="Banco"   value={cuenta.banco || '-'} />
                 <View style={styles.montoRow}>
                   <Text style={styles.montoLabel}>Monto a transferir</Text>
-                  <Text style={styles.montoVal}>${fp(total)}</Text>
+                  <View style={styles.montoRight}>
+                    <Text style={styles.montoVal}>${fp(total)}</Text>
+                    <TouchableOpacity style={styles.copyBtn} onPress={() => copiar(Math.round(parseFloat(total) || 0), 'Monto')}>
+                      <Text style={styles.copyBtnTxt}>Copiar</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               </View>
             ) : (
@@ -141,22 +137,52 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
               </Text>
             )}
 
+            {copiado ? <Text style={styles.copiadoTxt}>✓ {copiado}</Text> : null}
+
+            {billetera === 'mercadopago' && (
+              <TouchableOpacity
+                style={styles.mpBtn}
+                onPress={abrirMercadoPago}
+                disabled={!cuenta}
+              >
+                <Text style={styles.mpBtnTxt}>Abrir MercadoPago</Text>
+              </TouchableOpacity>
+            )}
+
             <TouchableOpacity style={styles.shareBtn} onPress={compartirDatos} disabled={!cuenta}>
-              <Text style={styles.shareBtnTxt}>📋  Compartir datos</Text>
+              <Text style={styles.shareBtnTxt}>Compartir datos</Text>
             </TouchableOpacity>
 
+            {informado ? (
+              <View style={styles.informadoBox}>
+                <Text style={styles.informadoTxt}>
+                  ✓ Transferencia informada. Estamos esperando la confirmación del pago.
+                </Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={[styles.doneBtn, (!cuenta || informando) && { opacity: 0.6 }]}
+                onPress={yaTransferi}
+                disabled={!cuenta || informando}
+              >
+                {informando
+                  ? <ActivityIndicator color={COLORS.white} />
+                  : <Text style={styles.doneBtnTxt}>Ya transferí</Text>
+                }
+              </TouchableOpacity>
+            )}
+
             <Text style={styles.transferNote}>
-              📌 Guardá el comprobante. El pago será verificado manualmente por el comercio.
+              Guardá el comprobante. El pago será verificado por el comercio antes de preparar el pedido.
             </Text>
           </View>
         )}
 
-        {/* Acciones */}
         <TouchableOpacity
           style={styles.trackBtn}
           onPress={() => navigation.replace('Tracking', { pedidoId })}
         >
-          <Text style={styles.trackBtnText}>📍 Seguir pedido</Text>
+          <Text style={styles.trackBtnText}>Seguir pedido</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -171,47 +197,61 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
   );
 };
 
-// Fila de dato bancario
-const DataRow = ({ label, value, mono }) => (
+// Fila de dato bancario con botón opcional para copiar
+const DataRow = ({ label, value, mono, onCopy }) => (
   <View style={styles.dataRow}>
     <Text style={styles.dataLabel}>{label}</Text>
-    <Text style={[styles.dataValue, mono && styles.dataValueMono]}>{value}</Text>
+    <View style={styles.dataRight}>
+      <Text style={[styles.dataValue, mono && styles.dataValueMono]}>{value}</Text>
+      {onCopy && typeof value === 'string' && value !== '-' && (
+        <TouchableOpacity style={styles.copyBtn} onPress={onCopy}>
+          <Text style={styles.copyBtnTxt}>Copiar</Text>
+        </TouchableOpacity>
+      )}
+    </View>
   </View>
 );
 
 const styles = StyleSheet.create({
   container:      { flex: 1, backgroundColor: COLORS.background },
-  content:        { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 28, paddingBottom: 40 },
-  emoji:          { fontSize: 72, marginBottom: 8 },
+  content:        { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24, paddingBottom: 40 },
+  emoji:          { fontSize: 64, marginBottom: 8 },
   title:          { fontSize: 26, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center' },
-  numero:         { fontSize: 20, fontWeight: '700', color: COLORS.primary, marginTop: 6, marginBottom: 24 },
+  numero:         { fontSize: 20, fontWeight: '700', color: COLORS.primary, marginTop: 6, marginBottom: 22 },
 
-  // Card de info de pago
-  infoCard:       { width: '100%', backgroundColor: COLORS.white, borderRadius: 20, padding: 20, alignItems: 'center', elevation: 3, marginBottom: 24 },
+  infoCard:       { width: '100%', backgroundColor: COLORS.white, borderRadius: 20, padding: 20, alignItems: 'center', elevation: 3, marginBottom: 22 },
   infoCardEmoji:  { fontSize: 40, marginBottom: 8 },
   infoCardTitle:  { fontSize: 16, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center', marginBottom: 6 },
   infoCardSub:    { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 19, marginBottom: 16 },
 
-  // MercadoPago
-  mpBtn:          { backgroundColor: '#009EE3', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 28, alignItems: 'center', width: '100%', marginBottom: 10 },
-  mpBtnTxt:       { color: COLORS.white, fontSize: 16, fontWeight: '800' },
-  mpNote:         { fontSize: 11, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 16 },
-
-  // Transferencia
-  transferBox:    { width: '100%', backgroundColor: COLORS.background, borderRadius: 12, padding: 14, marginBottom: 12 },
-  dataRow:        { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: COLORS.grayMid },
+  transferBox:    { width: '100%', backgroundColor: COLORS.background, borderRadius: 12, padding: 14, marginBottom: 10 },
+  dataRow:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: COLORS.grayMid, gap: 8 },
+  dataRight:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexShrink: 1, gap: 8 },
   dataLabel:      { fontSize: 13, color: COLORS.textSecondary, fontWeight: '500' },
-  dataValue:      { fontSize: 13, color: COLORS.textPrimary, fontWeight: '600', maxWidth: '60%', textAlign: 'right' },
+  dataValue:      { fontSize: 13, color: COLORS.textPrimary, fontWeight: '600', textAlign: 'right', flexShrink: 1 },
   dataValueMono:  { fontFamily: 'monospace', fontSize: 12, letterSpacing: 0.5 },
-  montoRow:       { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 10, marginTop: 4 },
+  copyBtn:        { backgroundColor: COLORS.primary + '18', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  copyBtnTxt:     { fontSize: 11, fontWeight: '700', color: COLORS.primary },
+  montoRow:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, marginTop: 4, gap: 8 },
   montoLabel:     { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary },
+  montoRight:     { flexDirection: 'row', alignItems: 'center', gap: 8 },
   montoVal:       { fontSize: 18, fontWeight: '900', color: COLORS.primary },
 
-  shareBtn:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 20, width: '100%', marginBottom: 12 },
+  copiadoTxt:     { fontSize: 12, fontWeight: '700', color: COLORS.success, marginBottom: 10 },
+
+  mpBtn:          { backgroundColor: '#009EE3', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', width: '100%', marginBottom: 10 },
+  mpBtnTxt:       { color: COLORS.white, fontSize: 16, fontWeight: '800' },
+
+  shareBtn:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 20, width: '100%', marginBottom: 10 },
   shareBtnTxt:    { color: COLORS.primary, fontWeight: '700', fontSize: 14 },
+
+  doneBtn:        { backgroundColor: COLORS.success, borderRadius: 14, paddingVertical: 14, alignItems: 'center', width: '100%', marginBottom: 12 },
+  doneBtnTxt:     { color: COLORS.white, fontSize: 16, fontWeight: '800' },
+  informadoBox:   { backgroundColor: COLORS.success + '15', borderRadius: 12, padding: 12, width: '100%', marginBottom: 12 },
+  informadoTxt:   { color: COLORS.success, fontSize: 13, fontWeight: '700', textAlign: 'center', lineHeight: 19 },
+
   transferNote:   { fontSize: 12, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 17 },
 
-  // Botones de acción
   trackBtn:       { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 32, width: '100%', alignItems: 'center', marginBottom: 12 },
   trackBtnText:   { color: COLORS.white, fontSize: 16, fontWeight: '800' },
   homeBtn:        { paddingVertical: 14, width: '100%', alignItems: 'center' },

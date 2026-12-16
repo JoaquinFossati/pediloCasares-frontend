@@ -145,6 +145,7 @@ export const cuponesAPI = {
 export const pagosAPI = {
   infoCuenta:         ()          => api.get('/pagos/info-cuenta'),
   crearPreferenciaMP: (pedidoId)  => api.post('/pagos/mp/preferencia', { pedidoId }),
+  informarTransferencia: (pedidoId) => api.patch(`/pagos/${pedidoId}/informar-transferencia`),
   confirmarManual:    (pedidoId)  => api.patch(`/pagos/${pedidoId}/confirmar`),
   rechazarManual:     (pedidoId)  => api.patch(`/pagos/${pedidoId}/rechazar`),
 };

@@ -36,7 +36,7 @@ export const labelPago = (mp, billetera) => {
 // Se obtienen desde GET /api/pagos/info-cuenta, que lee las variables
 // CUENTA_CBU, CUENTA_ALIAS, CUENTA_TITULAR y CUENTA_BANCO del backend.
 export const BILLETERAS = [
-  { id: 'mercadopago',  label: 'MercadoPago',  emoji: '💚', color: '#009EE3', desc: 'Link de pago seguro' },
+  { id: 'mercadopago',  label: 'MercadoPago',  emoji: '💚', color: '#009EE3', desc: 'Transferir a alias/CBU' },
   { id: 'banco_nacion', label: 'Banco Nación', emoji: '🏛️', color: '#003BA5', desc: 'CBU / QR' },
   { id: 'cuenta_dni',   label: 'Cuenta DNI',   emoji: '🪪', color: '#7B3FA0', desc: 'App Banco Provincia' },
   { id: 'naranjax',     label: 'Naranja X',    emoji: '🟠', color: '#FF6900', desc: 'CVU / alias' },

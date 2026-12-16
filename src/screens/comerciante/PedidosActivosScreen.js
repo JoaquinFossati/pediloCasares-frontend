@@ -115,6 +115,11 @@ const PedidoCard = ({ pedido, onCambiarEstado, onCancelar, onChat, onCodigoRetir
                 <Text style={styles.pagoBadgeTxt}>⏳ Sin confirmar</Text>
               </View>
             )}
+            {pedido.pagoEstado === 'informado' && (
+              <View style={[styles.pagoBadge, { backgroundColor: COLORS.primary + '20' }]}>
+                <Text style={[styles.pagoBadgeTxt, { color: COLORS.primary }]}>📩 Transferencia informada</Text>
+              </View>
+            )}
             {pedido.pagoEstado === 'pagado' && (
               <View style={[styles.pagoBadge, { backgroundColor: COLORS.success + '20' }]}>
                 <Text style={[styles.pagoBadgeTxt, { color: COLORS.success }]}>✅ Pagado</Text>
@@ -318,10 +323,12 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
                     styles.detalleResumenVal,
                     pedido.pagoEstado === 'pagado' ? { color: COLORS.success, fontWeight: '700' } :
                     pedido.pagoEstado === 'rechazado' ? { color: COLORS.error, fontWeight: '700' } :
+                    pedido.pagoEstado === 'informado' ? { color: COLORS.primary, fontWeight: '700' } :
                     { color: COLORS.warning, fontWeight: '700' },
                   ]}>
                     {pedido.pagoEstado === 'pagado' ? '✅ Confirmado' :
-                     pedido.pagoEstado === 'rechazado' ? '❌ Rechazado' : '⏳ Pendiente'}
+                     pedido.pagoEstado === 'rechazado' ? '❌ Rechazado' :
+                     pedido.pagoEstado === 'informado' ? '📩 Transferencia informada' : '⏳ Pendiente'}
                   </Text>
                 </View>
               )}
@@ -359,7 +366,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
             )}
 
             {/* Confirmar pago manual (transferencia pendiente) */}
-            {pedido.metodoPago === 'transferencia' && pedido.pagoEstado === 'pendiente' && (
+            {pedido.metodoPago === 'transferencia' && (pedido.pagoEstado === 'pendiente' || pedido.pagoEstado === 'informado') && (
               <TouchableOpacity
                 style={[styles.detalleAccionBtn, { backgroundColor: COLORS.success, flex: 1 }]}
                 onPress={() => { onClose(); onConfirmarPago(pedido.id); }}
@@ -468,11 +475,13 @@ const PedidosActivosScreen = ({ navigation }) => {
       socket = await connect();
       if (!socket) return;
       socket.on('pedido:nuevo', () => fetchPedidos());
+      socket.on('pago:informado', () => fetchPedidos());
     };
     setupSocket();
     return () => {
       clearInterval(interval);
       socket?.off('pedido:nuevo');
+      socket?.off('pago:informado');
       disconnect();
     };
   }, []));
