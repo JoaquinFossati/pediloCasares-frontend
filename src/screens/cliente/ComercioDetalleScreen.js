@@ -41,10 +41,10 @@ const formatPeso = (valor, unidad) => {
   if (isNaN(num)) return `0 ${unidad || ''}`;
   // kg/lt con valor < 1 -> mostrar en g/ml
   if ((unidad === 'kg' || unidad === 'L') && num > 0 && num < 1) {
-    const sub = unidad === 'kg'  'g' : 'ml';
+    const sub = unidad === 'kg' ? 'g' : 'ml';
     return `${Math.round(num * 1000)} ${sub}`;
   }
-  const str = num % 1 === 0  String(num) : parseFloat(num.toFixed(3)).toString();
+  const str = num % 1 === 0 ? String(num) : parseFloat(num.toFixed(3)).toString();
   return `${str} ${unidad || ''}`;
 };
 
