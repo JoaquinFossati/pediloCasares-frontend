@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer } from 'react';
+﻿import React, { createContext, useContext, useReducer } from 'react';
 
 const CartContext = createContext(null);
 
@@ -34,7 +34,7 @@ const reducer = (state, action) => {
           ),
         };
       }
-      // Nuevo ítem
+      // Nuevo Ã­tem
       return {
         ...state, comercioId, comercioNombre, costoEnvio, comisionPorcentaje,
         items: [...state.items, { ...producto, cantidad, variantes }],
@@ -74,9 +74,9 @@ const reducer = (state, action) => {
 export const CartProvider = ({ children }) => {
   const [state, dispatch] = useReducer(reducer, initialState);
 
-  const subtotal = state.items.reduce((acc, i) => acc + parseFloat(i.precio) * i.cantidad, 0);
+  const subtotal = state.items.reduce((acc, i) => acc + (parseFloat(i.precio) || 0) * (Number(i.cantidad) || 0), 0);
   // Items por peso cuentan como 1 en el badge (para no mostrar "0.5 items")
-  const totalItems = state.items.reduce((acc, i) => acc + (i.vendePorPeso ? 1 : i.cantidad), 0);
+  const totalItems = state.items.reduce((acc, i) => acc + (i.vendePorPeso ? 1 : (Number(i.cantidad) || 0)), 0);
 
   const addItem    = (producto, comercioId, comercioNombre, costoEnvio = 0, cantidad = 1, variantes = null, comisionPorcentaje = 0) =>
     dispatch({ type: 'ADD_ITEM', payload: { producto, comercioId, comercioNombre, costoEnvio, comisionPorcentaje, cantidad, variantes } });

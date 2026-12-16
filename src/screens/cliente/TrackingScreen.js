@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator,
   Modal, TextInput, Alert,
@@ -8,7 +8,7 @@ import { io } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';
 import MapView, { Marker } from 'react-native-maps';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faShop, faMotorcycle, faPersonWalking, faCalendarDays, faMapLocationDot, faPenToSquare } from '@fortawesome/free-solid-svg-icons';
+import { faShop, faMotorcycle, faPersonWalking, faCalendarDays, faMapLocationDot, faPenToSquare, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI } from '../../api';
 import { COLORS, WS_URL } from '../../constants';
 
@@ -21,7 +21,7 @@ const PASO_LABEL = {
   entregado:  'Entregado',
 };
 const PASO_EMOJI = {
-  pendiente:  '📋',
+  pendiente:  '📦',
   preparando: '👨‍🍳',
   listo:      '✅',
   en_entrega: '🛵',
@@ -55,7 +55,7 @@ const TrackingScreen = ({ route, navigation }) => {
   const socketRef  = useRef(null);
   const mapRef     = useRef(null);
 
-  // La cámara sigue al delivery a medida que llegan nuevas posiciones.
+  // La cÃ¡mara sigue al delivery a medida que llegan nuevas posiciones.
   useEffect(() => {
     if (!deliveryPos || !mapRef.current) return;
     mapRef.current.animateToRegion(
@@ -133,10 +133,10 @@ const TrackingScreen = ({ route, navigation }) => {
   }, [fetchPedido]);
 
   const cancelarPedido = () => {
-    Alert.alert('Cancelar pedido', '¿Seguro que querés cancelar este pedido?', [
+    Alert.alert('Cancelar pedido', 'Â¿Seguro que querÃ©s cancelar este pedido?', [
       { text: 'No, volver', style: 'cancel' },
       {
-        text: 'Sí, cancelar', style: 'destructive',
+        text: 'SÃ­, cancelar', style: 'destructive',
         onPress: async () => {
           setCancelando(true);
           try {
@@ -154,7 +154,7 @@ const TrackingScreen = ({ route, navigation }) => {
 
   const enviarCalificacion = async () => {
     if (starDelivery === 0 && starComercio === 0) {
-      Alert.alert('Calificá al menos uno', 'Tocá las estrellas del delivery o del comercio.');
+      Alert.alert('CalificÃ¡ al menos uno', 'TocÃ¡ las estrellas del delivery o del comercio.');
       return;
     }
     setEnviando(true);
@@ -166,7 +166,7 @@ const TrackingScreen = ({ route, navigation }) => {
       });
       setModalVisible(false);
     } catch {
-      Alert.alert('Error', 'No se pudo guardar la calificación. Intentá de nuevo.');
+      Alert.alert('Error', 'No se pudo guardar la calificaciÃ³n. IntentÃ¡ de nuevo.');
     } finally {
       setEnviando(false);
     }
@@ -199,7 +199,7 @@ const TrackingScreen = ({ route, navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Seguimiento</Text>
         {pedido && (
@@ -227,9 +227,9 @@ const TrackingScreen = ({ route, navigation }) => {
 
         {!esRetiro && pedido.codigoEntrega && !entregado && !cancelado && (
           <View style={styles.codigoEntregaCard}>
-            <Text style={styles.codigoEntregaLabel}>Tu código de entrega</Text>
+            <Text style={styles.codigoEntregaLabel}>Tu cÃ³digo de entrega</Text>
             <Text style={styles.codigoEntregaNum}>{pedido.codigoEntrega}</Text>
-            <Text style={styles.codigoEntregaHint}>Dáselo al repartidor cuando llegue a tu puerta</Text>
+            <Text style={styles.codigoEntregaHint}>DÃ¡selo al repartidor cuando llegue a tu puerta</Text>
           </View>
         )}
 
@@ -253,11 +253,11 @@ const TrackingScreen = ({ route, navigation }) => {
             </View>
           )}
           {tiempoMax !== null && pedido.estado === 'preparando' && (
-            <Text style={styles.tiempoTxt}>⏱ Tiempo estimado: ~{tiempoMax} min</Text>
+            <Text style={styles.tiempoTxt}>â± Tiempo estimado: ~{tiempoMax} min</Text>
           )}
           {esRetiro && pedido.estado === 'listo' && (
             <View style={styles.listoRetiroBox}>
-              <Text style={styles.listoRetiroTxt}>¡Tu pedido está listo! Mostrá este código en el local:</Text>
+              <Text style={styles.listoRetiroTxt}>Â¡Tu pedido estÃ¡ listo! MostrÃ¡ este cÃ³digo en el local:</Text>
               <Text style={styles.listoRetiroCodigo}>{pedido.codigoEntrega}</Text>
             </View>
           )}
@@ -265,10 +265,10 @@ const TrackingScreen = ({ route, navigation }) => {
 
         {cancelado ? (
           <View style={styles.canceladoCard}>
-            <Text style={styles.canceladoEmoji}>❌</Text>
+            <Text style={styles.canceladoEmoji}>âŒ</Text>
             <Text style={styles.canceladoTitle}>Pedido cancelado</Text>
             {pedido.motivoCancelacion && (
-              <TouchableOpacity style={styles.motivoBtn} onPress={() => Alert.alert('Motivo de cancelación', pedido.motivoCancelacion)}>
+              <TouchableOpacity style={styles.motivoBtn} onPress={() => Alert.alert('Motivo de cancelaciÃ³n', pedido.motivoCancelacion)}>
                 <Text style={styles.motivoBtnTxt}>Ver motivo</Text>
               </TouchableOpacity>
             )}
@@ -313,7 +313,7 @@ const TrackingScreen = ({ route, navigation }) => {
 
         {['pendiente', 'preparando'].includes(pedido.estado) && (
           <TouchableOpacity style={styles.cancelarPedidoBtn} onPress={cancelarPedido} disabled={cancelando}>
-            <Text style={styles.cancelarPedidoBtnTxt}>{cancelando ? 'Cancelando...' : '✕ Cancelar pedido'}</Text>
+            <Text style={styles.cancelarPedidoBtnTxt}>{cancelando ? 'Cancelando...' : 'âœ• Cancelar pedido'}</Text>
           </TouchableOpacity>
         )}
 
@@ -322,7 +322,7 @@ const TrackingScreen = ({ route, navigation }) => {
           <View style={styles.trackingCard}>
             <View style={styles.trackingHeader}>
               <View style={styles.trackingDot} />
-              <Text style={styles.trackingTitle}>Tu delivery está en camino</Text>
+              <Text style={styles.trackingTitle}>Tu delivery estÃ¡ en camino</Text>
             </View>
             {deliveryPos ? (
               <View style={styles.mapWrap}>
@@ -341,7 +341,7 @@ const TrackingScreen = ({ route, navigation }) => {
                   <Marker
                     coordinate={{ latitude: deliveryPos.lat, longitude: deliveryPos.lng }}
                     title="Tu delivery"
-                    description="Posición en tiempo real"
+                    description="PosiciÃ³n en tiempo real"
                     pinColor={COLORS.primary}
                   />
                   {destino && (
@@ -354,11 +354,11 @@ const TrackingScreen = ({ route, navigation }) => {
                 </MapView>
                 <View style={styles.mapHintRow}>
                   <FontAwesomeIcon icon={faMotorcycle} size={14} color={COLORS.primary} />
-                  <Text style={styles.mapHintTxt}>El repartidor está en movimiento</Text>
+                  <Text style={styles.mapHintTxt}>El repartidor estÃ¡ en movimiento</Text>
                 </View>
               </View>
             ) : (
-              <Text style={styles.trackingEspera}>Esperando posición del repartidor...</Text>
+              <Text style={styles.trackingEspera}>Esperando posiciÃ³n del repartidor...</Text>
             )}
             {pedido.direccionEntrega && (
               <View style={styles.trackingDireccion}>
@@ -372,12 +372,12 @@ const TrackingScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        {/* Dirección de entrega (cuando no está en camino) */}
+        {/* DirecciÃ³n de entrega (cuando no estÃ¡ en camino) */}
         {!enCamino && !esRetiro && !cancelado && pedido.direccionEntrega && (
           <View style={styles.direccionCard}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
               <FontAwesomeIcon icon={faMapLocationDot} size={14} color={COLORS.primary} />
-              <Text style={[styles.direccionTitle, { marginBottom: 0 }]}>Dirección de entrega</Text>
+              <Text style={[styles.direccionTitle, { marginBottom: 0 }]}>DirecciÃ³n de entrega</Text>
             </View>
             <Text style={styles.direccionTxt}>{pedido.direccionEntrega}</Text>
           </View>
@@ -391,7 +391,7 @@ const TrackingScreen = ({ route, navigation }) => {
             </View>
             <Text style={styles.deliveryNombre}>{pedido.delivery.nombre}</Text>
             {pedido.delivery.rating != null && (
-              <Text style={styles.deliveryRating}>⭐ {pedido.delivery.rating.toFixed(1)}</Text>
+              <Text style={styles.deliveryRating}>â­ {pedido.delivery.rating.toFixed(1)}</Text>
             )}
           </View>
         )}
@@ -400,8 +400,8 @@ const TrackingScreen = ({ route, navigation }) => {
       <Modal visible={modalVisible} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>¡Pedido entregado!</Text>
-            <Text style={styles.modalSub}>¿Cómo estuvo tu experiencia?</Text>
+            <Text style={styles.modalTitle}>Â¡Pedido entregado!</Text>
+            <Text style={styles.modalSub}>Â¿CÃ³mo estuvo tu experiencia?</Text>
             {pedido?.deliveryId && (
               <View style={styles.ratingBlock}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -504,11 +504,11 @@ const styles = StyleSheet.create({
   trackingDireccion:     { borderTopWidth: 1, borderTopColor: COLORS.grayLight, paddingTop: 12 },
   trackingDireccionLabel:{ fontSize: 12, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 4 },
   trackingDireccionTxt:  { fontSize: 14, color: COLORS.textPrimary, fontWeight: '500' },
-  // Dirección fallback
+  // DirecciÃ³n fallback
   direccionCard:  { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, elevation: 2, marginBottom: 16 },
   direccionTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', marginBottom: 6 },
   direccionTxt:   { fontSize: 15, color: COLORS.textPrimary, fontWeight: '500' },
-  // Código entrega
+  // CÃ³digo entrega
   codigoEntregaCard:  { backgroundColor: '#EFF6FF', borderRadius: 16, padding: 20, elevation: 2, marginBottom: 16, alignItems: 'center', borderWidth: 2, borderColor: '#BFDBFE' },
   codigoEntregaLabel: { fontSize: 12, fontWeight: '700', color: '#1E40AF', textTransform: 'uppercase', marginBottom: 8 },
   codigoEntregaNum:   { fontSize: 48, fontWeight: '900', color: '#1D4ED8', letterSpacing: 12 },
@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
   deliveryTitle:  { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary, marginBottom: 8, textTransform: 'uppercase' },
   deliveryNombre: { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
   deliveryRating: { fontSize: 14, color: COLORS.textSecondary, marginTop: 4 },
-  // Modal calificación
+  // Modal calificaciÃ³n
   modalOverlay:   { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   modalCard:      { backgroundColor: COLORS.white, borderRadius: 20, padding: 24, width: '100%' },
   modalTitle:     { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center' },

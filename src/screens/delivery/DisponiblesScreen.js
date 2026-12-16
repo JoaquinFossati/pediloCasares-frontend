@@ -7,7 +7,7 @@ import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faMoneyBills, faMobileScreen, faMapLocationDot, faShop, faHouseChimney, faBox } from '@fortawesome/free-solid-svg-icons';
+import { faMoneyBills, faMobileScreen, faMapLocationDot, faShop, faHouseChimney, faBox, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI, walletAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
@@ -39,9 +39,9 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
           <Text style={ms.titulo}>#{pedido.numeroPedido}</Text>
           <ScrollView showsVerticalScrollIndicator={false}>
 
-          {/* MÃ©todo de pago */}
+          {/* Método de pago */}
           <View style={ms.row}>
-            <Text style={ms.label}>MÃ©todo de pago</Text>
+            <Text style={ms.label}>Método de pago</Text>
             <View style={[ms.pagoBadge, esEfectivo && ms.pagoBadgeEfectivo]}>
               <FontAwesomeIcon icon={esEfectivo ? faMoneyBills : faMobileScreen} size={12} color={esEfectivo ? '#65530F' : '#1E40AF'} style={{ marginRight: 4 }} />
               <Text style={[ms.pagoTxt, esEfectivo && ms.pagoTxtEfectivo]}>
@@ -61,7 +61,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
             </View>
           )}
 
-          {/* DirecciÃ³n comercio */}
+          {/* Dirección comercio */}
           {comercio && (
             <View style={ms.block}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faShop} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Comercio (punto de retiro)</Text></View>
@@ -72,7 +72,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
             </View>
           )}
 
-          {/* DirecciÃ³n destino */}
+          {/* Dirección destino */}
           <View style={ms.block}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faHouseChimney} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Destino (entrega)</Text></View>
             <Text style={ms.value}>{pedido.direccionEntrega}</Text>
@@ -100,7 +100,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
           {saldoInsuficiente && (
             <View style={ms.warningBox}>
               <Text style={ms.warningTxt}>
-                âš ï¸ Saldo insuficiente â€” necesitÃ¡s ${fp(saldoRequerido)} en tu billetera para tomar este pedido en efectivo
+                ⚠️ Saldo insuficiente — necesitás ${fp(saldoRequerido)} en tu billetera para tomar este pedido en efectivo
               </Text>
             </View>
           )}
@@ -117,7 +117,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
               onPress={() => { onClose(); onTomar(pedido.id); }}
               disabled={saldoInsuficiente}
             >
-              <Text style={ms.btnTomarTxt}>Tomar entrega â†’</Text>
+              <Text style={ms.btnTomarTxt}>Tomar entrega →</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -163,11 +163,11 @@ const PedidoDisponibleCard = ({ pedido, onVerDetalle, saldoPropio }) => {
       </View>
       {saldoInsuficiente && (
         <View style={styles.warningBox}>
-          <Text style={styles.warningTxt}>âš ï¸ Saldo insuficiente para tomar este pedido en efectivo</Text>
+          <Text style={styles.warningTxt}>⚠️ Saldo insuficiente para tomar este pedido en efectivo</Text>
         </View>
       )}
       <View style={styles.verDetalleBtnRow}>
-        <Text style={styles.verDetalleTxt}>Ver detalle y tomar â†’</Text>
+        <Text style={styles.verDetalleTxt}>Ver detalle y tomar →</Text>
       </View>
     </TouchableOpacity>
   );
@@ -224,7 +224,7 @@ const DisponiblesScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container} >
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>â†</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Pedidos disponibles</Text>
       </View>

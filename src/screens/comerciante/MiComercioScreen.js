@@ -7,7 +7,7 @@ import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import * as ImagePicker from 'expo-image-picker';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faShop, faStar, faSackDollar, faCamera } from '@fortawesome/free-solid-svg-icons';
+import { faShop, faStar, faSackDollar, faCamera, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { dashboardAPI, comerciosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
@@ -16,10 +16,10 @@ const TIPOS = ['Comida', 'Bebidas', 'Farmacia', 'Supermercado', 'Otros'];
 const DIAS = [
   { key: 'lunes',     label: 'Lunes' },
   { key: 'martes',    label: 'Martes' },
-  { key: 'miercoles', label: 'MiÃ©rcoles' },
+  { key: 'miercoles', label: 'Miércoles' },
   { key: 'jueves',    label: 'Jueves' },
   { key: 'viernes',   label: 'Viernes' },
-  { key: 'sabado',    label: 'SÃ¡bado' },
+  { key: 'sabado',    label: 'Sábado' },
   { key: 'domingo',   label: 'Domingo' },
 ];
 
@@ -31,12 +31,12 @@ const HORARIO_DEFAULT = DIAS.reduce((acc, { key }) => {
 // â”€â”€ Temas de color para el card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const TEMAS = [
   // Claros
-  { id: 'clasico',    nombre: 'ClÃ¡sico',    colorFondo: '#FFFFFF', colorTexto: '#212121', colorAccento: '#2D6CDF' },
+  { id: 'clasico',    nombre: 'Clásico',    colorFondo: '#FFFFFF', colorTexto: '#212121', colorAccento: '#2D6CDF' },
   { id: 'cielo',      nombre: 'Cielo',      colorFondo: '#EFF6FF', colorTexto: '#1E3A5F', colorAccento: '#2D6CDF' },
   { id: 'fresco',     nombre: 'Fresco',     colorFondo: '#F0FDF4', colorTexto: '#14532D', colorAccento: '#16A34A' },
   { id: 'menta',      nombre: 'Menta',      colorFondo: '#F0FDFA', colorTexto: '#134E4A', colorAccento: '#14B8A6' },
   { id: 'aurora',     nombre: 'Aurora',     colorFondo: '#FAF5FF', colorTexto: '#4A1D96', colorAccento: '#8B5CF6' },
-  { id: 'salmon',     nombre: 'SalmÃ³n',     colorFondo: '#FFF1F2', colorTexto: '#881337', colorAccento: '#F43F5E' },
+  { id: 'salmon',     nombre: 'Salmón',     colorFondo: '#FFF1F2', colorTexto: '#881337', colorAccento: '#F43F5E' },
   { id: 'miel',       nombre: 'Miel',       colorFondo: '#FFFBEB', colorTexto: '#713F12', colorAccento: '#D97706' },
   { id: 'pastel',     nombre: 'Pastel',     colorFondo: '#FDF4FF', colorTexto: '#701A75', colorAccento: '#E879F9' },
   { id: 'hielo',      nombre: 'Hielo',      colorFondo: '#F0F9FF', colorTexto: '#0C4A6E', colorAccento: '#0284C7' },
@@ -46,9 +46,9 @@ const TEMAS = [
   { id: 'naturaleza', nombre: 'Naturaleza', colorFondo: '#1B4332', colorTexto: '#FFFFFF', colorAccento: '#52B788' },
   { id: 'fuego',      nombre: 'Fuego',      colorFondo: '#7F1D1D', colorTexto: '#FFFFFF', colorAccento: '#FB923C' },
   { id: 'dorado',     nombre: 'Dorado',     colorFondo: '#78350F', colorTexto: '#FFFFFF', colorAccento: '#FCD34D' },
-  { id: 'cafe',       nombre: 'CafÃ©',       colorFondo: '#292524', colorTexto: '#FAFAF9', colorAccento: '#D97706' },
+  { id: 'cafe',       nombre: 'Café',       colorFondo: '#292524', colorTexto: '#FAFAF9', colorAccento: '#D97706' },
   { id: 'brasa',      nombre: 'Brasa',      colorFondo: '#1A0800', colorTexto: '#FFF8F0', colorAccento: '#F97316' },
-  { id: 'japon',      nombre: 'JapÃ³n',      colorFondo: '#0C0A09', colorTexto: '#FAFAF9', colorAccento: '#EF4444' },
+  { id: 'japon',      nombre: 'Japón',      colorFondo: '#0C0A09', colorTexto: '#FAFAF9', colorAccento: '#EF4444' },
   { id: 'vino',       nombre: 'Vino',       colorFondo: '#4A0522', colorTexto: '#FFF1F2', colorAccento: '#F43F5E' },
   { id: 'cerveza',    nombre: 'Cerveza',    colorFondo: '#431407', colorTexto: '#FFF7ED', colorAccento: '#EA580C' },
   { id: 'acero',      nombre: 'Acero',      colorFondo: '#1C1917', colorTexto: '#F5F5F4', colorAccento: '#F59E0B' },
@@ -60,7 +60,7 @@ const CardPreview = ({ form }) => {
   const txt     = form.colorTexto   || '#212121';
   const accento = form.colorAccento || COLORS.primary;
   const nombre  = form.nombre      || 'Nombre del comercio';
-  const desc    = form.descripcion || 'DescripciÃ³n del comercio';
+  const desc    = form.descripcion || 'Descripción del comercio';
 
   const Portada = ({ style, iconSize }) => form.foto
     ? <Image source={{ uri: form.foto }} style={style} resizeMode="cover" />
@@ -103,9 +103,9 @@ const CardPreview = ({ form }) => {
             <View style={pv.meta}>
               <FontAwesomeIcon icon={faStar} size={11} color={txt + '99'} style={{ marginRight: 2 }} />
               <Text style={[pv.metaItem, { color: txt + '99' }]}>4.8</Text>
-              <Text style={[pv.metaDot,  { color: txt + '55' }]}>Â·</Text>
+              <Text style={[pv.metaDot,  { color: txt + '55' }]}>·</Text>
               <FontAwesomeIcon icon={faSackDollar} size={11} color={txt + '99'} style={{ marginRight: 2 }} />
-              <Text style={[pv.metaItem, { color: txt + '99' }]}>EnvÃ­o $300</Text>
+              <Text style={[pv.metaItem, { color: txt + '99' }]}>Envío $300</Text>
             </View>
           </View>
         </View>
@@ -229,7 +229,7 @@ const MiComercioScreen = ({ navigation }) => {
   const subirLogo = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galerÃ­a para subir el logo.');
+      Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería para subir el logo.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -258,7 +258,7 @@ const MiComercioScreen = ({ navigation }) => {
   const subirFoto = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galerÃ­a para subir la foto.');
+      Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería para subir la foto.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -289,7 +289,7 @@ const MiComercioScreen = ({ navigation }) => {
     setGuardando(true);
     try {
       await comerciosAPI.actualizar(comercio.id, form);
-      Alert.alert('Â¡Guardado!', 'Los datos de tu comercio fueron actualizados.');
+      Alert.alert('¡Guardado!', 'Los datos de tu comercio fueron actualizados.');
       navigation.goBack();
     } catch (err) {
       Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar');
@@ -307,7 +307,7 @@ const MiComercioScreen = ({ navigation }) => {
   if (!comercio) return (
     <SafeAreaView style={styles.container}>
       <View style={styles.center}>
-        <Text style={styles.errorTxt}>No tenÃ©s un comercio asignado todavÃ­a.</Text>
+        <Text style={styles.errorTxt}>No tenÃ©s un comercio asignado todavía.</Text>
       </View>
     </SafeAreaView>
   );
@@ -316,7 +316,7 @@ const MiComercioScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>â†</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Mi comercio</Text>
         <TouchableOpacity onPress={guardar} disabled={guardando}>
@@ -406,18 +406,18 @@ const MiComercioScreen = ({ navigation }) => {
             />
           </CAMPO>
 
-          <CAMPO label="DirecciÃ³n" required>
+          <CAMPO label="Dirección" required>
             <TextInput
               style={[styles.input, errors.direccion && styles.inputError]}
               value={form.direccion}
               onChangeText={v => set('direccion', v)}
-              placeholder="Ej: Av. San MartÃ­n 450"
+              placeholder="Ej: Av. San Martín 450"
               placeholderTextColor={COLORS.gray}
             />
             {errors.direccion && <Text style={styles.errorTxt}>{errors.direccion}</Text>}
           </CAMPO>
 
-          <CAMPO label="TelÃ©fono">
+          <CAMPO label="Teléfono">
             <TextInput
               style={styles.input}
               value={form.telefono}
@@ -442,9 +442,9 @@ const MiComercioScreen = ({ navigation }) => {
             </View>
           </CAMPO>
 
-          {/* â”€â”€ Horarios por dÃ­a â”€â”€ */}
+          {/* â”€â”€ Horarios por día â”€â”€ */}
           <View style={styles.sectionDivider}>
-            <Text style={styles.sectionDividerTxt}>Horarios por dÃ­a</Text>
+            <Text style={styles.sectionDividerTxt}>Horarios por día</Text>
           </View>
 
           {DIAS.map(({ key, label }) => {
@@ -498,7 +498,7 @@ const MiComercioScreen = ({ navigation }) => {
           </View>
 
           <Text style={styles.temaHint}>
-            ElegÃ­ un tema para personalizar cÃ³mo aparece tu comercio en el inicio. El cambio se ve en la vista previa de arriba.
+            Elegí un tema para personalizar cÃ³mo aparece tu comercio en el inicio. El cambio se ve en la vista previa de arriba.
           </Text>
 
           <View style={styles.temasGrid}>
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
   temaNombre:       { fontSize: 11, fontWeight: '600', color: COLORS.textSecondary, textAlign: 'center' },
   temaNombreActivo: { color: COLORS.primary },
   temaCheck:        { fontSize: 12, color: COLORS.primary, fontWeight: '800', marginTop: 2 },
-  // Horarios por dÃ­a
+  // Horarios por día
   diaRow:            { backgroundColor: COLORS.white, borderRadius: 12, borderWidth: 1, borderColor: COLORS.grayMid, padding: 12, marginBottom: 8 },
   diaHeader:         { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   diaNombre:         { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },

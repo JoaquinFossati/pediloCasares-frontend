@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+﻿import React, { useState, useCallback } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity,
   ActivityIndicator, RefreshControl,
@@ -6,7 +6,7 @@ import {
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faUser, faShop, faMotorcycle, faKey } from '@fortawesome/free-solid-svg-icons';
+import { faUser, faShop, faMotorcycle, faKey, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { usuariosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
@@ -70,7 +70,7 @@ const AdminUsuarioDetalleScreen = ({ route, navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Perfil del usuario</Text>
         <View style={{ width: 30 }} />
@@ -121,7 +121,7 @@ const AdminUsuarioDetalleScreen = ({ route, navigation }) => {
             {usuario.rating > 0 && (
               <InfoRow
                 label="Calificación"
-                value={`⭐ ${Number(usuario.rating).toFixed(1)} (${usuario.numCalificaciones || 0})`}
+                value={`★ ${Number(usuario.rating).toFixed(1)} (${usuario.numCalificaciones || 0})`}
               />
             )}
             <InfoRow label="Alta en la app" value={formatFecha(usuario.createdAt)} />
@@ -134,7 +134,7 @@ const AdminUsuarioDetalleScreen = ({ route, navigation }) => {
               {usuario.direcciones.map((d) => (
                 <View key={d.id} style={styles.direccionRow}>
                   <Text style={styles.direccionNombre}>
-                    {d.nombre}{d.principal ? '  ·  Principal' : ''}
+                    {d.nombre}{d.principal ? '  Â·  Principal' : ''}
                   </Text>
                   <Text style={styles.direccionTxt}>{d.direccion}</Text>
                 </View>

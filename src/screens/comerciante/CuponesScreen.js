@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+﻿import React, { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   Alert, TextInput, Modal, KeyboardAvoidingView, Platform,
@@ -15,7 +15,7 @@ const FORM_VACIO = {
   valor: '', minimoCompra: '', usosMaximos: '', fechaVencimiento: '',
 };
 
-/* ─── Tarjeta de cupón ──────────────────────────────────────────── */
+/* â”€â”€â”€ Tarjeta de cupón â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const CuponCard = ({ cupon, onToggle, onDelete }) => {
   const vencido = cupon.fechaVencimiento && new Date() > new Date(cupon.fechaVencimiento);
   const agotado = cupon.usosMaximos !== null && cupon.usosActuales >= cupon.usosMaximos;
@@ -26,7 +26,7 @@ const CuponCard = ({ cupon, onToggle, onDelete }) => {
     <View style={[styles.card, (!cupon.activo || vencido || agotado) && styles.cardInactivo]}>
       <View style={styles.cardTop}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardCodigo}>🎟️ {cupon.codigo}</Text>
+          <Text style={styles.cardCodigo}>ðŸŽŸï¸ {cupon.codigo}</Text>
           {cupon.descripcion ? <Text style={styles.cardDescripcion}>{cupon.descripcion}</Text> : null}
         </View>
         <View style={[styles.estadoBadge, { backgroundColor: estadoColor + '20' }]}>
@@ -76,7 +76,7 @@ const CuponCard = ({ cupon, onToggle, onDelete }) => {
   );
 };
 
-/* ─── Screen principal ──────────────────────────────────────────── */
+/* â”€â”€â”€ Screen principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const CuponesScreen = ({ navigation }) => {
   const [cupones,       setCupones]       = useState([]);
   const [loading,       setLoading]       = useState(true);
@@ -185,7 +185,7 @@ const CuponesScreen = ({ navigation }) => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Cupones</Text>
         <TouchableOpacity style={styles.addBtn} onPress={abrirModal}>
@@ -205,7 +205,7 @@ const CuponesScreen = ({ navigation }) => {
           )}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyIcon}>🎟️</Text>
+              <Text style={styles.emptyIcon}>ðŸŽŸï¸</Text>
               <Text style={styles.emptyTitle}>Sin cupones todavía</Text>
               <Text style={styles.emptySub}>Creá un cupón para ofrecer descuentos a tus clientes</Text>
               <TouchableOpacity style={styles.emptyBtn} onPress={abrirModal}>
@@ -276,7 +276,7 @@ const CuponesScreen = ({ navigation }) => {
               />
               {errors.valor ? <Text style={ms.error}>{errors.valor}</Text> : null}
 
-              {/* Mínimo de compra */}
+              {/* MÃ­nimo de compra */}
               <Text style={ms.label}>Subtotal mínimo (opcional)</Text>
               <TextInput
                 style={ms.input}

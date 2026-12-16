@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
@@ -16,10 +16,10 @@ const ResetPasswordScreen = ({ navigation }) => {
 
   const validate = () => {
     const e = {};
-    if (codigo.length !== 6)          e.codigo   = 'El código tiene 6 dígitos';
-    if (!password)                    e.password  = 'Ingresá la nueva contraseña';
-    else if (password.length < 6)     e.password  = 'Mínimo 6 caracteres';
-    if (password !== password2)       e.password2 = 'Las contraseñas no coinciden';
+    if (codigo.length !== 6)          e.codigo   = 'El cÃ³digo tiene 6 dÃ­gitos';
+    if (!password)                    e.password  = 'IngresÃ¡ la nueva contraseÃ±a';
+    else if (password.length < 6)     e.password  = 'MÃ­nimo 6 caracteres';
+    if (password !== password2)       e.password2 = 'Las contraseÃ±as no coinciden';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -30,12 +30,12 @@ const ResetPasswordScreen = ({ navigation }) => {
     try {
       await authAPI.resetPassword({ token: codigo, password });
       Alert.alert(
-        '¡Contraseña actualizada!',
-        'Ya podés iniciar sesión con tu nueva contraseña.',
+        'Â¡ContraseÃ±a actualizada!',
+        'Ya podÃ©s iniciar sesiÃ³n con tu nueva contraseÃ±a.',
         [{ text: 'Ir al login', onPress: () => navigation.navigate('Login') }]
       );
     } catch (err) {
-      Alert.alert('Error', err.response?.data?.error || 'Código inválido o expirado');
+      Alert.alert('Error', err.response?.data?.error || 'CÃ³digo invÃ¡lido o expirado');
     } finally {
       setLoading(false);
     }
@@ -49,14 +49,14 @@ const ResetPasswordScreen = ({ navigation }) => {
             <Text style={styles.backText}>← Volver</Text>
           </TouchableOpacity>
 
-          <Text style={styles.emoji}>🔐</Text>
-          <Text style={styles.title}>Nueva contraseña</Text>
+          <Text style={styles.emoji}>ðŸ”</Text>
+          <Text style={styles.title}>Nueva contraseÃ±a</Text>
           <Text style={styles.subtitle}>
-            Ingresá el código de 6 dígitos que te enviamos por email y tu nueva contraseña.
+            IngresÃ¡ el cÃ³digo de 6 dÃ­gitos que te enviamos por email y tu nueva contraseÃ±a.
           </Text>
 
           <View style={styles.field}>
-            <Text style={styles.label}>Código de verificación</Text>
+            <Text style={styles.label}>CÃ³digo de verificaciÃ³n</Text>
             <TextInput
               style={[styles.input, styles.codigoInput, errors.codigo && styles.inputError]}
               value={codigo}
@@ -71,12 +71,12 @@ const ResetPasswordScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>Nueva contraseña</Text>
+            <Text style={styles.label}>Nueva contraseÃ±a</Text>
             <TextInput
               style={[styles.input, errors.password && styles.inputError]}
               value={password}
               onChangeText={v => { setPassword(v); setErrors(e => ({ ...e, password: undefined })); }}
-              placeholder="Mínimo 6 caracteres"
+              placeholder="MÃ­nimo 6 caracteres"
               placeholderTextColor={COLORS.gray}
               secureTextEntry
             />
@@ -84,12 +84,12 @@ const ResetPasswordScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>Repetir contraseña</Text>
+            <Text style={styles.label}>Repetir contraseÃ±a</Text>
             <TextInput
               style={[styles.input, errors.password2 && styles.inputError]}
               value={password2}
               onChangeText={v => { setPassword2(v); setErrors(e => ({ ...e, password2: undefined })); }}
-              placeholder="Repetí la contraseña"
+              placeholder="RepetÃ­ la contraseÃ±a"
               placeholderTextColor={COLORS.gray}
               secureTextEntry
             />
@@ -103,7 +103,7 @@ const ResetPasswordScreen = ({ navigation }) => {
           >
             {loading
               ? <ActivityIndicator color={COLORS.white} />
-              : <Text style={styles.btnText}>Cambiar contraseña</Text>
+              : <Text style={styles.btnText}>Cambiar contraseÃ±a</Text>
             }
           </TouchableOpacity>
         </ScrollView>

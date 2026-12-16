@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   Alert, ActivityIndicator, TextInput,
 } from 'react-native';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faPlus, faMinus, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faMinus, faTrashCan, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI, comerciosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
@@ -58,7 +58,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
     fetchTodo();
   }, [pedidoId]);
 
-  /* ── Editar items existentes ─────────────────────────── */
+  /* â”€â”€ Editar items existentes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const cambiarCantidad = (idx, delta) => {
     setItems(prev => {
       const next = [...prev];
@@ -87,17 +87,17 @@ const EditarPedidoScreen = ({ route, navigation }) => {
     });
   };
 
-  /* ── Agregar producto del catálogo ───────────────────── */
+  /* â”€â”€ Agregar producto del catálogo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const agregarProducto = (producto) => {
     setItems(prev => {
       const idx = prev.findIndex(i => i.productoId === producto.id);
       if (idx !== -1) {
-        // Ya está en el pedido → incrementar cantidad
+        // Ya está en el pedido â†’ incrementar cantidad
         const next = [...prev];
         next[idx] = { ...next[idx], cantidad: next[idx].cantidad + 1 };
         return next;
       }
-      // Producto nuevo → agregar al final
+      // Producto nuevo â†’ agregar al final
       return [...prev, {
         productoId:    producto.id,
         nombre:        producto.nombre,
@@ -109,7 +109,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
     });
   };
 
-  /* ── Totales ──────────────────────────────────────────── */
+  /* â”€â”€ Totales â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const subtotal  = items.reduce((s, i) => s + i.precio * i.cantidad, 0);
   const costoEnvio = parseFloat(pedido?.costoEnvio || 0);
   const descuento  = parseFloat(pedido?.descuento || 0);
@@ -117,7 +117,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
   const comision   = Math.round((subtotal * comisionPct / 100) * 100) / 100;
   const total      = subtotal + costoEnvio + comision - descuento;
 
-  /* ── Guardar ─────────────────────────────────────────── */
+  /* â”€â”€ Guardar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   const handleGuardar = async () => {
     if (!items.length) {
       Alert.alert('Sin productos', 'Agregá al menos un producto antes de guardar.');
@@ -151,7 +151,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Editar pedido #{pedido?.numeroPedido}</Text>
       </View>
@@ -167,7 +167,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        {/* ── Productos en el pedido ── */}
+        {/* â”€â”€ Productos en el pedido â”€â”€ */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Tu pedido</Text>
           {items.length === 0 && (
@@ -205,10 +205,10 @@ const EditarPedidoScreen = ({ route, navigation }) => {
           ))}
         </View>
 
-        {/* ── Catálogo del comercio ── */}
+        {/* â”€â”€ Catálogo del comercio â”€â”€ */}
         {catalogo.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Agregar más productos</Text>
+            <Text style={styles.sectionTitle}>Agregar mÃ¡s productos</Text>
             {catalogo.map(cat => (
               <View key={cat.id}>
                 <Text style={styles.catNombre}>{cat.nombre}</Text>
@@ -240,7 +240,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        {/* ── Resumen ── */}
+        {/* â”€â”€ Resumen â”€â”€ */}
         <View style={styles.section}>
           <View style={styles.resumenRow}>
             <Text style={styles.resumenLabel}>Subtotal</Text>
@@ -248,20 +248,20 @@ const EditarPedidoScreen = ({ route, navigation }) => {
           </View>
           {costoEnvio > 0 && (
             <View style={styles.resumenRow}>
-              <Text style={styles.resumenLabel}>Envío</Text>
+              <Text style={styles.resumenLabel}>EnvÃ­o</Text>
               <Text style={styles.resumenVal}>${fp(costoEnvio)}</Text>
             </View>
           )}
           {comision > 0 && (
             <View style={styles.resumenRow}>
-              <Text style={styles.resumenLabel}>Servicio Pintó ({comisionPct}%)</Text>
+              <Text style={styles.resumenLabel}>Servicio PintÃ³ ({comisionPct}%)</Text>
               <Text style={styles.resumenVal}>${fp(comision)}</Text>
             </View>
           )}
           {descuento > 0 && (
             <View style={styles.resumenRow}>
               <Text style={[styles.resumenLabel, { color: COLORS.success }]}>Descuento</Text>
-              <Text style={[styles.resumenVal, { color: COLORS.success }]}>−${fp(descuento)}</Text>
+              <Text style={[styles.resumenVal, { color: COLORS.success }]}>âˆ’${fp(descuento)}</Text>
             </View>
           )}
           <View style={[styles.resumenRow, styles.resumenTotal]}>
@@ -272,7 +272,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
 
       </ScrollView>
 
-      {/* Botón guardar */}
+      {/* BotÃ³n guardar */}
       <View style={styles.footer}>
         <TouchableOpacity
           style={[styles.guardarBtn, (guardando || !items.length) && styles.btnDisabled]}
@@ -281,7 +281,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
         >
           {guardando
             ? <ActivityIndicator color={COLORS.white} />
-            : <Text style={styles.guardarBtnTxt}>Guardar cambios — ${fp(total)}</Text>
+            : <Text style={styles.guardarBtnTxt}>Guardar cambios â€” ${fp(total)}</Text>
           }
         </TouchableOpacity>
       </View>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, Alert,
   ActivityIndicator, ScrollView, FlatList,
@@ -7,11 +7,11 @@ import SafeAreaView from '../../components/common/SafeAreaView';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faFileArrowUp, faCircleCheck, faTriangleExclamation, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+import { faFileArrowUp, faCircleCheck, faTriangleExclamation, faTrashCan, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { productosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
-// ── Parser CSV simple ──────────────────────────────────────────────────
+// â”€â”€ Parser CSV simple â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const parseCSV = (texto) => {
   const lineas = texto
     .split(/\r?\n/)
@@ -54,7 +54,7 @@ const parseCSV = (texto) => {
   return { productos };
 };
 
-// ── Plantilla de ejemplo ───────────────────────────────────────────────
+// â”€â”€ Plantilla de ejemplo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const TEMPLATE = `nombre,precio,categoria,descripcion
 Milanesa de pollo,850,Platos principales,Con papas fritas
 Hamburguesa simple,700,Hamburguesas,Pan brioche con cheddar
@@ -114,7 +114,7 @@ const ImportarProductosScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Importar productos</Text>
       </View>
@@ -143,7 +143,7 @@ const ImportarProductosScreen = ({ navigation }) => {
           </Text>
         </View>
 
-        {/* Botón seleccionar */}
+        {/* BotÃ³n seleccionar */}
         {!preview && !resultado && (
           <TouchableOpacity style={styles.pickBtn} onPress={seleccionarArchivo}>
             <FontAwesomeIcon icon={faFileArrowUp} size={22} color={COLORS.white} style={{ marginRight: 10 }} />

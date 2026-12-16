@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+﻿import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, FlatList, TextInput, TouchableOpacity,
   StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator,
@@ -104,7 +104,7 @@ const ChatScreen = ({ route, navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <View>
           <Text style={styles.headerTitle}>{titulo || 'Chat del pedido'}</Text>
@@ -126,7 +126,7 @@ const ChatScreen = ({ route, navigation }) => {
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={
             <View style={styles.emptyChat}>
-              <Text style={styles.emptyChatText}>No hay mensajes aún. ¡Empezá la conversación!</Text>
+              <Text style={styles.emptyChatText}>No hay mensajes aÃºn. Â¡EmpezÃ¡ la conversaciÃ³n!</Text>
             </View>
           }
         />

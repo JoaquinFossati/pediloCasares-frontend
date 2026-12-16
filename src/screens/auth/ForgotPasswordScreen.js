@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator,
 } from 'react-native';
@@ -12,7 +12,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
   const [sent, setSent]       = useState(false);
 
   const handleSubmit = async () => {
-    if (!email.trim()) return Alert.alert('Error', 'Ingresá tu email');
+    if (!email.trim()) return Alert.alert('Error', 'IngresÃ¡ tu email');
     setLoading(true);
     try {
       await authAPI.forgotPassword({ email: email.trim().toLowerCase() });
@@ -27,10 +27,10 @@ const ForgotPasswordScreen = ({ navigation }) => {
   if (sent) return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.emoji}>📧</Text>
+        <Text style={styles.emoji}>ðŸ“§</Text>
         <Text style={styles.title}>Email enviado</Text>
         <Text style={styles.subtitle}>
-          Si el email existe en nuestro sistema, recibirás instrucciones para restablecer tu contraseña.
+          Si el email existe en nuestro sistema, recibirÃ¡s instrucciones para restablecer tu contraseÃ±a.
         </Text>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Text style={styles.backBtnText}>Volver al login</Text>
@@ -46,10 +46,10 @@ const ForgotPasswordScreen = ({ navigation }) => {
           <Text style={styles.headerBackText}>← Volver</Text>
         </TouchableOpacity>
 
-        <Text style={styles.emoji}>🔑</Text>
-        <Text style={styles.title}>Recuperar contraseña</Text>
+        <Text style={styles.emoji}>ðŸ”‘</Text>
+        <Text style={styles.title}>Recuperar contraseÃ±a</Text>
         <Text style={styles.subtitle}>
-          Ingresá tu email y te enviaremos las instrucciones para recuperar tu cuenta.
+          IngresÃ¡ tu email y te enviaremos las instrucciones para recuperar tu cuenta.
         </Text>
 
         <TextInput

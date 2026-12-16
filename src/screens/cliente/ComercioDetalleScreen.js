@@ -6,7 +6,7 @@ import {
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faCartShopping } from '@fortawesome/free-solid-svg-icons';
+import { faCartShopping, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { comerciosAPI } from '../../api';
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
@@ -30,30 +30,30 @@ function getRango(key) {
 
 // Deriva los 3 colores del tema del comercio, con fallback a los defaults
 const getTheme = (comercio) => ({
-  bg:  (comercio?.colorFondo   || COLORS.white).toUpperCase(),
-  txt: (comercio?.colorTexto   || COLORS.textPrimary).toUpperCase(),
-  acc: (comercio?.colorAccento || COLORS.primary).toUpperCase(),
+  bg:  (comercio.colorFondo   || COLORS.white).toUpperCase(),
+  txt: (comercio.colorTexto   || COLORS.textPrimary).toUpperCase(),
+  acc: (comercio.colorAccento || COLORS.primary).toUpperCase(),
 });
 
 /* â”€â”€â”€ Utilidad de formato de peso â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const formatPeso = (valor, unidad) => {
   const num = parseFloat(valor);
   if (isNaN(num)) return `0 ${unidad || ''}`;
-  // kg/lt con valor < 1 â†’ mostrar en g/ml
+  // kg/lt con valor < 1 -> mostrar en g/ml
   if ((unidad === 'kg' || unidad === 'L') && num > 0 && num < 1) {
-    const sub = unidad === 'kg' ? 'g' : 'ml';
+    const sub = unidad === 'kg'  'g' : 'ml';
     return `${Math.round(num * 1000)} ${sub}`;
   }
-  const str = num % 1 === 0 ? String(num) : parseFloat(num.toFixed(3)).toString();
+  const str = num % 1 === 0  String(num) : parseFloat(num.toFixed(3)).toString();
   return `${str} ${unidad || ''}`;
 };
 
 /* â”€â”€â”€ Weight picker modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
   const { bottom: bottomInset } = useLayoutInsets();
-  const paso     = parseFloat(producto?.pasoPeso  || 0.25);
-  const minPeso  = parseFloat(producto?.pesoMinimo || paso);
-  const unidad   = producto?.unidadPeso || 'kg';
+  const paso     = parseFloat(producto.pasoPeso  || 0.25);
+  const minPeso  = parseFloat(producto.pesoMinimo || paso);
+  const unidad   = producto.unidadPeso || 'kg';
   const [peso, setPeso] = useState(minPeso);
 
   useEffect(() => {
@@ -89,11 +89,11 @@ const PesoModal = ({ visible, producto, onClose, onConfirm }) => {
               onPress={decrementar}
               disabled={peso <= minPeso + 0.0001}
             >
-              <Text style={pv.stepBtnTxt}>âˆ’</Text>
+              <Text style={pv.stepBtnTxt}>−</Text>
             </TouchableOpacity>
             <Text style={pv.pesoTxt}>{formatPeso(peso, unidad)}</Text>
             <TouchableOpacity style={pv.stepBtn} onPress={incrementar}>
-              <Text style={pv.stepBtnTxt}>+</Text>
+              <Text style={pv.stepBtnTxt}>−</Text>
             </TouchableOpacity>
           </View>
 
@@ -119,7 +119,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
   const [cantidades, setCantidades]     = useState({});
   const [numProductos, setNumProductos] = useState(numProductosInicial);
 
-  const precioVariable = producto?.precioVariable === true;
+  const precioVariable = producto.precioVariable === true;
 
   useEffect(() => {
     if (producto) {
@@ -134,27 +134,27 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
 
   // precioVariable products: no per-product counter, no unidades limit, no media
   const permiteMedia  = !precioVariable && producto.permiteMedia === true;
-  const maxUnidades   = !precioVariable ? (producto.unidadesMaximas || null) : null;
-  const maxEfectivo   = maxUnidades !== null ? Math.ceil(maxUnidades * numProductos) : null;
+  const maxUnidades   = !precioVariable  (producto.unidadesMaximas || null) : null;
+  const maxEfectivo   = maxUnidades !== null  Math.ceil(maxUnidades * numProductos) : null;
   const total         = Object.values(cantidades).reduce((s, c) => s + c, 0);
   const precio        = parseFloat(producto.precio || 0);
-  const restantes     = maxEfectivo !== null ? maxEfectivo - total : null;
+  const restantes     = maxEfectivo !== null  maxEfectivo - total : null;
   const agotado       = maxEfectivo !== null && total >= maxEfectivo;
-  const minProductos  = permiteMedia ? 0.5 : 1;
+  const minProductos  = permiteMedia  0.5 : 1;
 
   // Total calculado para productos con precio por variante
   const totalPrecioVariable = precioVariable
-    ? (producto.variantes || []).reduce(
+     (producto.variantes || []).reduce(
         (sum, v) => sum + (parseFloat(v.precio || 0) * (cantidades[v.id] || 0)),
         0,
       )
     : 0;
 
   const formatNum = (n) => {
-    if (n === 0.5) return 'Â½';
+    if (n === 0.5) return '½';
     const whole = Math.floor(n);
     const dec   = parseFloat((n - whole).toFixed(1));
-    return dec === 0.5 ? `${whole}Â½` : String(n);
+    return dec === 0.5  `${whole}½` : String(n);
   };
 
   const cambiarNumProductos = (delta) => {
@@ -202,12 +202,12 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
   };
 
   const handleConfirm = () => {
-    if (total === 0) { Alert.alert('', 'ElegÃ­ al menos una variante'); return; }
+    if (total === 0) { Alert.alert('', 'Elegí al menos una variante'); return; }
     const variantes = (producto.variantes || [])
       .filter(v => cantidades[v.id] > 0)
       .map(v => ({ varianteId: v.id, nombre: v.nombre, cantidad: cantidades[v.id] }));
     // Para precioVariable pasamos el precio calculado; de lo contrario null
-    onConfirm(variantes, precioVariable ? 1 : numProductos, precioVariable ? totalPrecioVariable : null);
+    onConfirm(variantes, precioVariable  1 : numProductos, precioVariable  totalPrecioVariable : null);
   };
 
   return (
@@ -217,7 +217,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
           <View style={mv.handle} />
           <Text style={mv.titulo}>{producto.nombre}</Text>
 
-          {/* Contador de productos â€” solo para precio fijo */}
+          {/* Contador de productos - solo para precio fijo */}
           {!precioVariable && (
             <View style={mv.cantRow}>
               {permiteMedia && (
@@ -226,7 +226,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                   onPress={() => cambiarNumProductos(-0.5)}
                   disabled={numProductos <= minProductos}
                 >
-                  <Text style={[mv.mediaBtnTxt, numProductos <= minProductos && mv.mediaBtnTxtDisabled]}>âˆ’ Â½</Text>
+                  <Text style={[mv.mediaBtnTxt, numProductos <= minProductos && mv.mediaBtnTxtDisabled]}>− ½</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -234,23 +234,23 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                 onPress={() => cambiarNumProductos(-1)}
                 disabled={numProductos <= minProductos}
               >
-                <Text style={mv.cantBtnTxt}>âˆ’</Text>
+                <Text style={mv.cantBtnTxt}>−</Text>
               </TouchableOpacity>
               <Text style={mv.cantTxt}>
-                {formatNum(numProductos)} {numProductos <= 1 ? 'producto' : 'productos'}
+                {formatNum(numProductos)} {numProductos <= 1  'producto' : 'productos'}
               </Text>
               <TouchableOpacity style={mv.cantBtn} onPress={() => cambiarNumProductos(+1)}>
                 <Text style={mv.cantBtnTxt}>+</Text>
               </TouchableOpacity>
               {permiteMedia && (
                 <TouchableOpacity style={mv.mediaBtn} onPress={() => cambiarNumProductos(+0.5)}>
-                  <Text style={mv.mediaBtnTxt}>+ Â½</Text>
+                  <Text style={mv.mediaBtnTxt}>+ ½</Text>
                 </TouchableOpacity>
               )}
             </View>
           )}
 
-          {!precioVariable && maxEfectivo !== null ? (
+          {!precioVariable && maxEfectivo !== null  (
             <View style={mv.contadorBox}>
               <Text style={[mv.contadorTxt, total === maxEfectivo && { color: COLORS.success }]}>
                 {total} / {maxEfectivo} unidades
@@ -259,7 +259,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
             </View>
           ) : (
             <Text style={mv.subtitulo}>
-              {precioVariable ? 'ElegÃ­ la cantidad de cada variante' : 'ElegÃ­ las variantes'}
+              {precioVariable  'Elegí la cantidad de cada variante' : 'Elegí las variantes'}
             </Text>
           )}
 
@@ -281,7 +281,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                         disabled={(cantidades[v.id] || 0) === 0}
                       >
                         <Text style={[mv.quickBtnTxt, (cantidades[v.id] || 0) === 0 && mv.quickBtnTxtDisabled]}>
-                          âˆ’ Â½
+                          − ½
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -289,7 +289,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                         onPress={() => asignarMitad(v.id)}
                       >
                         <Text style={[mv.quickBtnTxt, cantidades[v.id] === Math.ceil(maxEfectivo / 2) && mv.quickBtnTxtActivo]}>
-                          Â½
+                          ½
                         </Text>
                       </TouchableOpacity>
                       {restantes > 0 && (
@@ -301,7 +301,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
                   )}
                   <View style={mv.stepper}>
                     <TouchableOpacity style={mv.stepBtn} onPress={() => cambiar(v.id, -1)}>
-                      <Text style={mv.stepBtnText}>âˆ’</Text>
+                      <Text style={mv.stepBtnText}>−</Text>
                     </TouchableOpacity>
                     <Text style={mv.stepNum}>{cantidades[v.id] || 0}</Text>
                     <TouchableOpacity
@@ -318,13 +318,13 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
           </ScrollView>
 
           <View style={mv.footer}>
-            {precioVariable ? (
+            {precioVariable  (
               <Text style={mv.totalTxt}>
-                {total} {total === 1 ? 'unidad' : 'unidades'} Â· ${fp(totalPrecioVariable)}
+                {total} {total === 1  'unidad' : 'unidades'} · ${fp(totalPrecioVariable)}
               </Text>
             ) : (
               <Text style={mv.totalTxt}>
-                {total} {total === 1 ? 'unidad' : 'unidades'} Â· ${fp(precio * numProductos)}
+                {total} {total === 1  'unidad' : 'unidades'} · ${fp(precio * numProductos)}
               </Text>
             )}
             <TouchableOpacity
@@ -350,7 +350,7 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
   // Label de precio segÃºn el tipo de producto
   const precioLabel = (() => {
     if (esPeso) return `$${fp(producto.precio)} / ${producto.unidadPeso || 'kg'}`;
-    if (producto.precioVariable && producto.variantes?.length > 0) {
+    if (producto.precioVariable && producto.variantes.length > 0) {
       const precios = producto.variantes
         .map(v => parseFloat(v.precio || 0))
         .filter(p => p > 0);
@@ -370,23 +370,23 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
   <View style={[styles.productoRow, { backgroundColor: theme.bg }]}>
     <View style={styles.productoInfo}>
       <Text style={[styles.productoNombre, { color: theme.txt }]}>{producto.nombre}</Text>
-      {producto.descripcion ? (
+      {producto.descripcion  (
         <Text style={[styles.productoDesc, { color: theme.txt + 'AA' }]} numberOfLines={2}>
           {producto.descripcion}
         </Text>
       ) : null}
       <Text style={[styles.productoPrecio, { color: theme.acc }]}>{precioLabel}</Text>
       {producto.tiempoPreparacion > 0 && (
-        <Text style={[styles.productoTiempo, { color: theme.txt + '88' }]}>â± {producto.tiempoPreparacion} min</Text>
+        <Text style={[styles.productoTiempo, { color: theme.txt + '88' }]}>⏱ {producto.tiempoPreparacion} min</Text>
       )}
       {esPeso && (
-        <Text style={[styles.variantesHint, { color: theme.acc }]}>ElegÃ­ el peso â†’</Text>
+        <Text style={[styles.variantesHint, { color: theme.acc }]}>Elegí el peso →</Text>
       )}
-      {!esPeso && producto.tieneVariantes && (
-        <Text style={[styles.variantesHint, { color: theme.acc }]}>ElegÃ­ variantes â†’</Text>
+      {!esPeso && !!producto.tieneVariantes && (
+        <Text style={[styles.variantesHint, { color: theme.acc }]}>Elegí variantes →</Text>
       )}
     </View>
-    {producto.foto ? (
+    {producto.foto  (
       <TouchableOpacity onPress={() => onFotoPress(producto.foto)} activeOpacity={0.85}>
         <Image source={{ uri: producto.foto }} style={styles.productoFoto} />
       </TouchableOpacity>
@@ -400,10 +400,10 @@ const ProductoItem = ({ producto, onAdd, onAddMedia, onAddVariante, onAddVariant
       {!esPeso && producto.permiteMedia && (
         <TouchableOpacity
           style={[styles.addBtnMedia, { backgroundColor: theme.acc + 'BB' }, !producto.disponible && styles.addBtnDisabled]}
-          onPress={() => producto.tieneVariantes ? onAddVarianteMedia(producto) : onAddMedia(producto)}
+          onPress={() => producto.tieneVariantes  onAddVarianteMedia(producto) : onAddMedia(producto)}
           disabled={!producto.disponible}
         >
-          <Text style={styles.addBtnMediaText}>+Â½</Text>
+          <Text style={styles.addBtnMediaText}>+½</Text>
         </TouchableOpacity>
       )}
       <TouchableOpacity
@@ -454,7 +454,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
         setResenas(data.resenas || []);
         setResenasTotal(data.total || 0);
       } catch (e) {
-        console.log('No se pudieron cargar calificaciones:', e?.message);
+        console.log('No se pudieron cargar calificaciones:', e.message);
       } finally {
         setLoadingResenas(false);
       }
@@ -471,7 +471,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
         setResenas(data.resenas || []);
         setResenasTotal(data.total || 0);
       } catch (e) {
-        console.log('No se pudieron cargar calificaciones:', e?.message);
+        console.log('No se pudieron cargar calificaciones:', e.message);
       } finally {
         setLoadingResenas(false);
       }
@@ -479,7 +479,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
     fetchResenas();
   }, [filtroResenas, comercioId]);
 
-  // Tema derivado del comercio â€” se recalcula solo cuando cambia el comercio
+  // Tema derivado del comercio - se recalcula solo cuando cambia el comercio
   const theme = useMemo(() => getTheme(comercio), [comercio]);
 
   const handleAdd = (producto, cantidad = 1) => {
@@ -494,10 +494,10 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       },
       comercioId,
       nombre,
-      comercio?.costoEnvioEfectivo ?? comercio?.costoEnvio ?? 0,
+      comercio.costoEnvioEfectivo  comercio.costoEnvio  0,
       cantidad,
       null,
-      comercio?.comisionPorcentajeEfectivo ?? comercio?.comisionPorcentaje ?? 0,
+      comercio.comisionPorcentajeEfectivo  comercio.comisionPorcentaje  0,
     );
   };
 
@@ -520,31 +520,39 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
     setVarModal({ visible: true, producto, numProductosInicial: 0.5 });
   }, []);
 
-  const handleConfirmVariantes = (variantes, numProductos, precioCalculado) => {
+    const handleConfirmVariantes = (variantes, numProductos, precioCalculado) => {
     const producto = varModal.producto;
-    // Para precioVariable: usamos el precio calculado (suma de variantePrice Ã— cantidad)
-    const precioFinal = precioCalculado !== null && precioCalculado !== undefined
-      ? precioCalculado
-      : producto.precio;
+    if (!producto) { setVarModal({ visible: false, producto: null, numProductosInicial: 1 }); return; }
+    // Para precioVariable: usamos el precio calculado (suma de variantePrice * cantidad)
+    const precioFinal = (precioCalculado !== null && precioCalculado !== undefined)
+       (Number(precioCalculado) || 0)
+      : (Number(producto.precio) || 0);
     addItem(
-      { id: producto.id, nombre: producto.nombre, precio: precioFinal, permiteMedia: producto.permiteMedia === true },
+      {
+        id: producto.id,
+        nombre: producto.nombre || 'Producto',
+        precio: precioFinal,
+        permiteMedia: producto.permiteMedia === true,
+        tieneVariantes: producto.tieneVariantes === true,
+        precioVariable: producto.precioVariable === true,
+      },
       comercioId,
       nombre,
-      comercio?.costoEnvioEfectivo ?? comercio?.costoEnvio ?? 0,
-      numProductos,
+      comercio.costoEnvioEfectivo  comercio.costoEnvio  0,
+      numProductos || 1,
       variantes,
-      comercio?.comisionPorcentajeEfectivo ?? comercio?.comisionPorcentaje ?? 0,
+      comercio.comisionPorcentajeEfectivo  comercio.comisionPorcentaje  0,
     );
     setVarModal({ visible: false, producto: null, numProductosInicial: 1 });
   };
 
   const categoriasConProductos = useMemo(
-    () => (comercio?.categorias || []).filter(cat => cat.productos?.length > 0),
+    () => (comercio.categorias || []).filter(cat => cat.productos.length > 0),
     [comercio],
   );
 
   const tiempoEstimado = useMemo(() => {
-    const tiempos = (comercio?.categorias || [])
+    const tiempos = (comercio.categorias || [])
       .flatMap(c => c.productos || [])
       .map(p => p.tiempoPreparacion)
       .filter(t => t > 0);
@@ -559,9 +567,9 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       .map(cat => ({
         categoria: cat,
         items: query
-          ? cat.productos.filter(p =>
+           cat.productos.filter(p =>
               p.nombre.toLowerCase().includes(query) ||
-              p.descripcion?.toLowerCase().includes(query)
+              p.descripcion.toLowerCase().includes(query)
             )
           : cat.productos,
       }))
@@ -579,27 +587,27 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       {/* Header */}
       <View style={[styles.header, { backgroundColor: theme.bg, borderBottomColor: theme.acc + '33' }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={[styles.backIcon, { color: theme.txt }]}>â†</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={theme.txt} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: theme.txt }]} numberOfLines={1}>{nombre}</Text>
-        {totalItems > 0 && (
+        {totalItems > 0  (
           <TouchableOpacity style={styles.cartBtn} onPress={() => navigation.navigate('Carrito')}>
             <FontAwesomeIcon icon={faCartShopping} size={24} color={COLORS.textPrimary} />
             <View style={[styles.cartBadge, { backgroundColor: theme.acc }]}>
               <Text style={styles.cartBadgeText}>{totalItems}</Text>
             </View>
           </TouchableOpacity>
-        )}
+        ) : null}
       </View>
 
       {/* Products */}
       <FlatList
         data={productosPorCategoria}
         keyExtractor={g => g.categoria.id}
-        ListHeaderComponent={comercio ? (
+        ListHeaderComponent={comercio  (
           <View style={styles.comercioInfo}>
             {/* Banner */}
-            {comercio.foto ? (
+            {comercio.foto  (
               <Image source={{ uri: comercio.foto }} style={styles.banner} />
             ) : (
               <View style={[styles.banner, styles.bannerPlaceholder, { backgroundColor: theme.acc + '33' }]}>
@@ -615,11 +623,11 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
                 {tiempoEstimado !== null && (
                   <>
                     <Text style={[styles.metaItem, { color: theme.txt + '99' }]}>~{tiempoEstimado} min</Text>
-                    <Text style={[styles.metaDot, { color: theme.txt + '44' }]}>Â·</Text>
+                    <Text style={[styles.metaDot, { color: theme.txt + '44' }]}>·</Text>
                   </>
                 )}
-                <Text style={[styles.metaItem, { color: comercio.estado === 'abierto' ? COLORS.success : COLORS.error }]}>
-                  {comercio.estado === 'abierto' ? 'Abierto' : 'Cerrado'}
+                <Text style={[styles.metaItem, { color: comercio.estado === 'abierto'  COLORS.success : COLORS.error }]}>
+                  {comercio.estado === 'abierto'  'Abierto' : 'Cerrado'}
                 </Text>
               </View>
 
@@ -629,34 +637,34 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
                   <Text style={[styles.resenasTitle, { color: theme.txt }]}>Calificaciones y comentarios</Text>
                   <Text style={[styles.resenasSub, { color: theme.txt + '99' }]}>
                     {resenasTotal > 0
-                      ? `â˜… ${(comercio.rating || 0).toFixed(1)} Â· ${resenasTotal} ${resenasTotal === 1 ? 'opiniÃ³n' : 'opiniones'}`
-                      : 'TodavÃ­a no hay opiniones'}
+                      ★ `${(comercio.rating || 0).toFixed(1)} · ${resenasTotal} ${resenasTotal === 1  'opinión' : 'opiniones'}`
+                      : 'Todavía no hay opiniones'}
                   </Text>
                 </View>
-                <Text style={[styles.resenasChevron, { color: theme.acc }]}>{verResenas ? 'â–²' : 'â–¼'}</Text>
+                <Text style={[styles.resenasChevron, { color: theme.acc }]}>{verResenas  '▲' : '▼'}</Text>
               </TouchableOpacity>
 
               {verResenas && (
                 <View style={styles.resenasList}>
                   <View style={styles.filtrosRow}>
                     {FILTROS_FECHA.map(f => (
-                      <TouchableOpacity key={f.key} style={[styles.filtroBtn, filtroResenas === f.key && styles.filtroBtnActive, { borderColor: filtroResenas === f.key ? theme.acc : theme.acc + '44', backgroundColor: filtroResenas === f.key ? theme.acc + '22' : 'transparent' }]} onPress={() => setFiltroResenas(f.key)}>
-                        <Text style={[styles.filtroTxt, { color: filtroResenas === f.key ? theme.acc : theme.txt + '99' }]}>{f.label}</Text>
+                      <TouchableOpacity key={f.key} style={[styles.filtroBtn, filtroResenas === f.key && styles.filtroBtnActive, { borderColor: filtroResenas === f.key  theme.acc : theme.acc + '44', backgroundColor: filtroResenas === f.key  theme.acc + '22' : 'transparent' }]} onPress={() => setFiltroResenas(f.key)}>
+                        <Text style={[styles.filtroTxt, { color: filtroResenas === f.key  theme.acc : theme.txt + '99' }]}>{f.label}</Text>
                       </TouchableOpacity>
                     ))}
                   </View>
-                  {loadingResenas ? (
+                  {loadingResenas  (
                     <ActivityIndicator color={theme.acc} style={{ marginVertical: 10 }} />
-                  ) : resenas.length === 0 ? (
-                    <Text style={[styles.resenaVacia, { color: theme.txt + '88' }]}>Cuando los clientes califiquen, sus comentarios van a aparecer acÃ¡.</Text>
+                  ) : resenas.length === 0  (
+                    <Text style={[styles.resenaVacia, { color: theme.txt + '88' }]}>Cuando los clientes califiquen, sus comentarios van a aparecer acá.</Text>
                   ) : (
                     resenas.map((r) => (
                       <View key={r.id} style={[styles.resenaCard, { borderColor: theme.acc + '22', backgroundColor: theme.acc + '08' }]}>
                         <View style={styles.resenaTop}>
                           <Text style={[styles.resenaCliente, { color: theme.txt }]} numberOfLines={1}>{r.cliente}</Text>
-                          <Text style={styles.resenaEstrellas}>{'â˜…'.repeat(Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}{'â˜†'.repeat(5 - Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}</Text>
+                          <Text style={styles.resenaEstrellas}>{'★'.repeat(Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}{'☆'.repeat(5 - Math.max(1, Math.min(5, Number(r.calificacion) || 0)))}</Text>
                         </View>
-                        {r.comentario ? (
+                        {r.comentario  (
                           <Text style={[styles.resenaComentario, { color: theme.txt + 'CC' }]}>{r.comentario}</Text>
                         ) : (
                           <Text style={[styles.resenaSinComentario, { color: theme.txt + '77' }]}>Sin comentario</Text>
@@ -707,13 +715,13 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
               </ScrollView>
             )}
 
-            {/* BÃºsqueda de productos */}
+            {/* Búsqueda de productos */}
             <View style={[styles.menuSearch, { backgroundColor: theme.bg }]}>
               <View style={[styles.menuSearchBox, { borderColor: theme.acc + '55' }]}>
                 <Text style={styles.menuSearchIcon}>ðŸ”</Text>
                 <TextInput
                   style={[styles.menuSearchInput, { color: theme.txt }]}
-                  placeholder="Buscar en el menÃº..."
+                  placeholder="Buscar en el menú..."
                   placeholderTextColor={theme.txt + '66'}
                   value={busqueda}
                   onChangeText={setBusqueda}
@@ -729,7 +737,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
         ) : null}
         renderItem={({ item: grupo }) => (
           <View style={styles.grupo}>
-            {/* TÃ­tulo de categorÃ­a con acento lateral */}
+            {/* Título de categoría con acento lateral */}
             <View style={[styles.grupoTitleRow, { backgroundColor: theme.acc + '18', borderLeftColor: theme.acc }]}>
               <Text style={[styles.grupoTitle, { color: theme.txt }]}>{grupo.categoria.nombre}</Text>
             </View>
@@ -757,14 +765,14 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       />
 
       {/* Floating cart button */}
-      {totalItems > 0 && (
+      {totalItems > 0  (
         <TouchableOpacity
           style={[styles.floatingCart, { backgroundColor: theme.acc, bottom: 20 + bottomInset }]}
           onPress={() => navigation.navigate('Carrito')}
         >
           <Text style={styles.floatingCartText}>Ver carrito ({totalItems} items)</Text>
         </TouchableOpacity>
-      )}
+      ) : null}
 
       {/* Foto ampliada */}
       <Modal visible={!!fotoModal} transparent animationType="fade" onRequestClose={() => setFotoModal(null)}>
@@ -774,7 +782,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
             style={styles.fotoAmpliada}
             resizeMode="contain"
           />
-          <Text style={styles.fotoCerrarHint}>TocÃ¡ para cerrar</Text>
+          <Text style={styles.fotoCerrarHint}>Tocá para cerrar</Text>
         </TouchableOpacity>
       </Modal>
 

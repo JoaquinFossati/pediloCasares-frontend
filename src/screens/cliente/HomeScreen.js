@@ -118,7 +118,7 @@ const ComercioCardGrid = ({ comercio, onPress, esFavorito, onToggleFavorito }) =
         <View style={styles.gridInfo}>
           <Text style={[styles.gridName, { color: txt }]} numberOfLines={2}>{comercio.nombre}</Text>
           {comercio.tipo && <Text style={[styles.gridTipo, { color: accento }]} numberOfLines={1}>{comercio.tipo}</Text>}
-          <Text style={[styles.gridRating, { color: txt + 'AA' }]}>⭐ {comercio.rating?.toFixed(1) || '—'}</Text>
+          <Text style={[styles.gridRating, { color: txt + 'AA' }]}>★ {comercio.rating?.toFixed(1) || '—'}</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -155,7 +155,7 @@ const ComercioCardH = ({ comercio, onPress, esFavorito, onToggleFavorito }) => {
         </View>
         <View style={styles.hInfo}>
           <Text style={[styles.hName, { color: txt }]} numberOfLines={2}>{comercio.nombre}</Text>
-          <Text style={[styles.hMeta, { color: txt + 'AA' }]}>⭐ {comercio.rating?.toFixed(1) || '—'} · ${fp(comercio.costoEnvioEfectivo ?? comercio.costoEnvio ?? 0)}</Text>
+          <Text style={[styles.hMeta, { color: txt + 'AA' }]}>★ {comercio.rating?.toFixed(1) || '—'} · ${fp(comercio.costoEnvioEfectivo ?? comercio.costoEnvio ?? 0)}</Text>
         </View>
       </View>
     </TouchableOpacity>

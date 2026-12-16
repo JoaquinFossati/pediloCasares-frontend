@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView,
   ActivityIndicator, TextInput, KeyboardAvoidingView, Platform, Linking,
@@ -8,7 +8,7 @@ import * as Location from 'expo-location';
 import { io } from 'socket.io-client';
 import * as SecureStore from 'expo-secure-store';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faShop, faUser, faMapLocationDot, faHouseChimney, faMap } from '@fortawesome/free-solid-svg-icons';
+import { faShop, faUser, faMapLocationDot, faHouseChimney, faMap, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI } from '../../api';
 import { COLORS, fp, labelPago, WS_URL } from '../../constants';
 
@@ -111,7 +111,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
       setCodigo('');
       setPedido(prev => ({ ...prev, estado: 'en_entrega' }));
     } catch (err) {
-      setError(err.response?.data?.error || 'Código incorrecto');
+      setError(err.response?.data?.error || 'CÃ³digo incorrecto');
     } finally {
       setConfirmando(false);
     }
@@ -136,14 +136,14 @@ const EntregaActivaScreen = ({ route, navigation }) => {
     try {
       await pedidosAPI.confirmarEntrega(pedidoId, codigo);
 
-      // Detener GPS y socket — la entrega terminó
+      // Detener GPS y socket — la entrega terminÃ³
       locationSub.current?.remove();
       locationSub.current = null;
       socketRef.current?.disconnect();
       socketRef.current = null;
 
       Alert.alert(
-        '🎉 ¡Entrega completada!',
+        'ðŸŽ‰ ¡Entrega completada!',
         `El pedido #${pedido?.numeroPedido} fue entregado exitosamente.\n\nTu ganancia ya fue acreditada en tu billetera.`,
         [{
           text: 'Ver mi billetera',
@@ -155,7 +155,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
         { cancelable: false }
       );
     } catch (err) {
-      setError(err.response?.data?.error || 'Código incorrecto');
+      setError(err.response?.data?.error || 'CÃ³digo incorrecto');
     } finally {
       setConfirmando(false);
     }
@@ -177,7 +177,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Entrega en curso</Text>
         <View style={styles.headerBtns}>
@@ -243,7 +243,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Productos</Text>
             {pedido.detalles?.map(d => (
-              <Text key={d.id} style={styles.detalle}>• {d.cantidad}x {d.nombreProducto}</Text>
+              <Text key={d.id} style={styles.detalle}>â€¢ {d.cantidad}x {d.nombreProducto}</Text>
             ))}
           </View>
 

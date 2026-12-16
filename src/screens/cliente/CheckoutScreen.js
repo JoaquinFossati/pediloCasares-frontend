@@ -10,7 +10,7 @@ import { useCart } from '../../context/CartContext';
 import { pedidosAPI, usuariosAPI, cuponesAPI, comerciosAPI } from '../../api';
 import { COLORS, fp, BILLETERAS } from '../../constants';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faMoneyBills, faMobileScreen, faMotorcycle, faPersonWalking, faBolt, faCalendarDays, faMapLocationDot, faNoteSticky, faClock } from '@fortawesome/free-solid-svg-icons';
+import { faMoneyBills, faMobileScreen, faMotorcycle, faPersonWalking, faBolt, faCalendarDays, faMapLocationDot, faNoteSticky, faClock, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
 const METODOS_PAGO = [
   { id: 'efectivo',      label: 'Efectivo',      icon: faMoneyBills },
@@ -53,7 +53,7 @@ const CheckoutScreen = ({ navigation }) => {
       const d = new Date();
       d.setDate(d.getDate() + i);
       d.setHours(0, 0, 0, 0);
-      const label = i === 0 ? 'Hoy' : i === 1 ? 'MaÃ±ana'
+      const label = i === 0 ? 'Hoy' : i === 1 ? 'Mañana'
         : d.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' });
       return { label, date: new Date(d) };
     });
@@ -295,7 +295,7 @@ const CheckoutScreen = ({ navigation }) => {
         }
         Alert.alert(
           'Ya tenÃ©s un pedido activo',
-          'TenÃ©s un pedido en curso en este comercio. Â¿QuÃ© querÃ©s hacer?',
+          'TenÃ©s un pedido en curso en este comercio. ¿QuÃ© querÃ©s hacer?',
           botones
         );
       } else {
@@ -310,7 +310,7 @@ const CheckoutScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>â†</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Confirmar pedido</Text>
       </View>
@@ -319,7 +319,7 @@ const CheckoutScreen = ({ navigation }) => {
 
         {/* Tipo de entrega */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Â¿CÃ³mo recibÃ­s el pedido?</Text>
+          <Text style={styles.sectionTitle}>¿CÃ³mo recibÃ­s el pedido?</Text>
           <View style={styles.tipoRow}>
             {TIPO_ENTREGA_OPTS.map(opt => (
               <TouchableOpacity
@@ -345,7 +345,7 @@ const CheckoutScreen = ({ navigation }) => {
         <View style={styles.section}>
           <View style={styles.sectionTitleRow}>
             <FontAwesomeIcon icon={faClock} size={15} color={COLORS.textPrimary} />
-            <Text style={styles.sectionTitle}> Â¿CuÃ¡ndo?</Text>
+            <Text style={styles.sectionTitle}> ¿CuÃ¡ndo?</Text>
           </View>
           <View style={styles.tipoRow}>
             <TouchableOpacity
@@ -410,15 +410,15 @@ const CheckoutScreen = ({ navigation }) => {
           {items.map(item => (
             <View key={item.id}>
               <View style={styles.itemRow}>
-                <Text style={styles.itemCant}>{item.cantidad % 1 !== 0 ? `${Math.floor(item.cantidad)}Â½x` : `${item.cantidad}x`}</Text>
+                <Text style={styles.itemCant}>{item.cantidad % 1 !== 0 ? `${Math.floor(item.cantidad)}½x` : `${item.cantidad}x`}</Text>
                 <Text style={styles.itemNombre}>{item.nombre}</Text>
                 <Text style={styles.itemPrecio}>${fp(item.precio * item.cantidad)}</Text>
               </View>
-              {item.variantes?.length > 0 && (
+              {(item.variantes?.length || 0) > 0 && (
                 <View style={styles.variantesDetalle}>
                   {item.variantes.map(v => (
                     <Text key={v.varianteId} style={styles.varianteDetalleText}>
-                      Â· {v.nombre} Ã—{v.cantidad}
+                      · {v.nombre} Ã—{v.cantidad}
                     </Text>
                   ))}
                 </View>
@@ -516,7 +516,7 @@ const CheckoutScreen = ({ navigation }) => {
             }
           </TouchableOpacity>
           {coordsSeleccionada && !seleccionada && (
-            <Text style={styles.coordsConfirm}>âœ… UbicaciÃ³n GPS guardada</Text>
+            <Text style={styles.coordsConfirm}>âœ… Ubicación GPS guardada</Text>
           )}
           {errors.direccion && <Text style={styles.errorText}>{errors.direccion}</Text>}
 
@@ -565,7 +565,7 @@ const CheckoutScreen = ({ navigation }) => {
 
         {/* CupÃ³n de descuento */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Â¿TenÃ©s un cupÃ³n?</Text>
+          <Text style={styles.sectionTitle}>¿TenÃ©s un cupÃ³n?</Text>
           {cuponInfo ? (
             <View style={styles.cuponAplicado}>
               <View style={{ flex: 1 }}>
@@ -672,8 +672,8 @@ const CheckoutScreen = ({ navigation }) => {
             ? <ActivityIndicator color={COLORS.white} />
             : <Text style={styles.confirmBtnText}>
                 {esProgramado
-                  ? `Pedir para el ${diasDisponibles[diaIdx]?.label} ${String(hora).padStart(2,'0')}:${String(minuto).padStart(2,'0')} Â· $${fp(total)}`
-                  : `Hacer pedido Â· $${fp(total)}`}
+                  ? `Pedir para el ${diasDisponibles[diaIdx]?.label} ${String(hora).padStart(2,'0')}:${String(minuto).padStart(2,'0')} · $${fp(total)}`
+                  : `Hacer pedido · $${fp(total)}`}
               </Text>
           }
         </TouchableOpacity>

@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+﻿import React, { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, StyleSheet, RefreshControl,
   ActivityIndicator, TouchableOpacity,
@@ -6,12 +6,12 @@ import {
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faBell } from '@fortawesome/free-solid-svg-icons';
+import { faBell, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { notificacionesAPI } from '../../api';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import { COLORS } from '../../constants';
 
-/* ─── Tiempo relativo ──────────────────────────────────────────── */
+/* â”€â”€â”€ Tiempo relativo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const tiempoRelativo = (iso) => {
   const diff  = Date.now() - new Date(iso).getTime();
   const mins  = Math.floor(diff / 60000);
@@ -25,7 +25,7 @@ const tiempoRelativo = (iso) => {
   return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
 };
 
-/* ─── Tarjeta ──────────────────────────────────────────────────── */
+/* â”€â”€â”€ Tarjeta â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const NotifCard = ({ notif, onPress }) => (
   <TouchableOpacity
     style={[styles.card, !notif.leido && styles.cardNoLeida]}
@@ -44,7 +44,7 @@ const NotifCard = ({ notif, onPress }) => (
   </TouchableOpacity>
 );
 
-/* ─── Pantalla ─────────────────────────────────────────────────── */
+/* â”€â”€â”€ Pantalla â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const NotificacionesScreen = ({ navigation }) => {
   const [notifs, setNotifs]         = useState([]);
   const [loading, setLoading]       = useState(true);
@@ -66,7 +66,7 @@ const NotificacionesScreen = ({ navigation }) => {
   useFocusEffect(useCallback(() => { fetchData(); }, []));
   const onRefresh = useCallback(() => { setRefreshing(true); fetchData(); }, []);
 
-  /* Marcar una notificación como leída (optimista) */
+  /* Marcar una notificaciÃ³n como leída (optimista) */
   const handlePress = (notif) => {
     if (!notif.leido) {
       setNotifs(prev => prev.map(n => n.id === notif.id ? { ...n, leido: true } : n));
@@ -97,7 +97,7 @@ const NotificacionesScreen = ({ navigation }) => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Notificaciones</Text>
         {hayNoLeidas ? (

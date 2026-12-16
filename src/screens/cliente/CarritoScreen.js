@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+﻿import React, { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, TextInput,
 } from 'react-native';
@@ -6,7 +6,7 @@ import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faTrashCan, faCartShopping, faShop, faNoteSticky } from '@fortawesome/free-solid-svg-icons';
+import { faTrashCan, faCartShopping, faShop, faNoteSticky, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { useCart } from '../../context/CartContext';
 import { comerciosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
@@ -27,10 +27,10 @@ const CarritoScreen = ({ navigation }) => {
   const { items, removeItem, updateCantidad, updateObservaciones, clearCart, subtotal, comercioId, costoEnvio, comisionPorcentaje, tipoEntrega } = useCart();
   const { bottom: bottomInset } = useLayoutInsets();
   const [notaAbierta, setNotaAbierta] = useState(null); // id del item con nota abierta
-  const [vigente, setVigente] = useState(null);         // envío/comisión actuales del comercio
+  const [vigente, setVigente] = useState(null);         // envÃ­o/comisiÃ³n actuales del comercio
 
-  // Refrescar envío y comisión al entrar, por si el admin los cambió
-  // después de que se agregaron los productos.
+  // Refrescar envÃ­o y comisiÃ³n al entrar, por si el admin los cambiÃ³
+  // despuÃ©s de que se agregaron los productos.
   useFocusEffect(useCallback(() => {
     if (!comercioId) { setVigente(null); return; }
     let activo = true;
@@ -53,7 +53,7 @@ const CarritoScreen = ({ navigation }) => {
   const total = subtotal + envio + comision;
 
   const handleClearCart = () => {
-    Alert.alert('Vaciar carrito', '¿Estás seguro?', [
+    Alert.alert('Vaciar carrito', '¿EstÃ¡s seguro?', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Vaciar', style: 'destructive', onPress: clearCart },
     ]);
@@ -63,14 +63,14 @@ const CarritoScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Mi carrito</Text>
       </View>
       <View style={styles.empty}>
         <FontAwesomeIcon icon={faCartShopping} size={64} color={COLORS.grayMid} />
-        <Text style={styles.emptyTitle}>Tu carrito está vacío</Text>
-        <Text style={styles.emptySubtitle}>Agregá productos de un comercio</Text>
+        <Text style={styles.emptyTitle}>Tu carrito estÃ¡ vacÃ­o</Text>
+        <Text style={styles.emptySubtitle}>AgregÃ¡ productos de un comercio</Text>
         <TouchableOpacity style={styles.exploreBtn} onPress={() => navigation.goBack()}>
           <Text style={styles.exploreBtnText}>Explorar comercios</Text>
         </TouchableOpacity>
@@ -84,7 +84,7 @@ const CarritoScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>←</Text>
+          <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Mi carrito</Text>
         <TouchableOpacity onPress={handleClearCart}>
@@ -127,10 +127,10 @@ const CarritoScreen = ({ navigation }) => {
                   <Text style={styles.itemPrecio}>${fp(item.precio * item.cantidad)}</Text>
                 )}
                 {/* Variantes */}
-                {item.variantes?.length > 0 && (
+                {(item.variantes?.length || 0) > 0 && (
                   <View style={styles.variantesRow}>
                     {item.variantes.map((v, i) => (
-                      <Text key={i} style={styles.varianteTxt}>· {v.nombre} ×{v.cantidad}</Text>
+                      <Text key={i} style={styles.varianteTxt}>• {v?.nombre || 'Variante'} x{Number(v?.cantidad) || 0}</Text>
                     ))}
                   </View>
                 )}
@@ -151,7 +151,7 @@ const CarritoScreen = ({ navigation }) => {
                   <TouchableOpacity style={styles.cantBtn} onPress={handleMenos}>
                     {item.cantidad <= minCant + 0.0001
                       ? <FontAwesomeIcon icon={faTrashCan} size={14} color={COLORS.error} />
-                      : <Text style={styles.cantBtnText}>−</Text>
+                      : <Text style={styles.cantBtnText}>âˆ’</Text>
                     }
                   </TouchableOpacity>
                   <Text style={[styles.cantidad, esPeso && styles.cantidadPeso]}>
@@ -192,14 +192,14 @@ const CarritoScreen = ({ navigation }) => {
           <Text style={styles.subtotalVal}>${fp(subtotal)}</Text>
         </View>
         <View style={styles.subtotalRow}>
-          <Text style={styles.subtotalLabel}>Envío</Text>
+          <Text style={styles.subtotalLabel}>EnvÃ­o</Text>
           <Text style={[styles.subtotalVal, envio === 0 && { color: COLORS.success, fontWeight: '700' }]}>
             {envio === 0 ? 'Gratis' : `$${fp(envio)}`}
           </Text>
         </View>
         {comision > 0 && (
           <View style={styles.subtotalRow}>
-            <Text style={styles.subtotalLabel}>Servicio Pintó ({comisionPct}%)</Text>
+            <Text style={styles.subtotalLabel}>Servicio PintÃ³ ({comisionPct}%)</Text>
             <Text style={styles.subtotalVal}>${fp(comision)}</Text>
           </View>
         )}
