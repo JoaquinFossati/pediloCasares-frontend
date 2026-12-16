@@ -2,6 +2,7 @@
   "expo": {
     "name": "Pintó",
     "slug": "pinto-fossati",
+    "scheme": "pinto",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -45,6 +46,16 @@
     },
     "plugins": [
       "./plugins/withMercadoPagoQueries",
+      [
+        "expo-share-intent",
+        {
+          "androidIntentFilters": ["image/*"],
+          "disableIOS": true,
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsImageWithMaxCount": 1
+          }
+        }
+      ],
       "expo-secure-store",
       "expo-image-picker",
       [

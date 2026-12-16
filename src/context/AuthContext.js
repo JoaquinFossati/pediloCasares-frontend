@@ -9,6 +9,8 @@ import { authAPI, usuariosAPI } from '../api';
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge:  true,
   }),
@@ -19,6 +21,17 @@ async function registrarPushToken() {
     // En Expo Go con SDK 53, Android Push fue removido. Solo funciona en dev builds.
     const isExpoGo = Constants.appOwnership === 'expo';
     if (isExpoGo && Platform.OS === 'android') return;
+
+    // Android requiere el canal ANTES de pedir permisos / obtener el token
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'Pintó',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#2D6CDF',
+        sound: 'default',
+      });
+    }
 
     // Solo funciona en dispositivos físicos (no en simuladores)
     const { status: existing } = await Notifications.getPermissionsAsync();
@@ -32,23 +45,14 @@ async function registrarPushToken() {
     if (finalStatus !== 'granted') return; // Usuario denegó los permisos
 
     // Obtener el token Expo Push
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
     if (token) {
       await usuariosAPI.guardarFcmToken({ fcmToken: token });
     }
-
-    // Android requiere un canal de notificaciones
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'Pintó',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#2D6CDF',
-      });
-    }
-  } catch {
-    // Silencioso: si falla (ej. Expo Go), la app sigue funcionando normalmente
+  } catch (err) {
+    // No rompemos la app si falla el registro de push
+    console.warn('[push] No se pudo registrar el token:', err?.message || err);
   }
 }
 

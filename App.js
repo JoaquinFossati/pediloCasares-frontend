@@ -3,13 +3,16 @@ import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
+import { ShareIntentProvider } from 'expo-share-intent';
 import { AuthProvider } from './src/context/AuthContext';
 import { CartProvider } from './src/context/CartContext';
 import { NotificacionesProvider } from './src/context/NotificacionesContext';
+import ShareIntentHandler from './src/components/ShareIntentHandler';
 import RootNavigator from './src/navigation';
 
 export default function App() {
   return (
+    <ShareIntentProvider>
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       {/*
         Layout global (orden vertical):
@@ -33,12 +36,14 @@ export default function App() {
                   y nosotros reservamos el espacio con safe-area insets. */}
               <StatusBar style="dark" translucent backgroundColor="transparent" />
               <RootNavigator />
+              <ShareIntentHandler />
             </CartProvider>
           </NotificacionesProvider>
         </AuthProvider>
       </KeyboardAvoidingView>
       <Toast />
     </SafeAreaProvider>
+    </ShareIntentProvider>
   );
 }
 

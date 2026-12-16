@@ -8,39 +8,54 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faPlus, faMinus, faTrashCan, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI, comerciosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
+import { PesoModal, VarianteModal } from '../../components/pedidos/ProductoModals';
+
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+const formatPeso = (valor, unidad) => {
+  const num = parseFloat(valor);
+  if (isNaN(num)) return `0 ${unidad || ''}`;
+  if ((unidad === 'kg' || unidad === 'L') && num > 0 && num < 1) {
+    return `${Math.round(num * 1000)} ${unidad === 'kg' ? 'g' : 'ml'}`;
+  }
+  const str = num % 1 === 0 ? String(num) : parseFloat(num.toFixed(3)).toString();
+  return `${str} ${unidad || ''}`;
+};
+
+const fmtCant = (n) => {
+  const num = Number(n) || 0;
+  if (num === 0.5) return '½';
+  const whole = Math.floor(num);
+  const dec = Math.round((num - whole) * 100) / 100;
+  if (dec === 0.5) return `${whole}½`;
+  return String(num);
+};
 
 const EditarPedidoScreen = ({ route, navigation }) => {
   const { pedidoId } = route.params;
 
   const [pedido, setPedido]       = useState(null);
-  const [catalogo, setCatalogo]   = useState([]);   // [{ categoria, productos[] }]
+  const [catalogo, setCatalogo]   = useState([]);
   const [loading, setLoading]     = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [items, setItems]         = useState([]);
   const [comisionPorcentaje, setComisionPorcentaje] = useState(0);
+
+  const [pesoModal, setPesoModal] = useState({ visible: false, producto: null, initialPeso: null, editIdx: null });
+  const [varModal, setVarModal]   = useState({ visible: false, producto: null, initialVariantes: null, initialNumProductos: 1, editIdx: null });
 
   useEffect(() => {
     const fetchTodo = async () => {
       try {
         const { data } = await pedidosAPI.detalle(pedidoId);
         setPedido(data);
-        setItems(
-          (data.detalles || []).map(d => ({
-            productoId:    d.productoId,
-            nombre:        d.nombreProducto,
-            precio:        parseFloat(d.precioUnitario) || 0,
-            cantidad:      Number(d.cantidad) || 1,
-            tieneVariantes: false,   // los items ya en el pedido conservan su detalle
-            variantes:     d.variantes || null,
-            observaciones: d.observaciones || '',
-          }))
-        );
 
         const comercioId = data.comercioId || data.comercio?.id || data.Comercio?.id;
+        let cats = [];
         if (comercioId) {
           const { data: comercio } = await comerciosAPI.detalle(comercioId);
           setComisionPorcentaje(parseFloat(comercio.comisionPorcentajeEfectivo ?? comercio.comisionPorcentaje) || 0);
-          const cats = (comercio.categorias || [])
+          cats = (comercio.categorias || [])
             .map(cat => ({
               ...cat,
               productos: (cat.productos || []).filter(p => p.disponible),
@@ -48,6 +63,37 @@ const EditarPedidoScreen = ({ route, navigation }) => {
             .filter(cat => cat.productos.length > 0);
           setCatalogo(cats);
         }
+
+        const prodMap = {};
+        cats.forEach(cat => cat.productos.forEach(p => { prodMap[p.id] = p; }));
+
+        setItems((data.detalles || []).map(d => {
+          const prod = prodMap[d.productoId] || {};
+          const precioVariable = prod.precioVariable === true;
+          const variantes = (d.variantes || []).map(v => {
+            const pv = (prod.variantes || []).find(x => x.id === (v.varianteId || v.id));
+            return {
+              ...v,
+              precio: pv ? (parseFloat(pv.precio) || 0) : (parseFloat(v.precio) || 0),
+            };
+          });
+          return {
+            productoId:      d.productoId,
+            nombre:          d.nombreProducto,
+            precioBase:      parseFloat(prod.precio ?? d.precioUnitario) || 0,
+            precioUnitario:  parseFloat(d.precioUnitario) || 0,
+            cantidad:        Number(d.cantidad) || 1,
+            permiteMedia:    prod.permiteMedia === true,
+            tieneVariantes:  prod.tieneVariantes === true || precioVariable,
+            precioVariable,
+            vendePorPeso:    prod.vendePorPeso === true,
+            unidadPeso:      prod.unidadPeso || null,
+            pasoPeso:        parseFloat(prod.pasoPeso) || 0.25,
+            pesoMinimo:      prod.pesoMinimo ? parseFloat(prod.pesoMinimo) : null,
+            variantes,
+            observaciones:   d.observaciones || '',
+          };
+        }));
       } catch {
         Alert.alert('Error', 'No se pudo cargar el pedido');
         navigation.goBack();
@@ -58,9 +104,29 @@ const EditarPedidoScreen = ({ route, navigation }) => {
     fetchTodo();
   }, [pedidoId]);
 
-  /* ── Editar items existentes ─────────────────────────── */
+  const buscarProducto = (productoId) => {
+    for (const cat of catalogo) {
+      const prod = (cat.productos || []).find(p => p.id === productoId);
+      if (prod) return prod;
+    }
+    return null;
+  };
+
+  const subtotalItem = (item) => {
+    if (item.precioVariable) {
+      const suma = (item.variantes || []).reduce(
+        (s, v) => s + (parseFloat(v.precio) || 0) * (Number(v.cantidad) || 0),
+        0,
+      );
+      return round2(suma > 0 ? suma : (item.precioUnitario || 0));
+    }
+    return round2((Number(item.precioBase) || 0) * (Number(item.cantidad) || 0));
+  };
+
+  /* ── Editar items ────────────────────────────────────── */
   const quitarItem = (idx) => {
     const item = items[idx];
+    if (!item) return;
     Alert.alert(
       'Eliminar producto',
       `¿Querés quitar "${item.nombre}" del pedido?`,
@@ -74,14 +140,17 @@ const EditarPedidoScreen = ({ route, navigation }) => {
   const cambiarCantidad = (idx, delta) => {
     const actual = items[idx];
     if (!actual) return;
-    const nuevaCantidad = actual.cantidad + delta;
-    if (nuevaCantidad <= 0) {
+    const permiteMedia = actual.permiteMedia === true;
+    const min = permiteMedia ? 0.5 : 1;
+    const step = permiteMedia ? 0.5 : 1;
+    const nueva = Math.round(((Number(actual.cantidad) || 0) + delta * step) * 1000) / 1000;
+    if (nueva < min - 0.0001) {
       quitarItem(idx);
       return;
     }
     setItems(prev => {
       const next = [...prev];
-      next[idx] = { ...next[idx], cantidad: nuevaCantidad };
+      next[idx] = { ...next[idx], cantidad: nueva };
       return next;
     });
   };
@@ -94,52 +163,155 @@ const EditarPedidoScreen = ({ route, navigation }) => {
     });
   };
 
-  /* ── Agregar producto del catálogo ───────────────────── */
-  const productoEditable = (prod) => !(prod.tieneVariantes || prod.precioVariable || prod.vendePorPeso);
-
-  const agregarProducto = (producto) => {
-    if (!productoEditable(producto)) {
-      Alert.alert(
-        'Producto con variantes o por peso',
-        'Este producto se elige con variantes/peso desde el menú. Por ahora solo podés editar productos simples en el pedido.'
-      );
-      return;
-    }
+  /* ── Agregar del catálogo ─────────────────────────────── */
+  const agregarSimple = (prod, qty) => {
     setItems(prev => {
-      const idx = prev.findIndex(i => i.productoId === producto.id);
+      const idx = prev.findIndex(i =>
+        i.productoId === prod.id && !i.tieneVariantes && !i.precioVariable && !i.vendePorPeso
+      );
       if (idx !== -1) {
         const next = [...prev];
-        next[idx] = { ...next[idx], cantidad: next[idx].cantidad + 1 };
+        next[idx] = {
+          ...next[idx],
+          cantidad: Math.round(((Number(next[idx].cantidad) || 0) + qty) * 1000) / 1000,
+        };
         return next;
       }
       return [...prev, {
-        productoId:    producto.id,
-        nombre:        producto.nombre,
-        precio:        parseFloat(producto.precio) || 0,
-        cantidad:      1,
+        productoId:     prod.id,
+        nombre:         prod.nombre,
+        precioBase:     parseFloat(prod.precio) || 0,
+        precioUnitario: parseFloat(prod.precio) || 0,
+        cantidad:       qty,
+        permiteMedia:   prod.permiteMedia === true,
         tieneVariantes: false,
-        variantes:     null,
-        observaciones: '',
+        precioVariable: false,
+        vendePorPeso:   false,
+        unidadPeso:     null,
+        pasoPeso:       null,
+        pesoMinimo:     null,
+        variantes:      null,
+        observaciones:  '',
       }];
     });
   };
 
+  const abrirPeso = (prod, editIdx = null) => {
+    const item = editIdx !== null ? items[editIdx] : null;
+    setPesoModal({
+      visible: true,
+      producto: prod,
+      initialPeso: item ? item.cantidad : null,
+      editIdx,
+    });
+  };
+
+  const abrirVariantes = (prod, editIdx = null) => {
+    const item = editIdx !== null ? items[editIdx] : null;
+    setVarModal({
+      visible: true,
+      producto: prod,
+      initialVariantes: item ? item.variantes : null,
+      initialNumProductos: item ? item.cantidad : 1,
+      editIdx,
+    });
+  };
+
+  const onPressCatalogo = (prod) => {
+    if (prod.vendePorPeso) {
+      abrirPeso(prod, null);
+      return;
+    }
+    if (prod.tieneVariantes || prod.precioVariable) {
+      abrirVariantes(prod, null);
+      return;
+    }
+    agregarSimple(prod, 1);
+  };
+
+  const handleConfirmPeso = (peso) => {
+    const { producto, editIdx } = pesoModal;
+    if (!producto) return;
+    setItems(prev => {
+      if (editIdx !== null) {
+        const next = [...prev];
+        next[editIdx] = { ...next[editIdx], cantidad: peso };
+        return next;
+      }
+      const idx = prev.findIndex(i => i.productoId === producto.id && i.vendePorPeso);
+      if (idx !== -1) {
+        const next = [...prev];
+        next[idx] = {
+          ...next[idx],
+          cantidad: Math.round(((Number(next[idx].cantidad) || 0) + peso) * 1000) / 1000,
+        };
+        return next;
+      }
+      return [...prev, {
+        productoId:     producto.id,
+        nombre:         producto.nombre,
+        precioBase:     parseFloat(producto.precio) || 0,
+        precioUnitario: parseFloat(producto.precio) || 0,
+        cantidad:       peso,
+        permiteMedia:   false,
+        tieneVariantes: false,
+        precioVariable: false,
+        vendePorPeso:   true,
+        unidadPeso:     producto.unidadPeso || 'kg',
+        pasoPeso:       parseFloat(producto.pasoPeso) || 0.25,
+        pesoMinimo:     producto.pesoMinimo ? parseFloat(producto.pesoMinimo) : null,
+        variantes:      null,
+        observaciones:  '',
+      }];
+    });
+    setPesoModal({ visible: false, producto: null, initialPeso: null, editIdx: null });
+  };
+
+  const handleConfirmVariantes = ({ variantes, numProductos, precioCalculado }) => {
+    const { producto, editIdx } = varModal;
+    if (!producto) return;
+    const precioVariable = producto.precioVariable === true;
+    const baseItem = {
+      productoId:     producto.id,
+      nombre:         producto.nombre,
+      precioBase:     parseFloat(producto.precio) || 0,
+      precioUnitario: precioVariable ? (precioCalculado || 0) : (parseFloat(producto.precio) || 0),
+      cantidad:       numProductos,
+      permiteMedia:   producto.permiteMedia === true,
+      tieneVariantes: true,
+      precioVariable,
+      vendePorPeso:   false,
+      unidadPeso:     null,
+      pasoPeso:       null,
+      pesoMinimo:     null,
+      variantes,
+      observaciones:  '',
+    };
+    setItems(prev => {
+      if (editIdx !== null) {
+        const next = [...prev];
+        next[editIdx] = { ...next[editIdx], ...baseItem, observaciones: prev[editIdx]?.observaciones || '' };
+        return next;
+      }
+      return [...prev, baseItem];
+    });
+    setVarModal({ visible: false, producto: null, initialVariantes: null, initialNumProductos: 1, editIdx: null });
+  };
+
   /* ── Totales ──────────────────────────────────────────── */
-  const subtotal    = Math.round(items.reduce((s, i) => s + (Number(i.precio) || 0) * (Number(i.cantidad) || 0), 0) * 100) / 100;
+  const subtotal    = round2(items.reduce((s, i) => s + subtotalItem(i), 0));
   const costoEnvio  = parseFloat(pedido?.costoEnvio || 0);
   const descuento   = parseFloat(pedido?.descuento || 0);
   const comisionPct = parseFloat(comisionPorcentaje) || 0;
-  const comision    = Math.round((subtotal * comisionPct / 100) * 100) / 100;
-  const total       = Math.round((subtotal + costoEnvio + comision - descuento) * 100) / 100;
+  const comision    = round2(subtotal * comisionPct / 100);
+  const total       = round2(subtotal + costoEnvio + comision - descuento);
 
   const esTransferencia = pedido?.metodoPago === 'transferencia';
   const montoPagado    = parseFloat(pedido?.montoPagado) || 0;
   const montoInformado = parseFloat(pedido?.montoInformado) || 0;
   const reconocido     = Math.max(montoPagado, pedido?.pagoEstado === 'informado' ? montoInformado : 0);
-  const faltaPagar     = esTransferencia && reconocido > 0 ? Math.max(0, Math.round((total - reconocido) * 100) / 100) : 0;
-  const devolucion     = esTransferencia && reconocido > 0 ? Math.max(0, Math.round((reconocido - total) * 100) / 100) : 0;
-  const totalOriginal  = parseFloat(pedido?.total) || 0;
-  const cambioMonto    = Math.abs(total - totalOriginal) > 0.01;
+  const faltaPagar     = esTransferencia && reconocido > 0 ? Math.max(0, round2(total - reconocido)) : 0;
+  const devolucion     = esTransferencia && reconocido > 0 ? Math.max(0, round2(reconocido - total)) : 0;
 
   /* ── Guardar ─────────────────────────────────────────── */
   const handleGuardar = async () => {
@@ -152,7 +324,13 @@ const EditarPedidoScreen = ({ route, navigation }) => {
       const payload = items.map(i => ({
         productoId:  i.productoId,
         cantidad:    i.cantidad,
-        ...(i.variantes?.length ? { variantes: i.variantes } : {}),
+        ...(i.variantes?.length ? {
+          variantes: i.variantes.map(v => ({
+            varianteId: v.varianteId || v.id,
+            nombre:     v.nombre,
+            cantidad:   v.cantidad,
+          })),
+        } : {}),
         ...(i.observaciones?.trim() ? { observaciones: i.observaciones.trim() } : {}),
       }));
       const { data } = await pedidosAPI.editarItems(pedidoId, payload);
@@ -164,13 +342,13 @@ const EditarPedidoScreen = ({ route, navigation }) => {
       const pagoEstado = data.pagoEstado;
       const reembolso  = parseFloat(data.reembolsoPendiente) || 0;
       const falta      = (data.metodoPago === 'transferencia' && pagoEstado === 'pendiente')
-        ? Math.max(0, Math.round((totalNuevo - cubierto) * 100) / 100)
+        ? Math.max(0, round2(totalNuevo - cubierto))
         : 0;
 
       if (falta > 0.009) {
         Alert.alert(
           'Pedido actualizado',
-          `Agregaste productos. Tenés que pagar $${fp(falta)} para confirmar el pedido.`,
+          `Tenés que pagar $${fp(falta)} para confirmar el pedido.`,
           [{
             text: 'Ir a pagar',
             onPress: () => navigation.replace('PedidoConfirmado', {
@@ -217,20 +395,77 @@ const EditarPedidoScreen = ({ route, navigation }) => {
     return `Guardar cambios — $${fp(total)}`;
   };
 
+  const renderCatalogProduct = (prod) => {
+    const itemsProd = items.filter(i => i.productoId === prod.id);
+    const enPedido = itemsProd.length > 0;
+    const esOpciones = prod.tieneVariantes || prod.precioVariable || prod.vendePorPeso;
+    const precioLabel = prod.vendePorPeso
+      ? `$${fp(prod.precio)}/${prod.unidadPeso || 'kg'}`
+      : prod.precioVariable
+        ? 'Precio según variante'
+        : `$${fp(prod.precio)}`;
+    return (
+      <View key={prod.id} style={styles.catItem}>
+        <View style={styles.catItemInfo}>
+          <Text style={styles.catItemNombre} numberOfLines={2}>{prod.nombre}</Text>
+          {prod.descripcion ? (
+            <Text style={styles.catItemDesc} numberOfLines={1}>{prod.descripcion}</Text>
+          ) : null}
+          <Text style={styles.catItemPrecio}>{precioLabel}</Text>
+          {enPedido && (
+            <Text style={styles.catEnPedido}>En tu pedido</Text>
+          )}
+        </View>
+        <View style={styles.catBtns}>
+          {esOpciones ? (
+            <TouchableOpacity
+              style={[styles.catAddBtn, enPedido && styles.catAddBtnActivo]}
+              onPress={() => onPressCatalogo(prod)}
+            >
+              <FontAwesomeIcon icon={faPlus} size={14} color={COLORS.white} />
+              <Text style={styles.catAddBtnTxt}>{enPedido ? 'Otro' : 'Elegir'}</Text>
+            </TouchableOpacity>
+          ) : (
+            <>
+              {prod.permiteMedia && (
+                <TouchableOpacity style={styles.catHalfBtn} onPress={() => agregarSimple(prod, 0.5)}>
+                  <Text style={styles.catHalfBtnTxt}>½</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                style={[styles.catAddBtn, enPedido && styles.catAddBtnActivo]}
+                onPress={() => agregarSimple(prod, 1)}
+              >
+                <FontAwesomeIcon icon={faPlus} size={14} color={COLORS.white} />
+                {enPedido && (
+                  <Text style={styles.catAddBtnTxt}>
+                    {fmtCant(itemsProd
+                      .filter(i => !i.tieneVariantes && !i.precioVariable && !i.vendePorPeso)
+                      .reduce((s, i) => s + (Number(i.cantidad) || 0), 0))}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+      </View>
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backBtn}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
           <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>Editar pedido #{pedido?.numeroPedido}</Text>
       </View>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
@@ -260,96 +495,123 @@ const EditarPedidoScreen = ({ route, navigation }) => {
             {items.length === 0 && (
               <Text style={styles.emptyItemsTxt}>No hay productos. Agregá desde el catálogo de abajo.</Text>
             )}
-            {items.map((item, idx) => (
-              <View key={`${item.productoId}-${idx}`} style={styles.itemCard}>
-                <View style={styles.itemTop}>
-                  <Text style={styles.itemNombre} numberOfLines={2}>{item.nombre}</Text>
-                  <Text style={styles.itemPrecio}>${fp(item.precio)} c/u</Text>
+            {items.map((item, idx) => {
+              const permiteMedia = item.permiteMedia === true;
+              const minCant = permiteMedia ? 0.5 : 1;
+              return (
+                <View key={`${item.productoId}-${idx}`} style={styles.itemCard}>
+                  <View style={styles.itemTop}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.itemNombre} numberOfLines={2}>{item.nombre}</Text>
+                      <Text style={styles.itemMeta}>
+                        {item.vendePorPeso
+                          ? `$${fp(item.precioBase)} / ${item.unidadPeso || 'kg'}`
+                          : item.precioVariable
+                            ? 'Precio por variante'
+                            : `$${fp(item.precioBase)} c/u`}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => quitarItem(idx)}
+                      style={styles.itemDelBtn}
+                      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                    >
+                      <FontAwesomeIcon icon={faTrashCan} size={15} color={COLORS.error} />
+                    </TouchableOpacity>
+                  </View>
+
+                  {item.variantes?.length > 0 && (
+                    <Text style={styles.itemVariantes}>
+                      {item.variantes.map(v =>
+                        `${v.nombre || v.variante || 'Variante'} x${fmtCant(v.cantidad)}`
+                      ).join(' · ')}
+                    </Text>
+                  )}
+
+                  <View style={styles.itemControls}>
+                    {item.vendePorPeso ? (
+                      <TouchableOpacity
+                        style={styles.optionBtn}
+                        onPress={() => {
+                          const prod = buscarProducto(item.productoId);
+                          if (prod) abrirPeso(prod, idx);
+                          else Alert.alert('Producto no disponible', 'No se puede editar la cantidad de este producto ahora.');
+                        }}
+                      >
+                        <Text style={styles.optionBtnTxt}>
+                          Editar cantidad ({formatPeso(item.cantidad, item.unidadPeso)})
+                        </Text>
+                      </TouchableOpacity>
+                    ) : !item.precioVariable ? (
+                      <>
+                        <TouchableOpacity
+                          style={styles.ctrlBtn}
+                          onPress={() => cambiarCantidad(idx, -1)}
+                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        >
+                          <FontAwesomeIcon
+                            icon={item.cantidad <= minCant + 0.0001 ? faTrashCan : faMinus}
+                            size={14}
+                            color={item.cantidad <= minCant + 0.0001 ? COLORS.error : COLORS.primary}
+                          />
+                        </TouchableOpacity>
+                        <Text style={styles.ctrlCant}>{fmtCant(item.cantidad)}</Text>
+                        <TouchableOpacity
+                          style={styles.ctrlBtn}
+                          onPress={() => cambiarCantidad(idx, 1)}
+                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        >
+                          <FontAwesomeIcon icon={faPlus} size={14} color={COLORS.primary} />
+                        </TouchableOpacity>
+                        {item.tieneVariantes && (
+                          <TouchableOpacity
+                            style={styles.optionBtn}
+                            onPress={() => {
+                              const prod = buscarProducto(item.productoId);
+                              if (prod) abrirVariantes(prod, idx);
+                              else Alert.alert('Producto no disponible', 'No se pueden editar las variantes de este producto ahora.');
+                            }}
+                          >
+                            <Text style={styles.optionBtnTxt}>Variantes</Text>
+                          </TouchableOpacity>
+                        )}
+                      </>
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.optionBtn}
+                        onPress={() => {
+                          const prod = buscarProducto(item.productoId);
+                          if (prod) abrirVariantes(prod, idx);
+                          else Alert.alert('Producto no disponible', 'No se pueden editar las variantes de este producto ahora.');
+                        }}
+                      >
+                        <Text style={styles.optionBtnTxt}>Editar variantes</Text>
+                      </TouchableOpacity>
+                    )}
+                    <Text style={styles.itemSubtotal}>${fp(subtotalItem(item))}</Text>
+                  </View>
+
+                  <TextInput
+                    style={styles.obsInput}
+                    value={item.observaciones}
+                    onChangeText={t => setObservaciones(idx, t)}
+                    placeholder="Observaciones (opcional)"
+                    placeholderTextColor={COLORS.gray}
+                    maxLength={120}
+                  />
                 </View>
-                {item.variantes?.length > 0 && (
-                  <Text style={styles.itemVariantes}>
-                    {item.variantes.map(v => `${v.nombre || v.variante || 'Variante'} x${v.cantidad || ''}`).join(' · ')}
-                  </Text>
-                )}
-                <View style={styles.itemControls}>
-                  <TouchableOpacity
-                    style={styles.ctrlBtn}
-                    onPress={() => cambiarCantidad(idx, -1)}
-                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                  >
-                    <FontAwesomeIcon
-                      icon={item.cantidad === 1 ? faTrashCan : faMinus}
-                      size={14}
-                      color={item.cantidad === 1 ? COLORS.error : COLORS.primary}
-                    />
-                  </TouchableOpacity>
-                  <Text style={styles.ctrlCant}>{item.cantidad}</Text>
-                  <TouchableOpacity
-                    style={styles.ctrlBtn}
-                    onPress={() => cambiarCantidad(idx, 1)}
-                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                  >
-                    <FontAwesomeIcon icon={faPlus} size={14} color={COLORS.primary} />
-                  </TouchableOpacity>
-                  <Text style={styles.itemSubtotal}>${fp(item.precio * item.cantidad)}</Text>
-                </View>
-                <TextInput
-                  style={styles.obsInput}
-                  value={item.observaciones}
-                  onChangeText={t => setObservaciones(idx, t)}
-                  placeholder="Observaciones (opcional)"
-                  placeholderTextColor={COLORS.gray}
-                  maxLength={120}
-                />
-              </View>
-            ))}
+              );
+            })}
           </View>
 
-          {/* Catálogo del comercio */}
+          {/* Catálogo */}
           {catalogo.length > 0 && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Agregar más productos</Text>
               {catalogo.map(cat => (
                 <View key={cat.id} style={styles.catBlock}>
                   <Text style={styles.catNombre}>{cat.nombre}</Text>
-                  {cat.productos.map(prod => {
-                    const enPedido = items.find(i => i.productoId === prod.id);
-                    const editable = productoEditable(prod);
-                    return (
-                      <View key={prod.id} style={styles.catItem}>
-                        <View style={styles.catItemInfo}>
-                          <Text style={styles.catItemNombre} numberOfLines={2}>{prod.nombre}</Text>
-                          {prod.descripcion ? (
-                            <Text style={styles.catItemDesc} numberOfLines={1}>{prod.descripcion}</Text>
-                          ) : null}
-                          <Text style={styles.catItemPrecio}>
-                            {prod.vendePorPeso
-                              ? `$${fp(prod.precio)}/${prod.unidadPeso || 'kg'}`
-                              : prod.precioVariable
-                                ? 'Precio según variante'
-                                : `$${fp(prod.precio)}`}
-                          </Text>
-                          {!editable && !enPedido ? (
-                            <Text style={styles.catNoEditable}>Con variantes/peso: pedilo desde el menú</Text>
-                          ) : null}
-                        </View>
-                        <TouchableOpacity
-                          style={[
-                            styles.catAddBtn,
-                            enPedido && styles.catAddBtnActivo,
-                            !editable && styles.catAddBtnDisabled,
-                          ]}
-                          onPress={() => agregarProducto(prod)}
-                          disabled={!editable}
-                        >
-                          <FontAwesomeIcon icon={faPlus} size={14} color={COLORS.white} />
-                          {enPedido ? (
-                            <Text style={styles.catAddBtnTxt}>{enPedido.cantidad}</Text>
-                          ) : null}
-                        </TouchableOpacity>
-                      </View>
-                    );
-                  })}
+                  {cat.productos.map(renderCatalogProduct)}
                 </View>
               ))}
             </View>
@@ -413,7 +675,6 @@ const EditarPedidoScreen = ({ route, navigation }) => {
           </View>
         </ScrollView>
 
-        {/* Botón guardar */}
         <View style={styles.footer}>
           <TouchableOpacity
             style={[styles.guardarBtn, (guardando || !items.length) && styles.btnDisabled]}
@@ -427,6 +688,23 @@ const EditarPedidoScreen = ({ route, navigation }) => {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      <PesoModal
+        visible={pesoModal.visible}
+        producto={pesoModal.producto}
+        initialPeso={pesoModal.initialPeso}
+        onClose={() => setPesoModal({ visible: false, producto: null, initialPeso: null, editIdx: null })}
+        onConfirm={handleConfirmPeso}
+      />
+
+      <VarianteModal
+        visible={varModal.visible}
+        producto={varModal.producto}
+        initialVariantes={varModal.initialVariantes}
+        initialNumProductos={varModal.initialNumProductos}
+        onClose={() => setVarModal({ visible: false, producto: null, initialVariantes: null, initialNumProductos: 1, editIdx: null })}
+        onConfirm={handleConfirmVariantes}
+      />
     </SafeAreaView>
   );
 };
@@ -448,13 +726,16 @@ const styles = StyleSheet.create({
   emptyItemsTxt:  { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center', paddingVertical: 8 },
 
   itemCard:       { borderWidth: 1, borderColor: COLORS.grayLight, borderRadius: 12, padding: 12, marginBottom: 10, backgroundColor: COLORS.background },
-  itemTop:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8, gap: 8 },
+  itemTop:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6, gap: 8 },
   itemNombre:     { flex: 1, fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
-  itemPrecio:     { fontSize: 13, color: COLORS.textSecondary, fontWeight: '600' },
-  itemVariantes:  { fontSize: 12, color: COLORS.textSecondary, fontStyle: 'italic', marginBottom: 6 },
-  itemControls:   { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  itemMeta:       { fontSize: 12, color: COLORS.textSecondary, fontWeight: '600', marginTop: 2 },
+  itemDelBtn:     { padding: 4 },
+  itemVariantes:  { fontSize: 12, color: COLORS.textSecondary, fontStyle: 'italic', marginBottom: 8, lineHeight: 17 },
+  itemControls:   { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
   ctrlBtn:        { width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.grayMid, alignItems: 'center', justifyContent: 'center' },
-  ctrlCant:       { fontSize: 16, fontWeight: '800', color: COLORS.textPrimary, minWidth: 26, textAlign: 'center' },
+  ctrlCant:       { fontSize: 16, fontWeight: '800', color: COLORS.textPrimary, minWidth: 30, textAlign: 'center' },
+  optionBtn:      { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: COLORS.primary + '12', borderWidth: 1, borderColor: COLORS.primary + '44' },
+  optionBtnTxt:   { fontSize: 12, fontWeight: '700', color: COLORS.primary },
   itemSubtotal:   { marginLeft: 'auto', fontSize: 15, fontWeight: '800', color: COLORS.primary },
   obsInput:       { borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13, color: COLORS.textPrimary, backgroundColor: COLORS.white },
 
@@ -465,10 +746,12 @@ const styles = StyleSheet.create({
   catItemNombre:  { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary },
   catItemDesc:    { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
   catItemPrecio:  { fontSize: 14, fontWeight: '800', color: COLORS.primary, marginTop: 3 },
-  catNoEditable:  { fontSize: 11, color: COLORS.warning, marginTop: 3, fontWeight: '600' },
+  catEnPedido:    { fontSize: 11, color: COLORS.success, marginTop: 2, fontWeight: '700' },
+  catBtns:        { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  catHalfBtn:     { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white },
+  catHalfBtnTxt:  { fontSize: 13, fontWeight: '800', color: COLORS.primary },
   catAddBtn:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: COLORS.primary, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 9, minWidth: 46 },
   catAddBtnActivo:{ backgroundColor: COLORS.success },
-  catAddBtnDisabled: { backgroundColor: COLORS.grayMid },
   catAddBtnTxt:   { color: COLORS.white, fontWeight: '800', fontSize: 13 },
 
   resumenRow:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },

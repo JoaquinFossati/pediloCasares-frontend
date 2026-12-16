@@ -525,12 +525,24 @@ const PedidosActivosScreen = ({ navigation }) => {
       socket.on('comprobante:subido', () => fetchPedidos());
       socket.on('pedido:editado', () => fetchPedidos());
       socket.on('reembolso:pendiente', () => fetchPedidos());
+      socket.on('pedido:cancelado', (data) => {
+        fetchPedidos();
+        const detalle = data?.motivo ? ` Motivo: ${data.motivo}` : '';
+        const reembolso = data?.reembolsoPendiente > 0
+          ? ` Hay que devolver $${fp(data.reembolsoPendiente)} al cliente.`
+          : '';
+        Alert.alert(
+          'Pedido cancelado',
+          `El cliente canceló el pedido #${data?.numeroPedido || ''}.${detalle}${reembolso}`
+        );
+      });
     };
     setupSocket();
     return () => {
       clearInterval(interval);
       socket?.off('pedido:nuevo');
       socket?.off('pago:informado');
+      socket?.off('pedido:cancelado');
       disconnect();
     };
   }, []));
