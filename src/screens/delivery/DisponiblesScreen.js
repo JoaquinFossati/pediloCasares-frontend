@@ -20,7 +20,7 @@ const calcDistanciaKm = (lat1, lon1, lat2, lon2) => {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
-/* â”€â”€ Modal con info completa del pedido â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Modal con info completa del pedido ─────────────────────────── */
 const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) => {
   const { bottom: bottomInset } = useLayoutInsets();
   if (!pedido) return null;
@@ -83,7 +83,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 }}><FontAwesomeIcon icon={faBox} size={12} color={COLORS.textSecondary} /><Text style={ms.label}>Productos</Text></View>
             {(pedido.detalles || []).map((d, i) => (
               <Text key={d.id || i} style={ms.detalle}>
-                Â· {d.cantidad}x {d.nombreProducto || d.producto?.nombre}
+                · {d.cantidad}x {d.nombreProducto || d.producto?.nombre}
               </Text>
             ))}
             {(!pedido.detalles || pedido.detalles.length === 0) && (
@@ -126,7 +126,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onTomar, saldoPropio }) 
   );
 };
 
-/* â”€â”€ Card del pedido disponible â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Card del pedido disponible ─────────────────────────────────── */
 const PedidoDisponibleCard = ({ pedido, onVerDetalle, saldoPropio }) => {
   const esEfectivo       = pedido.metodoPago === 'efectivo';
   const totalNum         = parseFloat(pedido.total);
@@ -173,7 +173,7 @@ const PedidoDisponibleCard = ({ pedido, onVerDetalle, saldoPropio }) => {
   );
 };
 
-/* â”€â”€ Pantalla principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Pantalla principal ─────────────────────────────────────────── */
 const DisponiblesScreen = ({ navigation }) => {
   const [pedidos, setPedidos]         = useState([]);
   const [loading, setLoading]         = useState(true);
@@ -261,7 +261,7 @@ const DisponiblesScreen = ({ navigation }) => {
   );
 };
 
-/* â”€â”€ Estilos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Estilos ────────────────────────────────────────────────────── */
 const styles = StyleSheet.create({
   container:    { flex: 1, backgroundColor: COLORS.background },
   center:       { flex: 1, justifyContent: 'center', alignItems: 'center' },

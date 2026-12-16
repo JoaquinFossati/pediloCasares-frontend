@@ -35,7 +35,7 @@ const CheckoutScreen = ({ navigation }) => {
   const [comisionPct, setComisionPct] = useState(parseFloat(comisionPorcentaje) || 0);
   const [costoEnvioVigente, setCostoEnvioVigente] = useState(parseFloat(costoEnvio) || 0);
 
-  // CupÃ³n
+  // Cupón
   const [cuponCodigo, setCuponCodigo]   = useState('');
   const [cuponInfo, setCuponInfo]       = useState(null); // { cuponId, descuento, descripcion, tipo, valor }
   const [cuponError, setCuponError]     = useState('');
@@ -71,7 +71,7 @@ const CheckoutScreen = ({ navigation }) => {
   const comision   = Math.round((subtotal * comisionPct / 100) * 100) / 100;
   const total      = subtotal + envio + comision - descuento;
 
-  // Traer comisiÃ³n y envÃ­o vigentes del comercio para no depender de un carrito viejo
+  // Traer comisión y envío vigentes del comercio para no depender de un carrito viejo
   useEffect(() => {
     if (!comercioId) return;
     comerciosAPI.obtener(comercioId)
@@ -105,7 +105,7 @@ const CheckoutScreen = ({ navigation }) => {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permiso denegado', 'ActivÃ¡ los permisos de ubicaciÃ³n en la configuraciÃ³n del celular.');
+        Alert.alert('Permiso denegado', 'Activá los permisos de ubicación en la configuración del celular.');
         return;
       }
       const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
@@ -128,7 +128,7 @@ const CheckoutScreen = ({ navigation }) => {
       setSeleccionada(null);
       if (errors.direccion) setErrors({});
     } catch {
-      Alert.alert('Error', 'No se pudo obtener tu ubicaciÃ³n. IntentÃ¡ de nuevo.');
+      Alert.alert('Error', 'No se pudo obtener tu ubicación. Intentá de nuevo.');
     } finally {
       setBuscandoUbicacion(false);
     }
@@ -181,7 +181,7 @@ const CheckoutScreen = ({ navigation }) => {
       const { data } = await cuponesAPI.validar({ codigo, comercioId, subtotal });
       setCuponInfo(data);
     } catch (err) {
-      setCuponError(err.response?.data?.error || 'CupÃ³n invÃ¡lido o no aplicable');
+      setCuponError(err.response?.data?.error || 'Cupón inválido o no aplicable');
     } finally {
       setAplicandoCupon(false);
     }
@@ -197,16 +197,16 @@ const CheckoutScreen = ({ navigation }) => {
     const e = {};
     if (tipoEntrega === 'delivery') {
       if (!direccion.trim()) {
-        e.direccion = 'IngresÃ¡ la direcciÃ³n de entrega';
+        e.direccion = 'Ingresá la dirección de entrega';
       } else if (direccion.trim().length < 8) {
-        e.direccion = 'La direcciÃ³n es demasiado corta';
+        e.direccion = 'La dirección es demasiado corta';
       }
       if (guardarDir && !seleccionada && !nombreDir.trim()) {
-        e.nombreDir = 'Ponele un nombre a la direcciÃ³n (ej: Casa)';
+        e.nombreDir = 'Ponele un nombre a la dirección (ej: Casa)';
       }
     }
     if (metodoPago === 'transferencia' && !billetera) {
-      e.billetera = 'ElegÃ­ una billetera o banco para pagar';
+      e.billetera = 'Elegí una billetera o banco para pagar';
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -294,8 +294,8 @@ const CheckoutScreen = ({ navigation }) => {
           });
         }
         Alert.alert(
-          'Ya tenÃ©s un pedido activo',
-          'TenÃ©s un pedido en curso en este comercio. ¿QuÃ© querÃ©s hacer?',
+          'Ya tenés un pedido activo',
+          'Tenés un pedido en curso en este comercio. ¿Qué querés hacer?',
           botones
         );
       } else {
@@ -319,7 +319,7 @@ const CheckoutScreen = ({ navigation }) => {
 
         {/* Tipo de entrega */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>¿CÃ³mo recibÃ­s el pedido?</Text>
+          <Text style={styles.sectionTitle}>¿Cómo recibís el pedido?</Text>
           <View style={styles.tipoRow}>
             {TIPO_ENTREGA_OPTS.map(opt => (
               <TouchableOpacity
@@ -335,17 +335,17 @@ const CheckoutScreen = ({ navigation }) => {
           {sinDelivery && (
             <View style={styles.sinDeliveryBanner}>
               <Text style={styles.sinDeliveryTxt}>
-                âš ï¸ No hay repartidores disponibles en este momento. PodÃ©s igualmente hacer el pedido, pero puede demorar en ser tomado.
+                âš ï¸ No hay repartidores disponibles en este momento. Podés igualmente hacer el pedido, pero puede demorar en ser tomado.
               </Text>
             </View>
           )}
         </View>
 
-        {/* CuÃ¡ndo */}
+        {/* Cuándo */}
         <View style={styles.section}>
           <View style={styles.sectionTitleRow}>
             <FontAwesomeIcon icon={faClock} size={15} color={COLORS.textPrimary} />
-            <Text style={styles.sectionTitle}> ¿CuÃ¡ndo?</Text>
+            <Text style={styles.sectionTitle}> ¿Cuándo?</Text>
           </View>
           <View style={styles.tipoRow}>
             <TouchableOpacity
@@ -381,21 +381,21 @@ const CheckoutScreen = ({ navigation }) => {
               <View style={styles.timePicker}>
                 <View style={styles.timeUnit}>
                   <TouchableOpacity style={styles.timeArrow} onPress={() => setHora(h => (h - 1 + 24) % 24)}>
-                    <Text style={styles.timeArrowTxt}>â€¹</Text>
+                    <Text style={styles.timeArrowTxt}>‹</Text>
                   </TouchableOpacity>
                   <Text style={styles.timeValue}>{String(hora).padStart(2, '0')}</Text>
                   <TouchableOpacity style={styles.timeArrow} onPress={() => setHora(h => (h + 1) % 24)}>
-                    <Text style={styles.timeArrowTxt}>â€º</Text>
+                    <Text style={styles.timeArrowTxt}>›</Text>
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.timeSep}>:</Text>
                 <View style={styles.timeUnit}>
                   <TouchableOpacity style={styles.timeArrow} onPress={() => setMinuto(m => { const i = MINUTOS_OPCIONES.indexOf(m); return MINUTOS_OPCIONES[(i - 1 + 4) % 4]; })}>
-                    <Text style={styles.timeArrowTxt}>â€¹</Text>
+                    <Text style={styles.timeArrowTxt}>‹</Text>
                   </TouchableOpacity>
                   <Text style={styles.timeValue}>{String(minuto).padStart(2, '0')}</Text>
                   <TouchableOpacity style={styles.timeArrow} onPress={() => setMinuto(m => { const i = MINUTOS_OPCIONES.indexOf(m); return MINUTOS_OPCIONES[(i + 1) % 4]; })}>
-                    <Text style={styles.timeArrowTxt}>â€º</Text>
+                    <Text style={styles.timeArrowTxt}>›</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -418,7 +418,7 @@ const CheckoutScreen = ({ navigation }) => {
                 <View style={styles.variantesDetalle}>
                   {item.variantes.map(v => (
                     <Text key={v.varianteId} style={styles.varianteDetalleText}>
-                      · {v.nombre} Ã—{v.cantidad}
+                      · {v.nombre} ×{v.cantidad}
                     </Text>
                   ))}
                 </View>
@@ -431,7 +431,7 @@ const CheckoutScreen = ({ navigation }) => {
             <Text style={styles.itemPrecio}>${fp(subtotal)}</Text>
           </View>
           <View style={styles.itemRow}>
-            <Text style={[styles.itemNombre, { color: COLORS.textSecondary }]}>EnvÃ­o</Text>
+            <Text style={[styles.itemNombre, { color: COLORS.textSecondary }]}>Envío</Text>
             <Text style={[styles.itemPrecio, tipoEntrega === 'retiro' && { color: COLORS.success, fontWeight: '700' }]}>
               {tipoEntrega === 'retiro' ? 'Gratis' : `$${fp(costoEnvioVigente)}`}
             </Text>
@@ -439,7 +439,7 @@ const CheckoutScreen = ({ navigation }) => {
           {comision > 0 && (
             <View style={styles.itemRow}>
               <Text style={[styles.itemNombre, { color: COLORS.textSecondary }]}>
-                Servicio PintÃ³ ({comisionPct}%)
+                Servicio Pintó ({comisionPct}%)
               </Text>
               <Text style={styles.itemPrecio}>${fp(comision)}</Text>
             </View>
@@ -447,10 +447,10 @@ const CheckoutScreen = ({ navigation }) => {
           {cuponInfo && (
             <View style={styles.itemRow}>
               <Text style={[styles.itemNombre, { color: COLORS.success }]}>
-                ðŸŽŸï¸ {cuponInfo.descripcion || cuponInfo.codigo || 'CupÃ³n aplicado'}
+                ðŸŽŸï¸ {cuponInfo.descripcion || cuponInfo.codigo || 'Cupón aplicado'}
               </Text>
               <Text style={[styles.itemPrecio, { color: COLORS.success }]}>
-                âˆ’${fp(cuponInfo.descuento)}
+                −${fp(cuponInfo.descuento)}
               </Text>
             </View>
           )}
@@ -460,12 +460,12 @@ const CheckoutScreen = ({ navigation }) => {
           </View>
         </View>
 
-        {/* DirecciÃ³n â€” solo si es delivery */}
+        {/* Dirección — solo si es delivery */}
         {tipoEntrega === 'delivery' && (
         <View style={styles.section}>
           <View style={styles.sectionTitleRow}>
             <FontAwesomeIcon icon={faMapLocationDot} size={15} color={COLORS.primary} />
-            <Text style={styles.sectionTitle}> DirecciÃ³n de entrega</Text>
+            <Text style={styles.sectionTitle}> Dirección de entrega</Text>
           </View>
 
           {direcciones.length > 0 && (
@@ -479,7 +479,7 @@ const CheckoutScreen = ({ navigation }) => {
                   <Text style={[styles.chipLabel, seleccionada === d.id && styles.chipLabelActivo]}>
                     {d.nombre}
                   </Text>
-                  {d.principal && <Text style={styles.chipPrincipal}> â˜…</Text>}
+                  {d.principal && <Text style={styles.chipPrincipal}> ★</Text>}
                 </TouchableOpacity>
               ))}
               <TouchableOpacity
@@ -493,7 +493,7 @@ const CheckoutScreen = ({ navigation }) => {
 
           <TextInput
             style={[styles.addressInput, errors.direccion && styles.addressInputError]}
-            placeholder="Ej: San MartÃ­n 450, Carlos Casares"
+            placeholder="Ej: San Martín 450, Carlos Casares"
             placeholderTextColor={COLORS.gray}
             value={direccion}
             onChangeText={v => {
@@ -512,15 +512,15 @@ const CheckoutScreen = ({ navigation }) => {
           >
             {buscandoUbicacion
               ? <ActivityIndicator size="small" color={COLORS.primary} />
-              : <><FontAwesomeIcon icon={faMapLocationDot} size={14} color={COLORS.primary} /><Text style={[styles.ubicacionBtnTxt, { marginLeft: 6 }]}>Usar mi ubicaciÃ³n actual</Text></>
+              : <><FontAwesomeIcon icon={faMapLocationDot} size={14} color={COLORS.primary} /><Text style={[styles.ubicacionBtnTxt, { marginLeft: 6 }]}>Usar mi ubicación actual</Text></>
             }
           </TouchableOpacity>
           {coordsSeleccionada && !seleccionada && (
-            <Text style={styles.coordsConfirm}>âœ… Ubicación GPS guardada</Text>
+            <Text style={styles.coordsConfirm}>✅ Ubicación GPS guardada</Text>
           )}
           {errors.direccion && <Text style={styles.errorText}>{errors.direccion}</Text>}
 
-          {/* Guardar nueva direcciÃ³n */}
+          {/* Guardar nueva dirección */}
           {!seleccionada && direccion.trim().length > 5 && (
             <View style={{ marginTop: 12 }}>
               <View style={styles.guardarDirRow}>
@@ -530,7 +530,7 @@ const CheckoutScreen = ({ navigation }) => {
                   trackColor={{ false: COLORS.grayMid, true: COLORS.primary + '80' }}
                   thumbColor={guardarDir ? COLORS.primary : COLORS.gray}
                 />
-                <Text style={styles.guardarDirLabel}>Guardar esta direcciÃ³n</Text>
+                <Text style={styles.guardarDirLabel}>Guardar esta dirección</Text>
                 {guardarDir && (
                   <TextInput
                     style={[styles.nombreDirInput, errors.nombreDir && { borderColor: COLORS.error }]}
@@ -555,7 +555,7 @@ const CheckoutScreen = ({ navigation }) => {
           </View>
           <TextInput
             style={styles.addressInput}
-            placeholder="Ej: departamento 3B, timbre roto, portÃ³n verde..."
+            placeholder="Ej: departamento 3B, timbre roto, portón verde..."
             placeholderTextColor={COLORS.gray}
             value={notas}
             onChangeText={setNotas}
@@ -563,9 +563,9 @@ const CheckoutScreen = ({ navigation }) => {
           />
         </View>
 
-        {/* CupÃ³n de descuento */}
+        {/* Cupón de descuento */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>¿TenÃ©s un cupÃ³n?</Text>
+          <Text style={styles.sectionTitle}>¿Tenés un cupón?</Text>
           {cuponInfo ? (
             <View style={styles.cuponAplicado}>
               <View style={{ flex: 1 }}>
@@ -575,10 +575,10 @@ const CheckoutScreen = ({ navigation }) => {
                 {cuponInfo.descripcion ? (
                   <Text style={styles.cuponAplicadoSub}>{cuponInfo.descripcion}</Text>
                 ) : null}
-                <Text style={styles.cuponAplicadoAhorro}>AhorrÃ¡s ${fp(cuponInfo.descuento)}</Text>
+                <Text style={styles.cuponAplicadoAhorro}>Ahorrás ${fp(cuponInfo.descuento)}</Text>
               </View>
               <TouchableOpacity onPress={quitarCupon} style={styles.cuponQuitarBtn}>
-                <Text style={styles.cuponQuitarTxt}>âœ•</Text>
+                <Text style={styles.cuponQuitarTxt}>✕</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -586,7 +586,7 @@ const CheckoutScreen = ({ navigation }) => {
               <View style={styles.cuponRow}>
                 <TextInput
                   style={styles.cuponInput}
-                  placeholder="CÃ³digo de cupÃ³n"
+                  placeholder="Código de cupón"
                   placeholderTextColor={COLORS.gray}
                   value={cuponCodigo}
                   onChangeText={v => { setCuponCodigo(v.toUpperCase()); setCuponError(''); }}
@@ -610,11 +610,11 @@ const CheckoutScreen = ({ navigation }) => {
           )}
         </View>
 
-        {/* MÃ©todo de pago */}
+        {/* Método de pago */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>MÃ©todo de pago</Text>
+          <Text style={styles.sectionTitle}>Método de pago</Text>
 
-          {/* Nivel 1 â€” Efectivo vs Online */}
+          {/* Nivel 1 — Efectivo vs Online */}
           <View style={styles.tipoRow}>
             <TouchableOpacity
               style={[styles.tipoBtn, metodoPago === 'efectivo' && styles.tipoBtnActive]}
@@ -634,10 +634,10 @@ const CheckoutScreen = ({ navigation }) => {
             </TouchableOpacity>
           </View>
 
-          {/* Nivel 2 â€” Selector de billetera */}
+          {/* Nivel 2 — Selector de billetera */}
           {metodoPago === 'transferencia' && (
             <>
-              <Text style={styles.billeteraLabel}>ElegÃ­ cÃ³mo pagÃ¡s:</Text>
+              <Text style={styles.billeteraLabel}>Elegí cómo pagás:</Text>
               <View style={styles.billeterasGrid}>
                 {BILLETERAS.map(b => (
                   <TouchableOpacity
@@ -708,14 +708,14 @@ const styles = StyleSheet.create({
   chipLabel:      { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   chipLabelActivo:{ color: COLORS.primary },
   chipPrincipal:  { fontSize: 12, color: COLORS.primary },
-  // Input direcciÃ³n
+  // Input dirección
   addressInput:      { borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 12, padding: 12, fontSize: 14, color: COLORS.textPrimary, minHeight: 52 },
   addressInputError: { borderColor: COLORS.error },
   errorText:         { fontSize: 12, color: COLORS.error, marginTop: 4 },
   ubicacionBtn:      { marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 10, borderWidth: 1.5, borderColor: COLORS.primary, backgroundColor: COLORS.primary + '10' },
   ubicacionBtnTxt:   { fontSize: 14, fontWeight: '700', color: COLORS.primary },
   coordsConfirm:     { fontSize: 12, color: COLORS.success, fontWeight: '600', marginTop: 6 },
-  // Guardar direcciÃ³n
+  // Guardar dirección
   guardarDirRow:   { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 8, flexWrap: 'wrap' },
   guardarDirLabel: { fontSize: 14, color: COLORS.textPrimary, fontWeight: '500' },
   nombreDirInput:  { flex: 1, minWidth: 120, borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 13, color: COLORS.textPrimary },
@@ -738,7 +738,7 @@ const styles = StyleSheet.create({
   timeArrowTxt:{ fontSize: 28, color: COLORS.primary, fontWeight: '300' },
   timeValue:   { fontSize: 32, fontWeight: '900', color: COLORS.textPrimary, minWidth: 56, textAlign: 'center' },
   timeSep:     { fontSize: 32, fontWeight: '900', color: COLORS.textPrimary },
-  // CupÃ³n
+  // Cupón
   cuponRow:           { flexDirection: 'row', gap: 10, marginTop: 10 },
   cuponInput:         { flex: 1, borderWidth: 1.5, borderColor: COLORS.grayMid, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: COLORS.textPrimary, letterSpacing: 1 },
   cuponBtn:           { backgroundColor: COLORS.primary, paddingHorizontal: 18, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },

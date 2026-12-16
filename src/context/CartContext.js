@@ -34,7 +34,7 @@ const reducer = (state, action) => {
           ),
         };
       }
-      // Nuevo Ã­tem
+      // Nuevo ítem
       return {
         ...state, comercioId, comercioNombre, costoEnvio, comisionPorcentaje,
         items: [...state.items, { ...producto, cantidad, variantes }],

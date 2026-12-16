@@ -59,7 +59,7 @@ const AdminNavigator = () => (
     <RootStack.Screen name="Tabs"           component={AdminTabs} />
     <RootStack.Screen name="Notificaciones" component={NotificacionesScreen} />
     <RootStack.Screen name="UsuarioDetalle" component={AdminUsuarioDetalleScreen} />
-    <RootStack.Screen name="ReportesResenas" component={AdminReportesResenasScreen} options={{ headerShown: true, title: 'Reportes de reseÃ±as' }} />
+    <RootStack.Screen name="ReportesResenas" component={AdminReportesResenasScreen} options={{ headerShown: true, title: 'Reportes de reseñas' }} />
   </RootStack.Navigator>
 );
 

@@ -15,8 +15,8 @@ const ROLES = [
 ];
 
 const AVISO_COMERCIANTE =
-  'Tu cuenta quedarÃ¡ pendiente hasta que el administrador la apruebe. ' +
-  'RecibirÃ¡s acceso una vez que sea revisada.';
+  'Tu cuenta quedará pendiente hasta que el administrador la apruebe. ' +
+  'Recibirás acceso una vez que sea revisada.';
 
 const RegisterScreen = ({ navigation }) => {
   const { register } = useAuth();
@@ -33,11 +33,11 @@ const RegisterScreen = ({ navigation }) => {
     const e = {};
     if (!form.nombre.trim())     e.nombre   = 'El nombre es requerido';
     if (!form.email.trim())      e.email    = 'El email es requerido';
-    else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = 'Email invÃ¡lido';
-    if (!form.telefono.trim())   e.telefono = 'El telÃ©fono es requerido';
-    else if (!/^[\d\s\-\+\(\)]{6,}$/.test(form.telefono.trim())) e.telefono = 'Solo nÃºmeros, sin letras';
-    if (!form.password)          e.password = 'La contraseÃ±a es requerida';
-    else if (form.password.length < 6) e.password = 'MÃ­nimo 6 caracteres';
+    else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = 'Email inválido';
+    if (!form.telefono.trim())   e.telefono = 'El teléfono es requerido';
+    else if (!/^[\d\s\-\+\(\)]{6,}$/.test(form.telefono.trim())) e.telefono = 'Solo números, sin letras';
+    if (!form.password)          e.password = 'La contraseña es requerida';
+    else if (form.password.length < 6) e.password = 'Mínimo 6 caracteres';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -49,8 +49,8 @@ const RegisterScreen = ({ navigation }) => {
       const result = await register({ ...form, email: form.email.trim().toLowerCase() });
       if (result?.pending) {
         Alert.alert(
-          'Â¡Solicitud enviada!',
-          'Tu cuenta de comerciante estÃ¡ pendiente de aprobaciÃ³n. El administrador te avisarÃ¡ cuando estÃ© activa.',
+          '¡Solicitud enviada!',
+          'Tu cuenta de comerciante está pendiente de aprobación. El administrador te avisará cuando esté activa.',
           [{ text: 'Entendido', onPress: () => navigation.navigate('Login') }]
         );
       }
@@ -91,17 +91,17 @@ const RegisterScreen = ({ navigation }) => {
               <Text style={styles.avisoTxt}>â„¹ï¸  {AVISO_COMERCIANTE}</Text>
             </View>
           )}
-          <Input label="Nombre completo" value={form.nombre} onChangeText={v => set('nombre', v)} placeholder="Juan GarcÃ­a" error={errors.nombre} />
+          <Input label="Nombre completo" value={form.nombre} onChangeText={v => set('nombre', v)} placeholder="Juan García" error={errors.nombre} />
           <Input label="Email" value={form.email} onChangeText={v => set('email', v)} placeholder="tu@email.com" keyboardType="email-address" autoCapitalize="none" error={errors.email} />
-          <Input label="TelÃ©fono" value={form.telefono} onChangeText={v => set('telefono', v)} placeholder="2390 123456" keyboardType="phone-pad" error={errors.telefono} />
-          <Input label="ContraseÃ±a" value={form.password} onChangeText={v => set('password', v)} placeholder="MÃ­nimo 6 caracteres" secureTextEntry error={errors.password} />
+          <Input label="Teléfono" value={form.telefono} onChangeText={v => set('telefono', v)} placeholder="2390 123456" keyboardType="phone-pad" error={errors.telefono} />
+          <Input label="Contraseña" value={form.password} onChangeText={v => set('password', v)} placeholder="Mínimo 6 caracteres" secureTextEntry error={errors.password} />
 
           <Button title="CREAR CUENTA" onPress={handleRegister} loading={loading} size="lg" style={styles.btn} />
 
           <View style={styles.loginRow}>
-            <Text style={styles.loginText}>Â¿Ya tenÃ©s cuenta? </Text>
+            <Text style={styles.loginText}>¿Ya tenés cuenta? </Text>
             <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-              <Text style={styles.loginLink}>Iniciar sesiÃ³n</Text>
+              <Text style={styles.loginLink}>Iniciar sesión</Text>
             </TouchableOpacity>
           </View>
         </View>

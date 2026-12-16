@@ -11,7 +11,7 @@ import { faFileArrowUp, faCircleCheck, faTriangleExclamation, faTrashCan, faArro
 import { productosAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
 
-// â”€â”€ Parser CSV simple â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Parser CSV simple ──────────────────────────────────────────────────
 const parseCSV = (texto) => {
   const lineas = texto
     .split(/\r?\n/)
@@ -54,7 +54,7 @@ const parseCSV = (texto) => {
   return { productos };
 };
 
-// â”€â”€ Plantilla de ejemplo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Plantilla de ejemplo ───────────────────────────────────────────────
 const TEMPLATE = `nombre,precio,categoria,descripcion
 Milanesa de pollo,850,Platos principales,Con papas fritas
 Hamburguesa simple,700,Hamburguesas,Pan brioche con cheddar
@@ -143,7 +143,7 @@ const ImportarProductosScreen = ({ navigation }) => {
           </Text>
         </View>
 
-        {/* BotÃ³n seleccionar */}
+        {/* Botón seleccionar */}
         {!preview && !resultado && (
           <TouchableOpacity style={styles.pickBtn} onPress={seleccionarArchivo}>
             <FontAwesomeIcon icon={faFileArrowUp} size={22} color={COLORS.white} style={{ marginRight: 10 }} />

@@ -43,7 +43,7 @@ const faIcon = (iconDef) => ({ color }) => (
 const ClienteTabs = () => {
   // No calculamos height/paddingBottom manualmente: React Navigation
   // ya posiciona la tab bar por encima de la SYSTEM NAVIGATION BAR usando
-  // safe-area insets. Si lo hacemos nosotros tambiÃ©n, se duplica o queda mal.
+  // safe-area insets. Si lo hacemos nosotros también, se duplica o queda mal.
   return (
     <Tab.Navigator
       screenOptions={({ navigation }) => ({

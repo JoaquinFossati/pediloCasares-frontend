@@ -134,7 +134,7 @@ const AdminUsuarioDetalleScreen = ({ route, navigation }) => {
               {usuario.direcciones.map((d) => (
                 <View key={d.id} style={styles.direccionRow}>
                   <Text style={styles.direccionNombre}>
-                    {d.nombre}{d.principal ? '  Â·  Principal' : ''}
+                    {d.nombre}{d.principal ? '  ·  Principal' : ''}
                   </Text>
                   <Text style={styles.direccionTxt}>{d.direccion}</Text>
                 </View>

@@ -29,12 +29,12 @@ const ESTADO_CONFIG = {
 const ESTADOS_ACTIVOS = ['programado', 'pendiente', 'preparando', 'listo', 'en_entrega'];
 
 
-/* â”€â”€â”€ Modal de calificaciÃ³n â”€â”€â”€ */
+/* ─── Modal de calificación ─── */
 const Estrellas = ({ value, onChange }) => (
   <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 16 }}>
     {[1, 2, 3, 4, 5].map(n => (
       <TouchableOpacity key={n} onPress={() => onChange(n)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-        <Text style={{ fontSize: 34, color: n <= value ? 'â˜…' : 'â˜†' }}>{n <= value ? '?' : '?'}</Text>
+        <Text style={{ fontSize: 34, color: n <= value ? '★' : '☆' }}>{n <= value ? '★' : '☆'}</Text>
       </TouchableOpacity>
     ))}
   </View>
@@ -60,7 +60,7 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
       setComentario('');
       onConfirm();
     } catch {
-      Alert.alert('Error', 'No se pudo enviar la calificaciÃ³n. IntentÃ¡ de nuevo.');
+      Alert.alert('Error', 'No se pudo enviar la calificación. Intentá de nuevo.');
     } finally {
       setEnviando(false);
     }
@@ -72,7 +72,7 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
       <View style={qs.overlay}>
         <View style={[qs.sheet, { paddingBottom: 36 + bottomInset }]}>
           <View style={qs.handle} />
-          <Text style={qs.titulo}>Â¿CÃ³mo estuvo tu pedido?</Text>
+          <Text style={qs.titulo}>¿Cómo estuvo tu pedido?</Text>
           <Text style={qs.subtitulo}>{comercioNombre}</Text>
 
           <Text style={qs.label}>Comercio</Text>
@@ -88,7 +88,7 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
           <Text style={qs.label}>Comentario (opcional)</Text>
           <TextInput
             style={qs.input}
-            placeholder="Contanos cÃ³mo estuvo tu pedido..."
+            placeholder="Contanos cómo estuvo tu pedido..."
             placeholderTextColor={COLORS.textSecondary}
             value={comentario}
             onChangeText={setComentario}
@@ -99,7 +99,7 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
           <TouchableOpacity style={qs.confirmBtn} onPress={handleConfirm} disabled={enviando}>
             {enviando
               ? <ActivityIndicator color={COLORS.white} />
-              : <Text style={qs.confirmBtnTxt}>Enviar calificaciÃ³n</Text>
+              : <Text style={qs.confirmBtnTxt}>Enviar calificación</Text>
             }
           </TouchableOpacity>
           <TouchableOpacity style={qs.cancelBtn} onPress={() => { setComentario(''); onClose(); }}>
@@ -125,7 +125,7 @@ const PedidoCard = ({ pedido, onPress, onRepetir, onCalificar }) => {
       <View style={styles.cardTop}>
         <View style={{ flex: 1, paddingRight: 8 }}>
           <Text style={styles.cardComercioMain} numberOfLines={1}>{pedido.comercio?.nombre || pedido.Comercio?.nombre || 'Comercio'}</Text>
-          <Text style={styles.cardFecha}>#{pedido.numeroPedido} Â· {fecha}</Text>
+          <Text style={styles.cardFecha}>#{pedido.numeroPedido} · {fecha}</Text>
         </View>
         <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
           <Text style={[styles.estadoText, { color: cfg.color }]}>{cfg.label}</Text>
@@ -146,7 +146,7 @@ const PedidoCard = ({ pedido, onPress, onRepetir, onCalificar }) => {
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.actionBtn} onPress={() => onRepetir?.(pedido)}>
-            <Text style={styles.actionBtnTxt}>â†» Repetir pedido</Text>
+            <Text style={styles.actionBtnTxt}>↻ Repetir pedido</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -201,13 +201,13 @@ const PedidosScreen = ({ navigation }) => {
   const handleRepetir = (pedido) => {
     Alert.alert(
       'Repetir pedido',
-      `Â¿Agregar los mismos items de ${pedido.Comercio?.nombre || 'este comercio'} al carrito?`,
+      `¿Agregar los mismos items de ${pedido.Comercio?.nombre || 'este comercio'} al carrito?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
           text: 'Repetir',
           onPress: async () => {
-            // Usar envÃ­o y comisiÃ³n vigentes del comercio (pudieron cambiar
+            // Usar envío y comisión vigentes del comercio (pudieron cambiar
             // desde que se hizo el pedido original).
             let costoEnvioActual = parseFloat(pedido.costoEnvio) || 0;
             let comisionActual = parseFloat(
@@ -260,7 +260,7 @@ const PedidosScreen = ({ navigation }) => {
 
     Alert.alert(
       'Limpiar historial',
-      `Se ocultarÃ¡n ${finalizados.length} pedido${finalizados.length > 1 ? 's' : ''} finalizado${finalizados.length > 1 ? 's' : ''}. Los pedidos activos no se tocan.`,
+      `Se ocultarán ${finalizados.length} pedido${finalizados.length > 1 ? 's' : ''} finalizado${finalizados.length > 1 ? 's' : ''}. Los pedidos activos no se tocan.`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -316,7 +316,7 @@ const PedidosScreen = ({ navigation }) => {
         ListEmptyComponent={
           <View style={styles.empty}>
             <FontAwesomeIcon icon={faBox} size={52} color={COLORS.grayMid} style={{ marginBottom: 14 }} />
-            <Text style={styles.emptyTitle}>TodavÃ­a no hiciste pedidos</Text>
+            <Text style={styles.emptyTitle}>Todavía no hiciste pedidos</Text>
           </View>
         }
       />

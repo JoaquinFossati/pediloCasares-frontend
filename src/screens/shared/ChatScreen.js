@@ -126,7 +126,7 @@ const ChatScreen = ({ route, navigation }) => {
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={
             <View style={styles.emptyChat}>
-              <Text style={styles.emptyChatText}>No hay mensajes aÃºn. Â¡EmpezÃ¡ la conversaciÃ³n!</Text>
+              <Text style={styles.emptyChatText}>No hay mensajes aún. ¡Empezá la conversación!</Text>
             </View>
           }
         />

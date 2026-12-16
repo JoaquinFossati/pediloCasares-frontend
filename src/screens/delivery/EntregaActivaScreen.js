@@ -111,7 +111,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
       setCodigo('');
       setPedido(prev => ({ ...prev, estado: 'en_entrega' }));
     } catch (err) {
-      setError(err.response?.data?.error || 'CÃ³digo incorrecto');
+      setError(err.response?.data?.error || 'Código incorrecto');
     } finally {
       setConfirmando(false);
     }
@@ -136,7 +136,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
     try {
       await pedidosAPI.confirmarEntrega(pedidoId, codigo);
 
-      // Detener GPS y socket — la entrega terminÃ³
+      // Detener GPS y socket — la entrega terminó
       locationSub.current?.remove();
       locationSub.current = null;
       socketRef.current?.disconnect();
@@ -155,7 +155,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
         { cancelable: false }
       );
     } catch (err) {
-      setError(err.response?.data?.error || 'CÃ³digo incorrecto');
+      setError(err.response?.data?.error || 'Código incorrecto');
     } finally {
       setConfirmando(false);
     }
@@ -243,7 +243,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Productos</Text>
             {pedido.detalles?.map(d => (
-              <Text key={d.id} style={styles.detalle}>â€¢ {d.cantidad}x {d.nombreProducto}</Text>
+              <Text key={d.id} style={styles.detalle}>• {d.cantidad}x {d.nombreProducto}</Text>
             ))}
           </View>
 

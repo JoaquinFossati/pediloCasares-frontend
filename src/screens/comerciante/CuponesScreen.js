@@ -15,7 +15,7 @@ const FORM_VACIO = {
   valor: '', minimoCompra: '', usosMaximos: '', fechaVencimiento: '',
 };
 
-/* â”€â”€â”€ Tarjeta de cupón â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ─── Tarjeta de cupón ──────────────────────────────────────────── */
 const CuponCard = ({ cupon, onToggle, onDelete }) => {
   const vencido = cupon.fechaVencimiento && new Date() > new Date(cupon.fechaVencimiento);
   const agotado = cupon.usosMaximos !== null && cupon.usosActuales >= cupon.usosMaximos;
@@ -76,7 +76,7 @@ const CuponCard = ({ cupon, onToggle, onDelete }) => {
   );
 };
 
-/* â”€â”€â”€ Screen principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ─── Screen principal ──────────────────────────────────────────── */
 const CuponesScreen = ({ navigation }) => {
   const [cupones,       setCupones]       = useState([]);
   const [loading,       setLoading]       = useState(true);
@@ -276,7 +276,7 @@ const CuponesScreen = ({ navigation }) => {
               />
               {errors.valor ? <Text style={ms.error}>{errors.valor}</Text> : null}
 
-              {/* MÃ­nimo de compra */}
+              {/* Mínimo de compra */}
               <Text style={ms.label}>Subtotal mínimo (opcional)</Text>
               <TextInput
                 style={ms.input}

@@ -32,7 +32,7 @@ const ESTADO_CFG = {
 function getRango(key) {
   const hoy = new Date();
   const pad = (n) => String(n).padStart(2, '0');
-  const fmt = (d) => ${d.getFullYear()}--;
+  const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   if (key === 'hoy') return { desde: fmt(hoy), hasta: fmt(hoy) };
   if (key === 'sem') {
     const dow = hoy.getDay();
@@ -125,7 +125,7 @@ const HistorialDeliveryScreen = () => {
       if (estado && p.estado !== estado) return false;
       if (desde || hasta) {
         const d = new Date(p.createdAt);
-        const ymd = ${d.getFullYear()}--;
+        const ymd = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
         if (desde && ymd < desde) return false;
         if (hasta && ymd > hasta) return false;
       }

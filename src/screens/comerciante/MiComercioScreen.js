@@ -28,7 +28,7 @@ const HORARIO_DEFAULT = DIAS.reduce((acc, { key }) => {
   return acc;
 }, {});
 
-// â”€â”€ Temas de color para el card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Temas de color para el card ─────────────────────────────────────────────
 const TEMAS = [
   // Claros
   { id: 'clasico',    nombre: 'Clásico',    colorFondo: '#FFFFFF', colorTexto: '#212121', colorAccento: '#2D6CDF' },
@@ -54,7 +54,7 @@ const TEMAS = [
   { id: 'acero',      nombre: 'Acero',      colorFondo: '#1C1917', colorTexto: '#F5F5F4', colorAccento: '#F59E0B' },
 ].map(t => ({ ...t, colorFondo: t.colorFondo.toUpperCase(), colorTexto: t.colorTexto.toUpperCase(), colorAccento: t.colorAccento.toUpperCase() }));
 
-// â”€â”€ Preview del card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Preview del card ─────────────────────────────────────────────────────────
 const CardPreview = ({ form }) => {
   const bg      = form.colorFondo   || '#FFFFFF';
   const txt     = form.colorTexto   || '#212121';
@@ -81,7 +81,7 @@ const CardPreview = ({ form }) => {
 
   return (
     <View>
-      {/* â”€â”€ Lista (card completo) â”€â”€ */}
+      {/* ── Lista (card completo) ── */}
       <Text style={pv.modeLabel}>Lista</Text>
       <View style={[pv.card, { backgroundColor: bg, borderColor: accento + '44' }]}>
         <View style={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden' }}>
@@ -111,7 +111,7 @@ const CardPreview = ({ form }) => {
         </View>
       </View>
 
-      {/* â”€â”€ Grilla (card cuadrado ~120x120) â”€â”€ */}
+      {/* ── Grilla (card cuadrado ~120x120) ── */}
       <Text style={[pv.modeLabel, { marginTop: 14 }]}>Grilla</Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[0, 1].map(i => (
@@ -140,7 +140,7 @@ const CardPreview = ({ form }) => {
   );
 };
 
-// â”€â”€ Campo con label â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Campo con label ──────────────────────────────────────────────────────────
 const CAMPO = ({ label, required, children }) => (
   <View style={styles.field}>
     <Text style={styles.label}>{label}{required && ' *'}</Text>
@@ -148,7 +148,7 @@ const CAMPO = ({ label, required, children }) => (
   </View>
 );
 
-// â”€â”€ Pantalla principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Pantalla principal ───────────────────────────────────────────────────────
 const MiComercioScreen = ({ navigation }) => {
   const { bottom: bottomInset } = useLayoutInsets();
   const [comercio, setComercio]   = useState(null);
@@ -167,7 +167,7 @@ const MiComercioScreen = ({ navigation }) => {
         setComercio(c);
         // Normaliza hora "HH:mm:ss" â†’ "HH:mm"
         const normHora = (h) => h ? h.slice(0, 5) : '';
-        // Normaliza hex a mayÃºsculas para comparaciÃ³n consistente con TEMAS
+        // Normaliza hex a mayúsculas para comparación consistente con TEMAS
         const normColor = (c, fallback) => (c || fallback).toUpperCase();
 
         setForm({
@@ -186,7 +186,7 @@ const MiComercioScreen = ({ navigation }) => {
           colorAccento:    normColor(c.colorAccento, COLORS.primary),
         });
       } catch {
-        Alert.alert('Error', 'No se pudo cargar la informaciÃ³n del comercio');
+        Alert.alert('Error', 'No se pudo cargar la información del comercio');
       } finally {
         setLoading(false);
       }
@@ -221,7 +221,7 @@ const MiComercioScreen = ({ navigation }) => {
   const validar = () => {
     const e = {};
     if (!form.nombre?.trim())    e.nombre    = 'El nombre es requerido';
-    if (!form.direccion?.trim()) e.direccion = 'La direcciÃ³n es requerida';
+    if (!form.direccion?.trim()) e.direccion = 'La dirección es requerida';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -249,7 +249,7 @@ const MiComercioScreen = ({ navigation }) => {
       await comerciosAPI.actualizar(comercio.id, { logo: uploadData.url });
       setForm(f => ({ ...f, logo: uploadData.url }));
     } catch {
-      Alert.alert('Error', 'No se pudo subir el logo. IntentÃ¡ de nuevo.');
+      Alert.alert('Error', 'No se pudo subir el logo. Intentá de nuevo.');
     } finally {
       setSubiendoLogo(false);
     }
@@ -278,7 +278,7 @@ const MiComercioScreen = ({ navigation }) => {
       await comerciosAPI.actualizar(comercio.id, { foto: uploadData.url });
       setForm(f => ({ ...f, foto: uploadData.url }));
     } catch {
-      Alert.alert('Error', 'No se pudo subir la foto. IntentÃ¡ de nuevo.');
+      Alert.alert('Error', 'No se pudo subir la foto. Intentá de nuevo.');
     } finally {
       setSubiendo(false);
     }
@@ -307,7 +307,7 @@ const MiComercioScreen = ({ navigation }) => {
   if (!comercio) return (
     <SafeAreaView style={styles.container}>
       <View style={styles.center}>
-        <Text style={styles.errorTxt}>No tenÃ©s un comercio asignado todavía.</Text>
+        <Text style={styles.errorTxt}>No tenés un comercio asignado todavía.</Text>
       </View>
     </SafeAreaView>
   );
@@ -329,13 +329,13 @@ const MiComercioScreen = ({ navigation }) => {
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 48 + bottomInset }]} keyboardShouldPersistTaps="handled">
 
-          {/* â”€â”€ Preview en tiempo real â”€â”€ */}
+          {/* ── Preview en tiempo real ── */}
           <View style={styles.previewSection}>
             <Text style={styles.previewLabel}>Vista previa del card</Text>
             <CardPreview form={form} />
           </View>
 
-          {/* â”€â”€ Foto de portada â”€â”€ */}
+          {/* ── Foto de portada ── */}
           <Text style={styles.fotoLabel}>Foto de portada</Text>
           <TouchableOpacity style={styles.fotoPortada} onPress={subirFoto} disabled={subiendo} activeOpacity={0.8}>
             {form.foto
@@ -343,7 +343,7 @@ const MiComercioScreen = ({ navigation }) => {
               : <View style={styles.fotoPortadaPlaceholder}>
                   <FontAwesomeIcon icon={faShop} size={40} color={COLORS.textSecondary} style={{ marginBottom: 8 }} />
                   <Text style={styles.fotoPortadaTexto}>Foto de portada</Text>
-                  <Text style={styles.fotoPortadaHint}>RelaciÃ³n 16:9 recomendada</Text>
+                  <Text style={styles.fotoPortadaHint}>Relación 16:9 recomendada</Text>
                 </View>
             }
             <View style={styles.fotoPortadaOverlay}>
@@ -357,7 +357,7 @@ const MiComercioScreen = ({ navigation }) => {
             </View>
           </TouchableOpacity>
 
-          {/* â”€â”€ Logo â”€â”€ */}
+          {/* ── Logo ── */}
           <Text style={styles.fotoLabel}>Logo</Text>
           <View style={styles.logoRow}>
             <TouchableOpacity style={styles.logoCircle} onPress={subirLogo} disabled={subiendoLogo} activeOpacity={0.8}>
@@ -382,7 +382,7 @@ const MiComercioScreen = ({ navigation }) => {
             </View>
           </View>
 
-          {/* â”€â”€ Datos â”€â”€ */}
+          {/* ── Datos ── */}
           <CAMPO label="Nombre" required>
             <TextInput
               style={[styles.input, errors.nombre && styles.inputError]}
@@ -394,12 +394,12 @@ const MiComercioScreen = ({ navigation }) => {
             {errors.nombre && <Text style={styles.errorTxt}>{errors.nombre}</Text>}
           </CAMPO>
 
-          <CAMPO label="DescripciÃ³n">
+          <CAMPO label="Descripción">
             <TextInput
               style={[styles.input, styles.inputMulti]}
               value={form.descripcion}
               onChangeText={v => set('descripcion', v)}
-              placeholder="Breve descripciÃ³n de tu comercio"
+              placeholder="Breve descripción de tu comercio"
               placeholderTextColor={COLORS.gray}
               multiline
               numberOfLines={3}
@@ -442,7 +442,7 @@ const MiComercioScreen = ({ navigation }) => {
             </View>
           </CAMPO>
 
-          {/* â”€â”€ Horarios por día â”€â”€ */}
+          {/* ── Horarios por día ── */}
           <View style={styles.sectionDivider}>
             <Text style={styles.sectionDividerTxt}>Horarios por día</Text>
           </View>
@@ -475,7 +475,7 @@ const MiComercioScreen = ({ navigation }) => {
                         placeholderTextColor={COLORS.gray}
                       />
                     </View>
-                    <Text style={styles.diaHorarioSep}>â€”</Text>
+                    <Text style={styles.diaHorarioSep}>—</Text>
                     <View style={styles.diaHorarioField}>
                       <Text style={styles.diaHorarioLabel}>Cierre</Text>
                       <TextInput
@@ -492,13 +492,13 @@ const MiComercioScreen = ({ navigation }) => {
             );
           })}
 
-          {/* â”€â”€ DiseÃ±o del card â”€â”€ */}
+          {/* ── Diseño del card ── */}
           <View style={styles.sectionDivider}>
-            <Text style={styles.sectionDividerTxt}>DiseÃ±o del card</Text>
+            <Text style={styles.sectionDividerTxt}>Diseño del card</Text>
           </View>
 
           <Text style={styles.temaHint}>
-            Elegí un tema para personalizar cÃ³mo aparece tu comercio en el inicio. El cambio se ve en la vista previa de arriba.
+            Elegí un tema para personalizar cómo aparece tu comercio en el inicio. El cambio se ve en la vista previa de arriba.
           </Text>
 
           <View style={styles.temasGrid}>
@@ -518,7 +518,7 @@ const MiComercioScreen = ({ navigation }) => {
                 <Text style={[styles.temaNombre, temaActivo(tema) && styles.temaNombreActivo]}>
                   {tema.nombre}
                 </Text>
-                {temaActivo(tema) && <Text style={styles.temaCheck}>âœ“</Text>}
+                {temaActivo(tema) && <Text style={styles.temaCheck}>✓</Text>}
               </TouchableOpacity>
             ))}
           </View>
@@ -540,7 +540,7 @@ const MiComercioScreen = ({ navigation }) => {
   );
 };
 
-// â”€â”€ Estilos preview â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Estilos preview ──────────────────────────────────────────────────────────
 const pv = StyleSheet.create({
   modeLabel:    { fontSize: 11, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 },
   // Lista
@@ -566,7 +566,7 @@ const pv = StyleSheet.create({
   gridRating:   { fontSize: 11 },
 });
 
-// â”€â”€ Estilos pantalla â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Estilos pantalla ─────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container:        { flex: 1, backgroundColor: COLORS.background },
   center:           { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
   tipoBtnActivo:    { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '12' },
   tipoBtnTxt:       { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   tipoBtnTxtActivo: { color: COLORS.primary },
-  // SecciÃ³n diseÃ±o
+  // Sección diseño
   sectionDivider:   { borderTopWidth: 1, borderTopColor: COLORS.grayMid, paddingTop: 20, marginTop: 4, marginBottom: 12 },
   sectionDividerTxt:{ fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
   temaHint:         { fontSize: 13, color: COLORS.textSecondary, marginBottom: 16, lineHeight: 18 },

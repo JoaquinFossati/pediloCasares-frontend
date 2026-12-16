@@ -11,7 +11,7 @@ import { notificacionesAPI } from '../../api';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import { COLORS } from '../../constants';
 
-/* â”€â”€â”€ Tiempo relativo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ─── Tiempo relativo ──────────────────────────────────────────── */
 const tiempoRelativo = (iso) => {
   const diff  = Date.now() - new Date(iso).getTime();
   const mins  = Math.floor(diff / 60000);
@@ -25,7 +25,7 @@ const tiempoRelativo = (iso) => {
   return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
 };
 
-/* â”€â”€â”€ Tarjeta â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ─── Tarjeta ──────────────────────────────────────────────────── */
 const NotifCard = ({ notif, onPress }) => (
   <TouchableOpacity
     style={[styles.card, !notif.leido && styles.cardNoLeida]}
@@ -44,7 +44,7 @@ const NotifCard = ({ notif, onPress }) => (
   </TouchableOpacity>
 );
 
-/* â”€â”€â”€ Pantalla â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ─── Pantalla ─────────────────────────────────────────────────── */
 const NotificacionesScreen = ({ navigation }) => {
   const [notifs, setNotifs]         = useState([]);
   const [loading, setLoading]       = useState(true);
@@ -66,7 +66,7 @@ const NotificacionesScreen = ({ navigation }) => {
   useFocusEffect(useCallback(() => { fetchData(); }, []));
   const onRefresh = useCallback(() => { setRefreshing(true); fetchData(); }, []);
 
-  /* Marcar una notificaciÃ³n como leída (optimista) */
+  /* Marcar una notificación como leída (optimista) */
   const handlePress = (notif) => {
     if (!notif.leido) {
       setNotifs(prev => prev.map(n => n.id === notif.id ? { ...n, leido: true } : n));

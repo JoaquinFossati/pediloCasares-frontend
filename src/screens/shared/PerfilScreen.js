@@ -52,7 +52,7 @@ const PerfilScreen = () => {
   const guardarPerfil = async () => {
     const e = {};
     if (!nombre.trim()) e.nombre = 'El nombre es requerido';
-    if (telefono && !/^[\d\s\-\+\(\)]{6,}$/.test(telefono.trim())) e.telefono = 'Teléfono invÃ¡lido';
+    if (telefono && !/^[\d\s\-\+\(\)]{6,}$/.test(telefono.trim())) e.telefono = 'Teléfono inválido';
     if (Object.keys(e).length) { setErrEdit(e); return; }
 
     setGuardando(true);
@@ -75,7 +75,7 @@ const PerfilScreen = () => {
 
   const guardarPassword = async () => {
     const e = {};
-    if (!passActual) e.actual = 'IngresÃ¡ tu contraseÃ±a actual';
+    if (!passActual) e.actual = 'Ingresá tu contraseña actual';
     if (!passNueva || passNueva.length < 6) e.nueva = 'Mínimo 6 caracteres';
     if (passNueva !== passConfirm) e.confirm = 'Las contraseñas no coinciden';
     if (Object.keys(e).length) { setErrPass(e); return; }
@@ -190,7 +190,7 @@ const PerfilScreen = () => {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Modal cambiar contraseÃ±a */}
+      {/* Modal cambiar contraseña */}
       <Modal visible={passVisible} animationType="slide" onRequestClose={() => setPassVisible(false)}>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <SafeAreaView style={styles.modalContainer}>
@@ -208,7 +208,7 @@ const PerfilScreen = () => {
             </View>
             <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
               <FieldInput
-                label="ContraseÃ±a actual"
+                label="Contraseña actual"
                 value={passActual}
                 onChangeText={setPassActual}
                 placeholder="••••••"
@@ -216,7 +216,7 @@ const PerfilScreen = () => {
                 error={errPass.actual}
               />
               <FieldInput
-                label="Nueva contraseÃ±a"
+                label="Nueva contraseña"
                 value={passNueva}
                 onChangeText={setPassNueva}
                 placeholder="Mínimo 6 caracteres"
@@ -224,10 +224,10 @@ const PerfilScreen = () => {
                 error={errPass.nueva}
               />
               <FieldInput
-                label="Confirmar nueva contraseÃ±a"
+                label="Confirmar nueva contraseña"
                 value={passConfirm}
                 onChangeText={setPassConfirm}
-                placeholder="RepetÃ­ la nueva contraseÃ±a"
+                placeholder="Repetí la nueva contraseña"
                 secureTextEntry
                 error={errPass.confirm}
               />
