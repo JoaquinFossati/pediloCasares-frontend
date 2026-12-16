@@ -1,14 +1,14 @@
 ﻿import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter, Modal,
+  RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter, Modal, TextInput,
 } from 'react-native';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faBox } from '@fortawesome/free-solid-svg-icons';
+import { faBox, faStar } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI, comerciosAPI } from '../../api';
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
@@ -142,7 +142,10 @@ const PedidoCard = ({ pedido, onPress, onRepetir, onCalificar }) => {
         <View style={styles.cardActions}>
           {!pedido.calificacionComercio && (
             <TouchableOpacity style={styles.actionBtnSecondary} onPress={() => onCalificar?.(pedido)}>
-              <Text style={styles.actionBtnSecondaryTxt}>â­ Calificar</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                <FontAwesomeIcon icon={faStar} size={13} color={COLORS.primary} />
+                <Text style={styles.actionBtnSecondaryTxt}>Calificar</Text>
+              </View>
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.actionBtn} onPress={() => onRepetir?.(pedido)}>
@@ -201,7 +204,7 @@ const PedidosScreen = ({ navigation }) => {
   const handleRepetir = (pedido) => {
     Alert.alert(
       'Repetir pedido',
-      `¿Agregar los mismos items de ${pedido.Comercio?.nombre || 'este comercio'} al carrito?`,
+      `¿Agregar los mismos items de ${pedido.comercio?.nombre || pedido.Comercio?.nombre || 'este comercio'} al carrito?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
