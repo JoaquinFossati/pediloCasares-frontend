@@ -29,9 +29,10 @@ const ESTADO_CFG = {
   cancelado: { color: COLORS.error,   label: 'Cancelado' },
 };
 
+const pad = (n) => String(n).padStart(2, '0');
+
 function getRango(key) {
   const hoy = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
   const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   if (key === 'hoy') return { desde: fmt(hoy), hasta: fmt(hoy) };
   if (key === 'sem') {

@@ -243,11 +243,12 @@ const CheckoutScreen = ({ navigation }) => {
     }
 
     setLoading(true);
+    let payload;
     try {
       if (tipoEntrega === 'delivery' && guardarDir && !seleccionada && direccion.trim()) {
         await usuariosAPI.crearDireccion({ nombre: nombreDir || 'Casa', direccion: direccion.trim() });
       }
-      const payload = {
+      payload = {
         comercioId,
         metodoPago,
         notas,
