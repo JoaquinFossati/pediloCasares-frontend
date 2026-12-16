@@ -49,6 +49,7 @@ const BilleteraScreen = () => {
   const [saldo, setSaldo]               = useState(null);
   const [aliasRetiro, setAliasRetiro]   = useState(null);
   const [movimientos, setMovimientos]   = useState([]);
+  const [retiros, setRetiros]           = useState([]);
   const [loading, setLoading]           = useState(true);
   const [refreshing, setRefreshing]     = useState(false);
 
@@ -75,6 +76,7 @@ const BilleteraScreen = () => {
       setSaldo(data.saldo);
       setAliasRetiro(data.aliasRetiro);
       setMovimientos(data.movimientos);
+      setRetiros(data.retiros || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -131,6 +133,10 @@ const BilleteraScreen = () => {
       setRetiroVisible(false);
       setMontoRetiro('');
       fetchData();
+      Alert.alert(
+        'Solicitud de retiro enviada',
+        'El retiro no es automático: el admin va a transferir el dinero manualmente a tu alias. Puede demorar hasta 48 h hábiles.'
+      );
     } catch (err) {
       Alert.alert('Error', err.response?.data?.error || 'No se pudo procesar el retiro');
     } finally {
@@ -231,12 +237,45 @@ const BilleteraScreen = () => {
             <Text style={styles.retirarBtnTxt}>↓ Retirar</Text>
           </TouchableOpacity>
         </View>
+        <View style={styles.avisoRetiro}>
+          <Text style={styles.avisoRetiroTxt}>
+            ℹ️ El retiro no es automático: enviamos tu solicitud al admin, que hace la transferencia manualmente. Puede demorar hasta 48 h hábiles.
+          </Text>
+        </View>
         {puedeCargar && (
           <Text style={styles.depositoHint}>
             ¿Cobraste efectivo? Cargá el saldo con MercadoPago y se acredita automáticamente.
           </Text>
         )}
       </View>
+
+      {retiros.length > 0 && (
+        <>
+          <Text style={styles.histTitle}>Solicitudes de retiro</Text>
+          {retiros.map(r => {
+            const cfg = r.estado === 'pagado'
+              ? { label: 'Pagado', color: COLORS.success }
+              : r.estado === 'rechazado'
+                ? { label: 'Rechazado', color: COLORS.error }
+                : { label: 'Pendiente', color: COLORS.warning };
+            return (
+              <View key={r.id} style={styles.retiroRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.retiroMonto}>${fp(r.monto)}</Text>
+                  <Text style={styles.retiroAlias} numberOfLines={1}>→ {r.alias}</Text>
+                  <Text style={styles.retiroFecha}>{formatFecha(r.createdAt)}</Text>
+                  {r.estado === 'rechazado' && r.motivoRechazo ? (
+                    <Text style={styles.retiroMotivo}>Motivo: {r.motivoRechazo}</Text>
+                  ) : null}
+                </View>
+                <View style={[styles.retiroBadge, { backgroundColor: cfg.color + '20' }]}>
+                  <Text style={[styles.retiroBadgeTxt, { color: cfg.color }]}>{cfg.label}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </>
+      )}
 
       <Text style={styles.histTitle}>Historial de movimientos</Text>
     </>
@@ -324,6 +363,11 @@ const BilleteraScreen = () => {
             <Text style={styles.modalHint}>
               Saldo disponible: <Text style={{ fontWeight: '800', color: COLORS.textPrimary }}>${fp(saldo)}</Text>
             </Text>
+            <View style={styles.avisoRetiroModal}>
+              <Text style={styles.avisoRetiroModalTxt}>
+                ⚠️ El retiro NO es automático. Al confirmar se descuenta el saldo y el admin hace la transferencia manual a tu alias. Puede demorar hasta 48 h hábiles.
+              </Text>
+            </View>
             <TextInput
               style={styles.modalInputBig}
               placeholder="Monto a retirar"
@@ -447,6 +491,17 @@ const styles = StyleSheet.create({
   retirarBtn:      { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 20, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)' },
   retirarBtnTxt:   { color: COLORS.white, fontSize: 15, fontWeight: '800' },
   depositoHint:    { fontSize: 11, color: COLORS.white + 'AA', marginTop: 12, textAlign: 'center', lineHeight: 16 },
+  avisoRetiro:     { backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 10, padding: 10, marginTop: 12 },
+  avisoRetiroModal:{ backgroundColor: COLORS.warning + '15', borderRadius: 10, padding: 10, marginBottom: 12 },
+  avisoRetiroTxt:  { fontSize: 11, color: COLORS.white + 'DD', lineHeight: 16, textAlign: 'center' },
+  avisoRetiroModalTxt: { fontSize: 12, color: COLORS.textSecondary, lineHeight: 17 },
+  retiroRow:       { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginBottom: 8, gap: 10 },
+  retiroMonto:     { fontSize: 15, fontWeight: '800', color: COLORS.textPrimary },
+  retiroAlias:     { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  retiroFecha:     { fontSize: 11, color: COLORS.gray, marginTop: 4 },
+  retiroMotivo:    { fontSize: 11, color: COLORS.error, marginTop: 3 },
+  retiroBadge:     { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  retiroBadgeTxt:  { fontSize: 11, fontWeight: '800' },
   pendienteBox:    { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.primary + '12', borderRadius: 12, padding: 12, marginBottom: 16 },
   pendienteTxt:    { flex: 1, fontSize: 13, color: COLORS.textSecondary },
   // Modal

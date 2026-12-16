@@ -169,4 +169,7 @@ export const walletAPI = {  miBilletera:    ()      => api.get('/wallet/mi-bille
   guardarSocio:   (data)  => api.post('/wallet/admin/socios', data),
   eliminarSocio:  (id)    => api.delete(`/wallet/admin/socios/${id}`),
   retirarSocio:   (data)  => api.post('/wallet/admin/retiro-socio', data),
+  retirosAdmin:   ()      => api.get('/wallet/admin/retiros'),
+  pagarRetiro:    (id)    => api.patch(`/wallet/admin/retiros/${id}/pagar`),
+  rechazarRetiro: (id, motivo) => api.patch(`/wallet/admin/retiros/${id}/rechazar`, { motivo }),
 };

@@ -42,6 +42,7 @@ const SaldoRow = ({ nombre, saldo, aliasRetiro, rol, onAjuste }) => (
 
 const BilleteraAdminScreen = () => {
   const [data, setData]             = useState(null);
+  const [retiros, setRetiros]       = useState([]);
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filtroMov, setFiltroMov]   = useState('todos');
@@ -80,13 +81,60 @@ const BilleteraAdminScreen = () => {
   const fetchData = async () => {
     try {
       const { data: res } = await walletAPI.resumenAdmin();
+      const retirosRes = await walletAPI.retirosAdmin().catch(() => ({ data: [] }));
       setData(res);
+      setRetiros(retirosRes.data || []);
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
+  };
+
+  const confirmarRetiroPagado = (solicitud) => {
+    Alert.alert(
+      'Marcar retiro como pagado',
+      `¿Ya transferiste $${fp(solicitud.monto)} a ${solicitud.alias} (${solicitud.usuario?.nombre || 'usuario'})?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Sí, pagado',
+          onPress: async () => {
+            try {
+              await walletAPI.pagarRetiro(solicitud.id);
+              fetchData();
+              Alert.alert('✅ Retiro pagado', 'Se notificó al usuario que el retiro fue pagado.');
+            } catch (err) {
+              Alert.alert('Error', err.response?.data?.error || 'No se pudo marcar como pagado');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const rechazarSolicitudRetiro = (solicitud) => {
+    Alert.alert(
+      'Rechazar retiro',
+      `¿Rechazar la solicitud de $${fp(solicitud.monto)} de ${solicitud.usuario?.nombre || 'usuario'}? Se le devuelve el saldo a su billetera.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Rechazar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await walletAPI.rechazarRetiro(solicitud.id);
+              fetchData();
+              Alert.alert('Retiro rechazado', 'Se devolvió el saldo a la billetera del usuario.');
+            } catch (err) {
+              Alert.alert('Error', err.response?.data?.error || 'No se pudo rechazar el retiro');
+            }
+          },
+        },
+      ]
+    );
   };
 
   useFocusEffect(useCallback(() => { fetchData(); }, []));
@@ -213,6 +261,7 @@ const BilleteraAdminScreen = () => {
   const comerciantes = data?.comerciantes || [];
   const deliverys    = data?.deliverys    || [];
   const saldoAdmin   = data?.saldoAdmin   ?? 0;
+  const retirosPendientes = retiros.filter(r => r.estado === 'pendiente').length;
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
@@ -227,6 +276,63 @@ const BilleteraAdminScreen = () => {
           <Text style={styles.adminCardMonto}>${fp(saldoAdmin)}</Text>
           <Text style={styles.adminCardHint}>Retirá usando los socios configurados abajo</Text>
         </View>
+
+        {/* Retiros solicitados por comerciantes / deliverys */}
+        <View style={styles.seccionHeader}>
+          <Text style={styles.seccion}>Retiros solicitados</Text>
+          {retirosPendientes > 0 && (
+            <View style={styles.pendingCount}>
+              <Text style={styles.pendingCountTxt}>{retirosPendientes} pendiente{retirosPendientes === 1 ? '' : 's'}</Text>
+            </View>
+          )}
+        </View>
+        {retiros.length === 0 ? (
+          <View style={styles.emptySocios}>
+            <Text style={styles.emptySociosTxt}>No hay solicitudes de retiro.</Text>
+          </View>
+        ) : (
+          retiros.map(r => {
+            const pendiente = r.estado === 'pendiente';
+            const estadoCfg = r.estado === 'pagado'
+              ? { label: 'Pagado', color: COLORS.success }
+              : r.estado === 'rechazado'
+                ? { label: 'Rechazado', color: COLORS.error }
+                : { label: 'Pendiente', color: COLORS.warning };
+            const rolLabel = r.usuario?.rol === 'comerciante' ? 'Comerciante' : r.usuario?.rol === 'delivery' ? 'Delivery' : (r.usuario?.rol || '');
+            return (
+              <View key={r.id} style={styles.retiroCard}>
+                <View style={styles.retiroTop}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.retiroNombre}>
+                      {r.usuario?.nombre || 'Usuario'} <Text style={styles.retiroRol}>· {rolLabel}</Text>
+                    </Text>
+                    <Text style={styles.retiroAlias}>📲 {r.alias}</Text>
+                    <Text style={styles.retiroFecha}>{formatFecha(r.createdAt)}</Text>
+                    {r.estado === 'rechazado' && r.motivoRechazo ? (
+                      <Text style={styles.retiroMotivo}>Motivo: {r.motivoRechazo}</Text>
+                    ) : null}
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                    <Text style={styles.retiroMonto}>${fp(r.monto)}</Text>
+                    <View style={[styles.retiroBadge, { backgroundColor: estadoCfg.color + '20' }]}>
+                      <Text style={[styles.retiroBadgeTxt, { color: estadoCfg.color }]}>{estadoCfg.label}</Text>
+                    </View>
+                  </View>
+                </View>
+                {pendiente && (
+                  <View style={styles.retiroBtns}>
+                    <TouchableOpacity style={styles.retiroPagarBtn} onPress={() => confirmarRetiroPagado(r)}>
+                      <Text style={styles.retiroPagarTxt}>✓ Marcar pagado</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.retiroRechazarBtn} onPress={() => rechazarSolicitudRetiro(r)}>
+                      <Text style={styles.retiroRechazarTxt}>Rechazar</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            );
+          })
+        )}
 
         {/* Socios */}
         <View style={styles.seccionHeader}>
@@ -511,6 +617,24 @@ const styles = StyleSheet.create({
   movDesc:          { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },
   movFecha:         { fontSize: 11, color: COLORS.gray, marginTop: 2 },
   movMonto:         { fontSize: 14, fontWeight: '800' },
+
+  pendingCount:      { backgroundColor: COLORS.warning + '20', borderRadius: 10, paddingVertical: 3, paddingHorizontal: 10 },
+  pendingCountTxt:   { fontSize: 12, fontWeight: '800', color: COLORS.warning },
+  retiroCard:        { backgroundColor: COLORS.white, borderRadius: 14, padding: 14, marginBottom: 10, elevation: 2 },
+  retiroTop:         { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  retiroNombre:      { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary },
+  retiroRol:         { fontSize: 12, fontWeight: '500', color: COLORS.textSecondary },
+  retiroAlias:       { fontSize: 13, color: COLORS.textSecondary, marginTop: 3 },
+  retiroFecha:       { fontSize: 11, color: COLORS.gray, marginTop: 4 },
+  retiroMotivo:      { fontSize: 11, color: COLORS.error, marginTop: 3 },
+  retiroMonto:       { fontSize: 17, fontWeight: '900', color: COLORS.primary },
+  retiroBadge:       { borderRadius: 8, paddingVertical: 3, paddingHorizontal: 8 },
+  retiroBadgeTxt:    { fontSize: 11, fontWeight: '800' },
+  retiroBtns:        { flexDirection: 'row', gap: 8, marginTop: 12 },
+  retiroPagarBtn:    { flex: 1, backgroundColor: COLORS.success, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  retiroPagarTxt:    { fontSize: 13, fontWeight: '800', color: COLORS.white },
+  retiroRechazarBtn: { backgroundColor: COLORS.error + '15', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center' },
+  retiroRechazarTxt: { fontSize: 13, fontWeight: '700', color: COLORS.error },
 
   // Modal
   modalOverlay:    { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
