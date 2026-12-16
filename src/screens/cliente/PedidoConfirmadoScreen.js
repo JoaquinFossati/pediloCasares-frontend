@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  ScrollView, Alert, ActivityIndicator, Share, Linking,
+  ScrollView, Alert, ActivityIndicator, Share, Linking, Platform,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import * as IntentLauncher from 'expo-intent-launcher';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { pagosAPI } from '../../api';
 import { COLORS, fp, BILLETERAS } from '../../constants';
@@ -33,12 +34,27 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
     setTimeout(() => setCopiado(''), 2500);
   };
 
-  // Abre MercadoPago (app o web) y deja el alias copiado para pegarlo en Transferir.
+  // Abre la app de MercadoPago (si está instalada) y deja el alias copiado.
   const abrirMercadoPago = async () => {
     if (cuenta?.alias) {
       await Clipboard.setStringAsync(cuenta.alias);
       setCopiado('Alias copiado');
     }
+    if (Platform.OS === 'android') {
+      try {
+        await IntentLauncher.openApplication('com.mercadopago.wallet');
+        return;
+      } catch {
+        // App no instalada o no se pudo abrir: probamos alternativas.
+      }
+    }
+    try {
+      const canOpen = await Linking.canOpenURL('mercadopago://');
+      if (canOpen) {
+        await Linking.openURL('mercadopago://');
+        return;
+      }
+    } catch {}
     try {
       await Linking.openURL('https://www.mercadopago.com.ar/');
     } catch {
