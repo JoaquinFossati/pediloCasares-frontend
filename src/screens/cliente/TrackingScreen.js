@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { io } from 'socket.io-client';
+import { useFocusEffect } from '@react-navigation/native';
 import * as SecureStore from 'expo-secure-store';
 import MapView, { Marker } from 'react-native-maps';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
@@ -86,7 +87,7 @@ const TrackingScreen = ({ route, navigation }) => {
     } finally {
       setLoading(false);
     }
-  }, [pedidoId, checkMostrarModal]);
+  }, [pedidoId, checkMostrarModal, fetchPedido]);
 
   // Socket: tracking del delivery en tiempo real
   useEffect(() => {
@@ -116,6 +117,12 @@ const TrackingScreen = ({ route, navigation }) => {
       socket.on('ubicacion:actualizada', ({ lat, lng }) => {
         setDeliveryPos({ lat, lng });
       });
+
+      socket.on('pago:confirmado', () => fetchPedido());
+      socket.on('pago:informado', () => fetchPedido());
+      socket.on('pago:alerta', () => fetchPedido());
+      socket.on('pedido:editado', () => fetchPedido());
+      socket.on('pedido:actualizado', () => fetchPedido());
     };
 
     setup();
@@ -131,6 +138,10 @@ const TrackingScreen = ({ route, navigation }) => {
     const interval = setInterval(fetchPedido, 15000);
     return () => clearInterval(interval);
   }, [fetchPedido]);
+
+  useFocusEffect(useCallback(() => {
+    fetchPedido();
+  }, [fetchPedido]));
 
   const cancelarPedido = () => {
     Alert.alert('Cancelar pedido', '¿Seguro que querés cancelar este pedido?', [
@@ -183,6 +194,13 @@ const TrackingScreen = ({ route, navigation }) => {
   const entregado   = pedido.estado === 'entregado';
   const cancelado   = pedido.estado === 'cancelado';
   const enCamino    = pedido.estado === 'en_entrega';
+  const pagoConfirmado = pedido.metodoPago !== 'transferencia' || pedido.pagoEstado === 'pagado';
+  const pagoInformado = pedido.metodoPago === 'transferencia' && pedido.pagoEstado === 'informado';
+  const totalPedido = parseFloat(pedido.total) || 0;
+  const reconocidoPago = Math.max(parseFloat(pedido.montoPagado) || 0, parseFloat(pedido.montoInformado) || 0);
+  const montoAPagar = Math.max(0, Math.round((totalPedido - reconocidoPago) * 100) / 100);
+  const yaPagoParcial = reconocidoPago > 0;
+  const reembolsoPendiente = parseFloat(pedido.reembolsoPendiente) || 0;
 
   const tiempoMax = (() => {
     if (!pedido.detalles?.length) return null;
@@ -243,7 +261,7 @@ const TrackingScreen = ({ route, navigation }) => {
               </View>
             )}
           </View>
-          <Text style={styles.comercioNom}>{pedido.Comercio?.nombre}</Text>
+          <Text style={styles.comercioNom}>{(pedido.comercio || pedido.Comercio)?.nombre}</Text>
           {pedido.programadoPara && (
             <View style={styles.programadoBox}>
               <Text style={styles.programadoTxt}>
@@ -253,7 +271,7 @@ const TrackingScreen = ({ route, navigation }) => {
             </View>
           )}
           {tiempoMax !== null && pedido.estado === 'preparando' && (
-            <Text style={styles.tiempoTxt}>â± Tiempo estimado: ~{tiempoMax} min</Text>
+            <Text style={styles.tiempoTxt}>⏱ Tiempo estimado: ~{tiempoMax} min</Text>
           )}
           {esRetiro && pedido.estado === 'listo' && (
             <View style={styles.listoRetiroBox}>
@@ -263,9 +281,66 @@ const TrackingScreen = ({ route, navigation }) => {
           )}
         </View>
 
+        {/* Estado del pago (transferencia) */}
+        {pedido.metodoPago === 'transferencia' && !cancelado && (
+          pagoConfirmado ? (
+            <View style={styles.pagoOkCard}>
+              <Text style={styles.pagoOkTxt}>✅ Pago confirmado</Text>
+            </View>
+          ) : (
+            <View style={styles.pagoPendienteCard}>
+              <Text style={styles.pagoPendienteTitle}>
+                {pagoInformado ? '📩 Transferencia informada' : '💳 Pago pendiente'}
+              </Text>
+              <Text style={styles.pagoPendienteTxt}>
+                {pagoInformado
+                  ? 'Estamos esperando que el comercio verifique el pago.'
+                  : (montoAPagar > 0
+                      ? (yaPagoParcial
+                          ? `Falta transferir $${fp(montoAPagar)} del cambio de tu pedido.`
+                          : `Falta transferir $${fp(montoAPagar)}.`)
+                      : 'El pago todavía no está confirmado.')}
+              </Text>
+              {pedido.alertaPagoEn && (
+                <Text style={styles.pagoAlertaTxt}>
+                  ⚠️ El comerciante avisó que el pago no fue confirmado. El pedido no se podrá entregar al delivery hasta acreditar el pago.
+                </Text>
+              )}
+              {pedido.estado !== 'entregado' && (
+                <TouchableOpacity
+                  style={styles.irPagarBtn}
+                  onPress={() => navigation.navigate('PedidoConfirmado', {
+                    pedidoId: pedido.id,
+                    numeroPedido: pedido.numeroPedido,
+                    metodoPago: pedido.metodoPago,
+                    billetera: pedido.billetera,
+                    pagoEstado: pedido.pagoEstado,
+                    total: pedido.total,
+                    montoPagado: pedido.montoPagado,
+                    montoInformado: pedido.montoInformado,
+                    comprobanteUrl: pedido.comprobanteUrl,
+                  })}
+                >
+                  <Text style={styles.irPagarBtnTxt}>
+                    {pagoInformado ? 'Ver datos de pago / comprobante' : 'Ir a pagar / compartir comprobante'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )
+        )}
+
+        {reembolsoPendiente > 0 && (
+          <View style={styles.reembolsoCard}>
+            <Text style={styles.reembolsoTxt}>
+              💸 Te corresponde una devolución de ${fp(reembolsoPendiente)} por el cambio de tu pedido. Ya avisamos al comercio y al admin.
+            </Text>
+          </View>
+        )}
+
         {cancelado ? (
           <View style={styles.canceladoCard}>
-            <Text style={styles.canceladoEmoji}>âŒ</Text>
+            <Text style={styles.canceladoEmoji}>❌</Text>
             <Text style={styles.canceladoTitle}>Pedido cancelado</Text>
             {pedido.motivoCancelacion && (
               <TouchableOpacity style={styles.motivoBtn} onPress={() => Alert.alert('Motivo de cancelación', pedido.motivoCancelacion)}>
@@ -391,7 +466,7 @@ const TrackingScreen = ({ route, navigation }) => {
             </View>
             <Text style={styles.deliveryNombre}>{pedido.delivery.nombre}</Text>
             {pedido.delivery.rating != null && (
-              <Text style={styles.deliveryRating}>â­ {pedido.delivery.rating.toFixed(1)}</Text>
+              <Text style={styles.deliveryRating}>⭐ {pedido.delivery.rating.toFixed(1)}</Text>
             )}
           </View>
         )}
@@ -414,7 +489,7 @@ const TrackingScreen = ({ route, navigation }) => {
             <View style={styles.ratingBlock}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <FontAwesomeIcon icon={faShop} size={12} color={COLORS.textSecondary} />
-                <Text style={styles.ratingLabel}>{pedido?.Comercio?.nombre || 'Comercio'}</Text>
+                <Text style={styles.ratingLabel}>{(pedido?.comercio || pedido?.Comercio)?.nombre || 'Comercio'}</Text>
               </View>
               <StarRating value={starComercio} onChange={setStarComercio} />
             </View>
@@ -454,6 +529,16 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: '700', color: COLORS.textPrimary },
   scroll:      { padding: 16 },
   pedidoCard:  { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginBottom: 16, elevation: 2 },
+  pagoOkCard:      { backgroundColor: COLORS.success + '15', borderRadius: 12, padding: 12, marginBottom: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.success + '44' },
+  pagoOkTxt:       { fontSize: 14, fontWeight: '800', color: COLORS.success },
+  pagoPendienteCard: { backgroundColor: '#FFF7E6', borderRadius: 16, padding: 16, marginBottom: 14, borderWidth: 1.5, borderColor: '#FBBF24' },
+  pagoPendienteTitle: { fontSize: 15, fontWeight: '800', color: '#92400E', marginBottom: 4 },
+  pagoPendienteTxt: { fontSize: 13, color: '#78350F', lineHeight: 19 },
+  pagoAlertaTxt:   { fontSize: 12, color: COLORS.error, lineHeight: 18, marginTop: 8, fontWeight: '600' },
+  irPagarBtn:      { marginTop: 12, backgroundColor: COLORS.primary, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
+  irPagarBtnTxt:   { color: COLORS.white, fontSize: 14, fontWeight: '800' },
+  reembolsoCard:   { backgroundColor: '#EFF6FF', borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#BFDBFE' },
+  reembolsoTxt:    { fontSize: 13, color: '#1E40AF', lineHeight: 19, fontWeight: '600' },
   pedidoNum:   { fontSize: 20, fontWeight: '800', color: COLORS.primary },
   comercioNom: { fontSize: 14, color: COLORS.textSecondary, marginTop: 4 },
   retiroBadge:    { backgroundColor: '#E8F5E9', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, flexDirection: 'row', alignItems: 'center' },

@@ -3,6 +3,7 @@ import {
   View, Text, SectionList, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, Alert, ActivityIndicator, Modal,
   TextInput, KeyboardAvoidingView, Platform, DeviceEventEmitter,
+  Image, Linking,
 } from 'react-native';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
@@ -170,7 +171,7 @@ const PedidoCard = ({ pedido, onCambiarEstado, onCancelar, onChat, onCodigoRetir
 };
 
 // ── Modal detalle de pedido ───────────────────────────────────────────────────
-const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCancelar, onCodigoRetiro, onChat, onConfirmarPago }) => {
+const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCancelar, onCodigoRetiro, onChat, onConfirmarPago, onAvisarPago }) => {
   const { bottom: bottomInset } = useLayoutInsets();
   if (!pedido) return null;
   const cfg      = ESTADO_CONFIG[pedido.estado];
@@ -334,6 +335,42 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
               )}
             </View>
 
+            {/* Comprobante y alertas de pago */}
+            {pedido.metodoPago === 'transferencia' && (
+              <View style={styles.detalleSeccion}>
+                <Text style={styles.detalleSectionTitle}>PAGO</Text>
+                {pedido.pagoEstado !== 'pagado' && (
+                  <View style={styles.alertaPagoBox}>
+                    <Text style={styles.alertaPagoTxt}>
+                      ⚠️ El pago no está confirmado. El pedido no se puede entregar al delivery hasta acreditarlo.
+                    </Text>
+                  </View>
+                )}
+                {parseFloat(pedido.reembolsoPendiente) > 0 && (
+                  <View style={styles.alertaPagoBox}>
+                    <Text style={styles.alertaPagoTxt}>
+                      💸 Devolución pendiente al cliente: ${fp(pedido.reembolsoPendiente)}
+                    </Text>
+                  </View>
+                )}
+                {pedido.comprobanteUrl ? (
+                  <>
+                    <TouchableOpacity
+                      style={styles.comprobanteBtn}
+                      onPress={() => { Linking.openURL(pedido.comprobanteUrl).catch(() => {}); }}
+                    >
+                      <Text style={styles.comprobanteBtnTxt}>
+                        🧾 Ver comprobante de pago{(parseFloat(pedido.comprobanteMonto) || 0) > 0 ? ` ($${fp(pedido.comprobanteMonto)})` : ''}
+                      </Text>
+                    </TouchableOpacity>
+                    <Image source={{ uri: pedido.comprobanteUrl }} style={styles.comprobanteImg} resizeMode="contain" />
+                  </>
+                ) : (
+                  <Text style={styles.sinComprobanteTxt}>El cliente todavía no compartió comprobante.</Text>
+                )}
+              </View>
+            )}
+
             {/* Código retiro delivery */}
             {pedido.codigoRetiro && !esRetiro && (
               <View style={[styles.detalleSeccion, styles.codigoBox]}>
@@ -344,6 +381,15 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
 
             <View style={{ height: 16 }} />
           </ScrollView>
+
+          {pedido.metodoPago === 'transferencia' && pedido.pagoEstado !== 'pagado' && (
+            <TouchableOpacity
+              style={styles.avisarPagoBtn}
+              onPress={() => onAvisarPago(pedido.id)}
+            >
+              <Text style={styles.avisarPagoBtnTxt}>⚠️ Avisar al cliente que el pago no está confirmado</Text>
+            </TouchableOpacity>
+          )}
 
           {/* ── Acciones ─────────────────────────────────────────── */}
           <View style={styles.detalleAcciones}>
@@ -476,6 +522,9 @@ const PedidosActivosScreen = ({ navigation }) => {
       if (!socket) return;
       socket.on('pedido:nuevo', () => fetchPedidos());
       socket.on('pago:informado', () => fetchPedidos());
+      socket.on('comprobante:subido', () => fetchPedidos());
+      socket.on('pedido:editado', () => fetchPedidos());
+      socket.on('reembolso:pendiente', () => fetchPedidos());
     };
     setupSocket();
     return () => {
@@ -506,6 +555,19 @@ const PedidosActivosScreen = ({ navigation }) => {
         },
       ]
     );
+  };
+
+  const avisarPago = async (pedidoId) => {
+    try {
+      await pedidosAPI.avisarPago(pedidoId);
+      Alert.alert(
+        'Aviso enviado',
+        'Le avisamos al cliente que el pago no está confirmado y que no se puede entregar al delivery hasta acreditarlo.'
+      );
+      fetchPedidos();
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo enviar el aviso');
+    }
   };
 
   const onCambiarEstado = async (pedidoId, nuevoEstado) => {
@@ -730,6 +792,7 @@ const PedidosActivosScreen = ({ navigation }) => {
         onCancelar={() => pedidoDetalle && abrirCancelar(pedidoDetalle.id)}
         onCodigoRetiro={abrirCodigoRetiro}
         onConfirmarPago={confirmarPago}
+        onAvisarPago={avisarPago}
         onChat={(canal) => pedidoDetalle && navigation.navigate('Chat', {
           pedidoId: pedidoDetalle.id,
           numeroPedido: pedidoDetalle.numeroPedido,
@@ -911,6 +974,14 @@ const styles = StyleSheet.create({
   detalleCancelTxt:   { color: COLORS.error, fontWeight: '700', fontSize: 13 },
   detalleNextBtn:     { backgroundColor: COLORS.primary },
   detalleNextTxt:     { color: COLORS.white, fontWeight: '800', fontSize: 14 },
+  alertaPagoBox:    { backgroundColor: '#FEF3C7', borderRadius: 10, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#FDE68A' },
+  alertaPagoTxt:    { fontSize: 12, color: '#92400E', fontWeight: '700', lineHeight: 17 },
+  comprobanteBtn:   { backgroundColor: COLORS.primary + '15', borderRadius: 10, paddingVertical: 11, paddingHorizontal: 12, marginBottom: 8, alignItems: 'center' },
+  comprobanteBtnTxt:{ fontSize: 13, fontWeight: '800', color: COLORS.primary },
+  comprobanteImg:   { width: '100%', height: 170, borderRadius: 10, backgroundColor: COLORS.background, marginBottom: 8 },
+  sinComprobanteTxt:{ fontSize: 12, color: COLORS.textSecondary, fontStyle: 'italic' },
+  avisarPagoBtn:    { backgroundColor: '#FEF3C7', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 12, alignItems: 'center', marginBottom: 10, borderWidth: 1, borderColor: '#FBBF24' },
+  avisarPagoBtnTxt: { fontSize: 13, fontWeight: '800', color: '#92400E' },
   detalleCerrarBtn:   { marginTop: 10, paddingVertical: 12, borderRadius: 14, alignItems: 'center', borderWidth: 1, borderColor: COLORS.grayMid },
   detalleCerrarTxt:   { fontSize: 15, fontWeight: '600', color: COLORS.textSecondary },
   // Modal código retiro

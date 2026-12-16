@@ -1,29 +1,58 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  ScrollView, Alert, ActivityIndicator, Share, Linking, Platform,
+  ScrollView, Alert, ActivityIndicator, Share, Linking, Platform, Image,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as IntentLauncher from 'expo-intent-launcher';
+import * as ImagePicker from 'expo-image-picker';
 import SafeAreaView from '../../components/common/SafeAreaView';
-import { pagosAPI } from '../../api';
+import { pedidosAPI, pagosAPI } from '../../api';
 import { COLORS, fp, BILLETERAS } from '../../constants';
 
 const PedidoConfirmadoScreen = ({ route, navigation }) => {
-  const { pedidoId, numeroPedido, metodoPago, billetera, pagoEstado, total } = route.params || {};
-  const [cuenta, setCuenta]             = useState(null);
-  const [cuentaError, setCuentaError]   = useState(false);
-  const [copiado, setCopiado]           = useState('');
-  const [informando, setInformando]     = useState(false);
-  const [informado, setInformado]       = useState(pagoEstado === 'informado' || pagoEstado === 'pagado');
+  const params = route.params || {};
+  const { pedidoId } = params;
+
+  const [pedido, setPedido]                 = useState(null);
+  const [cuenta, setCuenta]                 = useState(null);
+  const [cuentaError, setCuentaError]       = useState(false);
+  const [copiado, setCopiado]               = useState('');
+  const [informando, setInformando]         = useState(false);
+  const [subiendoComprobante, setSubiendoComprobante] = useState(false);
 
   useEffect(() => {
     let mounted = true;
+    if (pedidoId) {
+      pedidosAPI.detalle(pedidoId)
+        .then(({ data }) => { if (mounted) setPedido(data); })
+        .catch(() => {});
+    }
     pagosAPI.infoCuenta()
       .then(({ data }) => { if (mounted) setCuenta(data); })
       .catch(() => { if (mounted) setCuentaError(true); });
     return () => { mounted = false; };
-  }, []);
+  }, [pedidoId]);
+
+  const metodoPago    = pedido?.metodoPago ?? params.metodoPago;
+  const billetera     = pedido?.billetera ?? params.billetera;
+  const numeroPedido  = pedido?.numeroPedido ?? params.numeroPedido;
+  const pagoEstado    = pedido?.pagoEstado ?? params.pagoEstado ?? 'pendiente';
+  const comprobanteUrl = pedido?.comprobanteUrl ?? params.comprobanteUrl ?? null;
+
+  const total          = parseFloat(pedido?.total ?? params.total ?? 0) || 0;
+  const montoPagado    = parseFloat(pedido?.montoPagado) || 0;
+  const montoInformado = parseFloat(pedido?.montoInformado) || 0;
+  const reconocido     = Math.max(montoPagado, montoInformado);
+  const reembolso      = parseFloat(pedido?.reembolsoPendiente) || 0;
+
+  const pagoConfirmado = pagoEstado === 'pagado';
+  const pagoInformado  = pagoEstado === 'informado';
+  const pagoRechazado  = pagoEstado === 'rechazado';
+  const montoAPagar    = (pagoConfirmado || pagoInformado)
+    ? 0
+    : Math.max(0, Math.round((total - reconocido) * 100) / 100);
+  const yaPagoParcial  = !pagoConfirmado && !pagoInformado && reconocido > 0;
 
   const billetera_info = BILLETERAS.find(b => b.id === billetera);
 
@@ -32,6 +61,11 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
     await Clipboard.setStringAsync(String(texto));
     setCopiado(`${etiqueta} copiado`);
     setTimeout(() => setCopiado(''), 2500);
+  };
+
+  const textoMonto = (n) => {
+    const num = parseFloat(n) || 0;
+    return num % 1 === 0 ? String(num) : num.toFixed(2);
   };
 
   // Abre la app de MercadoPago (si está instalada) y deja el alias copiado.
@@ -69,6 +103,7 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
         'No pudimos obtener los datos bancarios. Contactá al comercio para coordinar el pago.'
       );
     }
+    const monto = pagoInformado ? total : montoAPagar;
     try {
       await Share.share({
         title: 'Datos para transferir',
@@ -78,26 +113,72 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
           `CBU/CVU: ${cuenta.cbu || '-'}\n` +
           `Titular: ${cuenta.titular || '-'}\n` +
           `Banco: ${cuenta.banco || '-'}\n` +
-          `Monto: $${fp(total)}\n\n` +
+          `Monto: $${fp(monto)}\n\n` +
           `Guardá el comprobante una vez que hagas la transferencia.`,
       });
     } catch {}
   };
 
   const yaTransferi = async () => {
-    if (informado || informando) return;
+    if (pagoInformado || informando) return;
     setInformando(true);
     try {
       await pagosAPI.informarTransferencia(pedidoId);
-      setInformado(true);
+      setPedido(prev => prev
+        ? { ...prev, pagoEstado: 'informado', montoInformado: parseFloat(prev.total) || total }
+        : prev);
       Alert.alert(
         'Transferencia informada',
-        'Le avisamos al comercio que ya transferiste. El pedido se prepara cuando confirmen el pago.'
+        'Le avisamos al comercio que ya transferiste. También podés compartir el comprobante para que lo verifique.'
       );
     } catch (err) {
       Alert.alert('Error', err.response?.data?.error || 'No se pudo avisar la transferencia. Intentá de nuevo.');
     } finally {
       setInformando(false);
+    }
+  };
+
+  const elegirComprobante = async () => {
+    const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (permiso.status !== 'granted') {
+      Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería para compartir el comprobante.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.8,
+    });
+    if (result.canceled) return;
+    const asset = result.assets?.[0];
+    if (!asset) return;
+
+    setSubiendoComprobante(true);
+    try {
+      const formData = new FormData();
+      formData.append('pedidoId', pedidoId);
+      formData.append('comprobante', {
+        uri: asset.uri,
+        type: asset.mimeType || 'image/jpeg',
+        name: `comprobante-${pedidoId}.jpg`,
+      });
+      const { data } = await pedidosAPI.subirComprobante(formData);
+      setPedido(prev => prev
+        ? {
+            ...prev,
+            comprobanteUrl: data.comprobanteUrl,
+            comprobanteMonto: data.comprobanteMonto,
+            pagoEstado: data.pagoEstado,
+            montoInformado: data.pagoEstado === 'informado' ? (parseFloat(prev.total) || total) : prev.montoInformado,
+          }
+        : prev);
+      Alert.alert(
+        'Comprobante compartido',
+        'El comerciante y el admin ya pueden ver tu comprobante. El pago se confirma manualmente.'
+      );
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo subir el comprobante. Intentá de nuevo.');
+    } finally {
+      setSubiendoComprobante(false);
     }
   };
 
@@ -119,29 +200,97 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        {metodoPago === 'transferencia' && (
+        {metodoPago === 'transferencia' && pagoConfirmado && (
+          <View style={[styles.infoCard, { borderWidth: 1.5, borderColor: COLORS.success + '55' }]}>
+            <Text style={styles.infoCardEmoji}>✅</Text>
+            <Text style={[styles.infoCardTitle, { color: COLORS.success }]}>Pago confirmado</Text>
+            <Text style={styles.infoCardSub}>
+              El comercio ya verificó tu pago de ${fp(total)}.
+            </Text>
+            {comprobanteUrl ? (
+              <View style={styles.comprobanteBox}>
+                <Text style={styles.comprobanteTitle}>Comprobante enviado</Text>
+                <Image source={{ uri: comprobanteUrl }} style={styles.comprobanteImg} resizeMode="contain" />
+              </View>
+            ) : null}
+          </View>
+        )}
+
+        {metodoPago === 'transferencia' && !pagoConfirmado && (
           <View style={styles.infoCard}>
             <Text style={styles.infoCardEmoji}>{billetera_info?.emoji || '💳'}</Text>
             <Text style={styles.infoCardTitle}>
-              Transferí desde {billetera_info?.label || 'tu banco'}
+              {pagoInformado ? 'Transferencia informada' : 'Transferí desde ' + (billetera_info?.label || 'tu banco')}
             </Text>
             <Text style={styles.infoCardSub}>
-              El comercio comenzará a preparar tu pedido cuando confirmemos la transferencia.
+              {pagoInformado
+                ? 'Estamos esperando que el comercio verifique y confirme tu pago.'
+                : 'El comercio comenzará a preparar tu pedido cuando confirmemos la transferencia.'}
             </Text>
+
+            {pagoRechazado && (
+              <View style={styles.alertaBox}>
+                <Text style={styles.alertaTxt}>
+                  ⚠️ El pago fue rechazado. Transferí nuevamente al alias/CBU y compartí el comprobante.
+                </Text>
+              </View>
+            )}
+
+            {pedido?.alertaPagoEn && (
+              <View style={styles.alertaBox}>
+                <Text style={styles.alertaTxt}>
+                  ⚠️ El comerciante avisó que el pago no fue confirmado. El pedido no se podrá entregar al delivery hasta acreditar el pago.
+                </Text>
+              </View>
+            )}
+
+            {reembolso > 0 && (
+              <View style={styles.alertaBox}>
+                <Text style={styles.alertaTxt}>
+                  💸 Por el cambio del pedido te corresponde una devolución de ${fp(reembolso)}. Ya avisamos al comercio y al admin.
+                </Text>
+              </View>
+            )}
+
+            {pagoInformado && (
+              <View style={styles.informadoBox}>
+                <Text style={styles.informadoTxt}>
+                  📩 Transferencia informada. El comercio verificará el pago manualmente.
+                </Text>
+              </View>
+            )}
 
             {cuenta ? (
               <View style={styles.transferBox}>
-                <DataRow label="Alias"   value={cuenta.alias || '-'}           onCopy={() => copiar(cuenta.alias, 'Alias')} />
-                <DataRow label="CBU/CVU" value={cuenta.cbu || '-'}             mono onCopy={() => copiar(cuenta.cbu, 'CBU/CVU')} />
+                <DataRow label="Alias"   value={cuenta.alias || '-'}   onCopy={() => copiar(cuenta.alias, 'Alias')} />
+                <DataRow label="CBU/CVU" value={cuenta.cbu || '-'}     mono onCopy={() => copiar(cuenta.cbu, 'CBU/CVU')} />
                 <DataRow label="Titular" value={cuenta.titular || '-'} />
                 <DataRow label="Banco"   value={cuenta.banco || '-'} />
                 <View style={styles.montoRow}>
-                  <Text style={styles.montoLabel}>Monto a transferir</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.montoLabel}>
+                      {pagoInformado
+                        ? 'Monto transferido'
+                        : yaPagoParcial ? 'Saldo a transferir' : 'Monto a transferir'}
+                    </Text>
+                    {yaPagoParcial && (
+                      <Text style={styles.montoHint}>
+                        Ya pagaste ${fp(reconocido)} de ${fp(total)}
+                      </Text>
+                    )}
+                  </View>
                   <View style={styles.montoRight}>
-                    <Text style={styles.montoVal}>${fp(total)}</Text>
-                    <TouchableOpacity style={styles.copyBtn} onPress={() => copiar(Math.round(parseFloat(total) || 0), 'Monto')}>
-                      <Text style={styles.copyBtnTxt}>Copiar</Text>
-                    </TouchableOpacity>
+                    <Text style={styles.montoVal}>
+                      ${fp(pagoInformado ? total : montoAPagar)}
+                    </Text>
+                    {!pagoInformado && montoAPagar > 0 && (
+                      <TouchableOpacity
+                        style={styles.copyBtn}
+                        onPress={() => copiar(textoMonto(montoAPagar), 'Monto')}
+                      >
+                        <Text style={styles.copyBtnTxt}>Copiar</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
               </View>
@@ -155,41 +304,86 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
 
             {copiado ? <Text style={styles.copiadoTxt}>✓ {copiado}</Text> : null}
 
-            {billetera === 'mercadopago' && (
-              <TouchableOpacity
-                style={styles.mpBtn}
-                onPress={abrirMercadoPago}
-                disabled={!cuenta}
-              >
-                <Text style={styles.mpBtnTxt}>Abrir MercadoPago</Text>
-              </TouchableOpacity>
-            )}
+            {/* Comprobante */}
+            <View style={styles.comprobanteBox}>
+              <Text style={styles.comprobanteTitle}>Comprobante de pago</Text>
+              {comprobanteUrl ? (
+                <>
+                  <Image source={{ uri: comprobanteUrl }} style={styles.comprobanteImg} resizeMode="contain" />
+                  <Text style={styles.comprobanteSub}>
+                    Compartido con el comerciante y el admin.
+                  </Text>
+                  {!pagoConfirmado && (
+                    <TouchableOpacity
+                      style={styles.cambiarComprobanteBtn}
+                      onPress={elegirComprobante}
+                      disabled={subiendoComprobante}
+                    >
+                      {subiendoComprobante
+                        ? <ActivityIndicator color={COLORS.primary} />
+                        : <Text style={styles.cambiarComprobanteTxt}>Cambiar comprobante</Text>
+                      }
+                    </TouchableOpacity>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Text style={styles.comprobanteSub}>
+                    Subí una foto o captura de la transferencia para que el comerciante y el admin puedan verificarla.
+                  </Text>
+                  <TouchableOpacity
+                    style={[styles.comprobanteBtn, subiendoComprobante && { opacity: 0.6 }]}
+                    onPress={elegirComprobante}
+                    disabled={subiendoComprobante}
+                  >
+                    {subiendoComprobante
+                      ? <ActivityIndicator color={COLORS.white} />
+                      : <Text style={styles.comprobanteBtnTxt}>📎 Compartir comprobante</Text>
+                    }
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
 
-            <TouchableOpacity style={styles.shareBtn} onPress={compartirDatos} disabled={!cuenta}>
-              <Text style={styles.shareBtnTxt}>Compartir datos</Text>
-            </TouchableOpacity>
+            {!pagoInformado && (
+              <>
+                {billetera === 'mercadopago' && (
+                  <TouchableOpacity
+                    style={styles.mpBtn}
+                    onPress={abrirMercadoPago}
+                    disabled={!cuenta}
+                  >
+                    <Text style={styles.mpBtnTxt}>Abrir MercadoPago</Text>
+                  </TouchableOpacity>
+                )}
 
-            {informado ? (
-              <View style={styles.informadoBox}>
-                <Text style={styles.informadoTxt}>
-                  ✓ Transferencia informada. Estamos esperando la confirmación del pago.
-                </Text>
-              </View>
-            ) : (
-              <TouchableOpacity
-                style={[styles.doneBtn, (!cuenta || informando) && { opacity: 0.6 }]}
-                onPress={yaTransferi}
-                disabled={!cuenta || informando}
-              >
-                {informando
-                  ? <ActivityIndicator color={COLORS.white} />
-                  : <Text style={styles.doneBtnTxt}>Ya transferí</Text>
-                }
-              </TouchableOpacity>
+                <TouchableOpacity style={styles.shareBtn} onPress={compartirDatos} disabled={!cuenta}>
+                  <Text style={styles.shareBtnTxt}>Compartir datos</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.doneBtn, (!cuenta || informando) && { opacity: 0.6 }]}
+                  onPress={yaTransferi}
+                  disabled={!cuenta || informando}
+                >
+                  {informando
+                    ? <ActivityIndicator color={COLORS.white} />
+                    : <Text style={styles.doneBtnTxt}>Ya transferí</Text>
+                  }
+                </TouchableOpacity>
+              </>
             )}
 
             <Text style={styles.transferNote}>
               Guardá el comprobante. El pago será verificado por el comercio antes de preparar el pedido.
+            </Text>
+          </View>
+        )}
+
+        {reembolso > 0 && pagoConfirmado && (
+          <View style={[styles.alertaBox, { width: '100%' }]}>
+            <Text style={styles.alertaTxt}>
+              💸 Te corresponde una devolución de ${fp(reembolso)} por el cambio del pedido. Ya avisamos al comercio y al admin.
             </Text>
           </View>
         )}
@@ -240,6 +434,9 @@ const styles = StyleSheet.create({
   infoCardTitle:  { fontSize: 16, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center', marginBottom: 6 },
   infoCardSub:    { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 19, marginBottom: 16 },
 
+  alertaBox:      { width: '100%', backgroundColor: COLORS.warning + '18', borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: COLORS.warning + '55' },
+  alertaTxt:      { fontSize: 12, color: '#92400E', lineHeight: 18, fontWeight: '600' },
+
   transferBox:    { width: '100%', backgroundColor: COLORS.background, borderRadius: 12, padding: 14, marginBottom: 10 },
   dataRow:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: COLORS.grayMid, gap: 8 },
   dataRight:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexShrink: 1, gap: 8 },
@@ -250,10 +447,20 @@ const styles = StyleSheet.create({
   copyBtnTxt:     { fontSize: 11, fontWeight: '700', color: COLORS.primary },
   montoRow:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, marginTop: 4, gap: 8 },
   montoLabel:     { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary },
+  montoHint:      { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
   montoRight:     { flexDirection: 'row', alignItems: 'center', gap: 8 },
   montoVal:       { fontSize: 18, fontWeight: '900', color: COLORS.primary },
 
   copiadoTxt:     { fontSize: 12, fontWeight: '700', color: COLORS.success, marginBottom: 10 },
+
+  comprobanteBox: { width: '100%', backgroundColor: COLORS.background, borderRadius: 12, padding: 14, marginBottom: 12, alignItems: 'center' },
+  comprobanteTitle: { fontSize: 13, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 6 },
+  comprobanteSub: { fontSize: 12, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 17, marginBottom: 8 },
+  comprobanteImg: { width: '100%', height: 160, borderRadius: 10, backgroundColor: COLORS.white, marginBottom: 8 },
+  comprobanteBtn: { backgroundColor: COLORS.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center', width: '100%' },
+  comprobanteBtnTxt: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
+  cambiarComprobanteBtn: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, borderColor: COLORS.primary },
+  cambiarComprobanteTxt: { fontSize: 13, fontWeight: '700', color: COLORS.primary },
 
   mpBtn:          { backgroundColor: '#009EE3', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', width: '100%', marginBottom: 10 },
   mpBtnTxt:       { color: COLORS.white, fontSize: 16, fontWeight: '800' },

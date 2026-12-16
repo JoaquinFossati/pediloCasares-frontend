@@ -1,5 +1,5 @@
 ﻿import React from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, fp, labelPago } from '../../constants';
 
@@ -53,6 +53,12 @@ export default function PedidoDetalleModal({ visible, pedido, onClose, actionLab
   const total = parseFloat(pedido.total) || 0;
   const metodoPago = labelPago ? labelPago(pedido.metodoPago, pedido.billetera) : (pedido.metodoPago === 'efectivo' ? 'Efectivo' : 'Transferencia');
   const tipoEntrega = pedido.tipoEntrega === 'retiro' ? 'Retiro en local' : 'Delivery';
+  const pagoEstado = pedido.pagoEstado;
+  const pagoEstadoLabel = pagoEstado === 'pagado' ? '✅ Confirmado'
+    : pagoEstado === 'informado' ? '📩 Transferencia informada'
+    : pagoEstado === 'rechazado' ? '❌ Rechazado'
+    : '⏳ Pendiente';
+  const reembolsoPendiente = parseFloat(pedido.reembolsoPendiente) || 0;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -103,6 +109,27 @@ export default function PedidoDetalleModal({ visible, pedido, onClose, actionLab
           <View style={s.divider} />
           <InfoRow label="Entrega" value={tipoEntrega} />
           <InfoRow label="Pago" value={metodoPago} />
+          {pedido.metodoPago === 'transferencia' ? <InfoRow label="Estado pago" value={pagoEstadoLabel} /> : null}
+          {reembolsoPendiente > 0 ? (
+            <View style={s.alertaBox}>
+              <Text style={s.alertaTxt}>⚠️ Devolución pendiente al cliente: ${fp(reembolsoPendiente)}</Text>
+            </View>
+          ) : null}
+          {pedido.alertaPagoEn && pedido.metodoPago === 'transferencia' && pagoEstado !== 'pagado' ? (
+            <View style={s.alertaBox}>
+              <Text style={s.alertaTxt}>⚠️ Ya se avisó al cliente que el pago no está confirmado.</Text>
+            </View>
+          ) : null}
+          {pedido.comprobanteUrl ? (
+            <TouchableOpacity
+              style={s.comprobanteBtn}
+              onPress={() => { Linking.openURL(pedido.comprobanteUrl).catch(() => {}); }}
+            >
+              <Text style={s.comprobanteBtnTxt}>
+                🧾 Ver comprobante de pago{(parseFloat(pedido.comprobanteMonto) || 0) > 0 ? ` ($${fp(pedido.comprobanteMonto)})` : ''}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
           <InfoRow label="Dirección" value={pedido.direccionEntrega} />
           {clienteNombre ? <InfoRow label="Cliente" value={clienteTel ? `${clienteNombre} (${clienteTel})` : clienteNombre} /> : null}
           {deliveryNombre ? <InfoRow label="Repartidor" value={pedido.deliveryId ? `${deliveryNombre} (ID: ${String(pedido.deliveryId).slice(0,8)})` : deliveryNombre} /> : null}
@@ -152,6 +179,10 @@ const s = StyleSheet.create({
   infoRow:   { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   infoLabel: { fontSize: 13, color: COLORS.textSecondary, marginRight: 12, flexShrink: 0 },
   infoValue: { fontSize: 13, color: COLORS.textPrimary, fontWeight: '500', flex: 1, textAlign: 'right' },
+  alertaBox: { backgroundColor: '#FEF3C7', borderRadius: 10, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#FDE68A' },
+  alertaTxt: { fontSize: 12, color: '#92400E', fontWeight: '600', lineHeight: 17 },
+  comprobanteBtn: { backgroundColor: COLORS.primary + '15', borderRadius: 10, paddingVertical: 11, paddingHorizontal: 12, marginBottom: 10, alignItems: 'center' },
+  comprobanteBtnTxt: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
   actionBtn:    { marginTop: 14, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
   actionBtnTxt: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
   closeBtn:    { alignItems: 'center', paddingVertical: 12, marginTop: 4 },

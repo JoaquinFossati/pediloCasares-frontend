@@ -126,6 +126,29 @@ const AdminHistorialPedidosScreen = () => {
 
   const onRefresh = useCallback(() => { setRefreshing(true); fetchHistorial(qRef.current); }, [fetchHistorial]);
 
+  const resolverReembolso = (pedido) => {
+    Alert.alert(
+      'Devolución resuelta',
+      `¿Confirmás que ya devolviste $${fp(pedido.reembolsoPendiente)} al cliente del pedido #${pedido.numeroPedido}?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Sí, resuelta',
+          onPress: async () => {
+            try {
+              await pedidosAPI.marcarReembolsoResuelto(pedido.id);
+              setSelected(null);
+              fetchHistorial(qRef.current);
+              Alert.alert('Devolución marcada como resuelta', 'El pedido ya no figura con devolución pendiente.');
+            } catch (err) {
+              Alert.alert('Error', err.response?.data?.error || 'No se pudo marcar la devolución');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const toggleScope = (k) => setBuscarEn(prev => ({ ...prev, [k]: !prev[k] }));
   const scopeActivo = buscarEn.cliente || buscarEn.comercio || buscarEn.delivery;
   const limpiar = () => {
@@ -227,7 +250,13 @@ const AdminHistorialPedidosScreen = () => {
         />
       )}
 
-      <PedidoDetalleModal visible={!!selected} pedido={selected} onClose={() => setSelected(null)} />
+      <PedidoDetalleModal
+        visible={!!selected}
+        pedido={selected}
+        onClose={() => setSelected(null)}
+        actionLabel={selected && parseFloat(selected.reembolsoPendiente) > 0 ? 'Marcar devolución como resuelta' : undefined}
+        onAction={resolverReembolso}
+      />
 
       <PickerModal
         visible={pickerEstado}
