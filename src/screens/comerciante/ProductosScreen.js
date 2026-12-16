@@ -415,7 +415,7 @@ const ProductosScreen = ({ navigation }) => {
     <>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Mis productos</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={styles.headerActions}>
           <TouchableOpacity style={styles.importBtn} onPress={() => navigation.navigate('Cupones')}>
             <Text style={styles.importBtnTxt}>🎟️ Cupones</Text>
           </TouchableOpacity>
@@ -801,8 +801,9 @@ const ProductosScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container:      { flex: 1, backgroundColor: COLORS.background },
   center:         { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header:         { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
-  headerTitle:    { fontSize: 24, fontWeight: '800', color: COLORS.textPrimary },
+  header:         { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
+  headerTitle:    { fontSize: 24, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 10 },
+  headerActions:  { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   importBtn:      { backgroundColor: COLORS.white, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, borderColor: COLORS.primary },
   importBtnTxt:   { color: COLORS.primary, fontWeight: '700', fontSize: 14 },
   addBtn:         { backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
