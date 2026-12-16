@@ -9,6 +9,8 @@ import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/Sa
 import { useFocusEffect } from '@react-navigation/native';
 import { cuponesAPI } from '../../api';
 import { COLORS, fp } from '../../constants';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
 const FORM_VACIO = {
   codigo: '', descripcion: '', tipo: 'porcentaje',

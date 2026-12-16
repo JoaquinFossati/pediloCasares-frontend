@@ -8,6 +8,8 @@ import { useAuth } from '../../context/AuthContext';
 import { chatAPI } from '../../api';
 import { useSocket } from '../../hooks/useSocket';
 import { COLORS } from '../../constants';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
 const ChatScreen = ({ route, navigation }) => {
   const { pedidoId, numeroPedido, canal = 'cliente_comercio', titulo } = route.params;
