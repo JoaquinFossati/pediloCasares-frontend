@@ -15,7 +15,11 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.pedilocasares.app"
+      "bundleIdentifier": "com.pedilocasares.app",
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": ["mercadopago"],
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.pedilocasares.app",
