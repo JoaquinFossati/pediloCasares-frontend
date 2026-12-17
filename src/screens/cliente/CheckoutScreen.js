@@ -218,7 +218,6 @@ const CheckoutScreen = ({ navigation }) => {
     clearCart();
     navigation.replace('PedidoConfirmado', {
       pedidoId:     data.id,
-      numeroPedido: data.numeroPedido,
       metodoPago:   payload.metodoPago,
       billetera:    payload.billetera || null,
       pagoEstado:   data.pagoEstado || null,

@@ -251,14 +251,14 @@ const TrackingScreen = ({ route, navigation }) => {
           <View style={styles.headerBtns}>
             <Text style={styles.chatLabel}>Chats</Text>
             <TouchableOpacity
-              onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido.numeroPedido, canal: 'cliente_comercio', titulo: 'Comercio' })}
+              onPress={() => navigation.navigate('Chat', { pedidoId, canal: 'cliente_comercio', titulo: 'Comercio' })}
               style={styles.chatBtn}
             >
               <FontAwesomeIcon icon={faShop} size={18} color={COLORS.primary} />
             </TouchableOpacity>
             {pedido.deliveryId && (
               <TouchableOpacity
-                onPress={() => navigation.navigate('Chat', { pedidoId, numeroPedido: pedido.numeroPedido, canal: 'delivery_cliente', titulo: 'Delivery' })}
+                onPress={() => navigation.navigate('Chat', { pedidoId, canal: 'delivery_cliente', titulo: 'Delivery' })}
                 style={styles.chatBtn}
               >
                 <FontAwesomeIcon icon={faMotorcycle} size={18} color={COLORS.primary} />
@@ -280,7 +280,7 @@ const TrackingScreen = ({ route, navigation }) => {
 
         <View style={styles.pedidoCard}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={styles.pedidoNum}>#{pedido.numeroPedido}</Text>
+            <Text style={styles.pedidoNum}>Tu pedido</Text>
             {esRetiro && (
               <View style={styles.retiroBadge}>
                 <FontAwesomeIcon icon={faPersonWalking} size={12} color="#388E3C" style={{ marginRight: 4 }} />
@@ -338,7 +338,6 @@ const TrackingScreen = ({ route, navigation }) => {
                   style={styles.irPagarBtn}
                   onPress={() => navigation.navigate('PedidoConfirmado', {
                     pedidoId: pedido.id,
-                    numeroPedido: pedido.numeroPedido,
                     metodoPago: pedido.metodoPago,
                     billetera: pedido.billetera,
                     pagoEstado: pedido.pagoEstado,
@@ -570,7 +569,7 @@ const TrackingScreen = ({ route, navigation }) => {
       <MotivoDevolucionModal
         visible={devolucionModalVisible}
         title="Solicitar devolución"
-        subtitle={`Contanos el motivo de la devolución del pedido #${pedido.numeroPedido}. Es obligatorio.`}
+        subtitle="Contanos el motivo de la devolución. Es obligatorio."
         placeholder="Ej: el pedido llegó en mal estado..."
         buttonLabel="Enviar solicitud"
         enviando={enviandoDevolucion}

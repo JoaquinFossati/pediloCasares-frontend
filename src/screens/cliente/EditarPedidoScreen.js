@@ -359,7 +359,6 @@ const EditarPedidoScreen = ({ route, navigation }) => {
             text: 'Ir a pagar',
             onPress: () => navigation.replace('PedidoConfirmado', {
               pedidoId,
-              numeroPedido: data.numeroPedido,
               metodoPago: data.metodoPago,
               billetera: data.billetera,
               pagoEstado: data.pagoEstado,
@@ -468,7 +467,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
         >
           <FontAwesomeIcon icon={faArrowLeft} size={20} color={COLORS.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>Editar pedido #{pedido?.numeroPedido}</Text>
+        <Text style={styles.headerTitle} numberOfLines={1}>Editar pedido</Text>
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>

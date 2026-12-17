@@ -2,6 +2,7 @@
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, fp, labelPago } from '../../constants';
+import { useAuth } from '../../context/AuthContext';
 
 const ESTADO_CONFIG = {
   programado:  { label: 'Programado',  color: '#7C3AED', bg: '#EDE9FE' },
@@ -39,6 +40,8 @@ const InfoRow = ({ label, value }) => {
 
 export default function PedidoDetalleModal({ visible, pedido, onClose, actionLabel, onAction, ocultarReembolso = false }) {
   const { bottom } = useSafeAreaInsets();
+  const { user } = useAuth();
+  const esCliente = user?.rol === 'cliente';
   if (!pedido) return null;
   const cfg = ESTADO_CONFIG[pedido.estado] || ESTADO_CONFIG.pendiente;
   const detalles = pedido.detalles || [];
@@ -67,7 +70,9 @@ export default function PedidoDetalleModal({ visible, pedido, onClose, actionLab
           <View style={s.handle} />
           <View style={s.headerRow}>
             <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={s.titulo}>Pedido #{pedido.numeroPedido || pedido.id?.slice(0, 8)}</Text>
+              <Text style={s.titulo}>
+                {esCliente ? 'Detalle del pedido' : `Pedido #${pedido.numeroPedido || pedido.id?.slice(0, 8)}`}
+              </Text>
               {comercioNombre ? <Text style={s.subtitulo}>{comercioNombre}</Text> : null}
               <Text style={s.fecha}>{formatFecha(pedido.createdAt)}</Text>
             </View>
@@ -132,8 +137,15 @@ export default function PedidoDetalleModal({ visible, pedido, onClose, actionLab
           ) : null}
           <InfoRow label="Dirección" value={pedido.direccionEntrega} />
           {clienteNombre ? <InfoRow label="Cliente" value={clienteTel ? `${clienteNombre} (${clienteTel})` : clienteNombre} /> : null}
-          {deliveryNombre ? <InfoRow label="Repartidor" value={pedido.deliveryId ? `${deliveryNombre} (ID: ${String(pedido.deliveryId).slice(0,8)})` : deliveryNombre} /> : null}
-          {!deliveryNombre && pedido.deliveryId ? <InfoRow label="Repartidor ID" value={String(pedido.deliveryId)} /> : null}
+          {deliveryNombre ? (
+            <InfoRow
+              label="Repartidor"
+              value={esCliente
+                ? deliveryNombre
+                : (pedido.deliveryId ? `${deliveryNombre} (ID: ${String(pedido.deliveryId).slice(0,8)})` : deliveryNombre)}
+            />
+          ) : null}
+          {!esCliente && !deliveryNombre && pedido.deliveryId ? <InfoRow label="Repartidor ID" value={String(pedido.deliveryId)} /> : null}
           {pedido.programadoPara ? <InfoRow label="Programado" value={formatFecha(pedido.programadoPara)} /> : null}
           {pedido.horaEntregaReal ? <InfoRow label="Entregado" value={formatFecha(pedido.horaEntregaReal)} /> : null}
           {pedido.motivoCancelacion ? <InfoRow label="Motivo cancelación" value={pedido.motivoCancelacion} /> : null}

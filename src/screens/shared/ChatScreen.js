@@ -110,7 +110,9 @@ const ChatScreen = ({ route, navigation }) => {
         </TouchableOpacity>
         <View>
           <Text style={styles.headerTitle}>{titulo || 'Chat del pedido'}</Text>
-          <Text style={styles.headerSub}>#{numeroPedido}</Text>
+          {user?.rol !== 'cliente' && numeroPedido ? (
+            <Text style={styles.headerSub}>#{numeroPedido}</Text>
+          ) : null}
         </View>
       </View>
 

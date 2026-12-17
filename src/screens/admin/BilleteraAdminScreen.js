@@ -40,12 +40,17 @@ const SaldoRow = ({ nombre, saldo, aliasRetiro, rol, onAjuste }) => (
   </TouchableOpacity>
 );
 
-const BilleteraAdminScreen = () => {
+const BilleteraAdminScreen = ({ navigation }) => {
   const [data, setData]             = useState(null);
   const [retiros, setRetiros]       = useState([]);
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filtroMov, setFiltroMov]   = useState('todos');
+  const [seccionesAbiertas, setSeccionesAbiertas] = useState({
+    comerciantes: false,
+    deliverys: false,
+  });
+  const toggleSeccion = (key) => setSeccionesAbiertas((prev) => ({ ...prev, [key]: !prev[key] }));
   const scrollRef = useRef(null);
   const { bottom: bottomInset } = useLayoutInsets();
 
@@ -279,12 +284,17 @@ const BilleteraAdminScreen = () => {
 
         {/* Retiros solicitados por comerciantes / deliverys */}
         <View style={styles.seccionHeader}>
-          <Text style={styles.seccion}>Retiros solicitados</Text>
-          {retirosPendientes > 0 && (
-            <View style={styles.pendingCount}>
-              <Text style={styles.pendingCountTxt}>{retirosPendientes} pendiente{retirosPendientes === 1 ? '' : 's'}</Text>
-            </View>
-          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+            <Text style={styles.seccion}>Retiros solicitados</Text>
+            {retirosPendientes > 0 && (
+              <View style={styles.pendingCount}>
+                <Text style={styles.pendingCountTxt}>{retirosPendientes} pendiente{retirosPendientes === 1 ? '' : 's'}</Text>
+              </View>
+            )}
+          </View>
+          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('RetirosSolicitados')}>
+            <Text style={styles.addBtnTxt}>Ver todas ›</Text>
+          </TouchableOpacity>
         </View>
         {retiros.length === 0 ? (
           <View style={styles.emptySocios}>
@@ -301,24 +311,30 @@ const BilleteraAdminScreen = () => {
             const rolLabel = r.usuario?.rol === 'comerciante' ? 'Comerciante' : r.usuario?.rol === 'delivery' ? 'Delivery' : (r.usuario?.rol || '');
             return (
               <View key={r.id} style={styles.retiroCard}>
-                <View style={styles.retiroTop}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.retiroNombre}>
-                      {r.usuario?.nombre || 'Usuario'} <Text style={styles.retiroRol}>· {rolLabel}</Text>
-                    </Text>
-                    <Text style={styles.retiroAlias}>📲 {r.alias}</Text>
-                    <Text style={styles.retiroFecha}>{formatFecha(r.createdAt)}</Text>
-                    {r.estado === 'rechazado' && r.motivoRechazo ? (
-                      <Text style={styles.retiroMotivo}>Motivo: {r.motivoRechazo}</Text>
-                    ) : null}
-                  </View>
-                  <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                    <Text style={styles.retiroMonto}>${fp(r.monto)}</Text>
-                    <View style={[styles.retiroBadge, { backgroundColor: estadoCfg.color + '20' }]}>
-                      <Text style={[styles.retiroBadgeTxt, { color: estadoCfg.color }]}>{estadoCfg.label}</Text>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('RetiroPago', { retiroId: r.id })}
+                >
+                  <View style={styles.retiroTop}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.retiroNombre}>
+                        {r.usuario?.nombre || 'Usuario'} <Text style={styles.retiroRol}>· {rolLabel}</Text>
+                      </Text>
+                      <Text style={styles.retiroAlias}>📲 {r.alias}</Text>
+                      <Text style={styles.retiroFecha}>{formatFecha(r.createdAt)}</Text>
+                      {r.estado === 'rechazado' && r.motivoRechazo ? (
+                        <Text style={styles.retiroMotivo}>Motivo: {r.motivoRechazo}</Text>
+                      ) : null}
+                      <Text style={styles.retiroDetalleHint}>Ver detalle y datos para transferir ›</Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                      <Text style={styles.retiroMonto}>${fp(r.monto)}</Text>
+                      <View style={[styles.retiroBadge, { backgroundColor: estadoCfg.color + '20' }]}>
+                        <Text style={[styles.retiroBadgeTxt, { color: estadoCfg.color }]}>{estadoCfg.label}</Text>
+                      </View>
                     </View>
                   </View>
-                </View>
+                </TouchableOpacity>
                 {pendiente && (
                   <View style={styles.retiroBtns}>
                     <TouchableOpacity style={styles.retiroPagarBtn} onPress={() => confirmarRetiroPagado(r)}>
@@ -381,17 +397,53 @@ const BilleteraAdminScreen = () => {
           ))
         )}
 
-        {/* Comerciantes */}
-        <Text style={[styles.seccion, { marginTop: 16 }]}>Comerciantes</Text>
-        {comerciantes.map(c => (
-          <SaldoRow key={c.id} nombre={c.nombre} saldo={c.saldo} aliasRetiro={c.aliasRetiro} rol="Comerciante" onAjuste={() => abrirAjuste(c)} />
-        ))}
+        {/* Comerciantes (plegable) */}
+        <TouchableOpacity
+          style={styles.collapsibleHeader}
+          activeOpacity={0.8}
+          onPress={() => toggleSeccion('comerciantes')}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={styles.seccion}>Comerciantes</Text>
+            <Text style={styles.collapsibleSub}>
+              {comerciantes.length} comerciante{comerciantes.length === 1 ? '' : 's'} · saldo total ${fp(comerciantes.reduce((s, c) => s + (Number(c.saldo) || 0), 0))}
+            </Text>
+          </View>
+          <Text style={styles.collapsibleChevron}>{seccionesAbiertas.comerciantes ? '▾' : '▸'}</Text>
+        </TouchableOpacity>
+        {seccionesAbiertas.comerciantes && (
+          <View style={styles.collapsibleBody}>
+            {comerciantes.length === 0 ? (
+              <Text style={styles.emptySociosTxt}>No hay comerciantes registrados.</Text>
+            ) : comerciantes.map(c => (
+              <SaldoRow key={c.id} nombre={c.nombre} saldo={c.saldo} aliasRetiro={c.aliasRetiro} rol="Comerciante" onAjuste={() => abrirAjuste(c)} />
+            ))}
+          </View>
+        )}
 
-        {/* Deliverys */}
-        <Text style={[styles.seccion, { marginTop: 8 }]}>Deliverys</Text>
-        {deliverys.map(d => (
-          <SaldoRow key={d.id} nombre={d.nombre} saldo={d.saldo} aliasRetiro={d.aliasRetiro} rol="Delivery" onAjuste={() => abrirAjuste(d)} />
-        ))}
+        {/* Deliverys (plegable) */}
+        <TouchableOpacity
+          style={styles.collapsibleHeader}
+          activeOpacity={0.8}
+          onPress={() => toggleSeccion('deliverys')}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={styles.seccion}>Deliverys</Text>
+            <Text style={styles.collapsibleSub}>
+              {deliverys.length} delivery{deliverys.length === 1 ? '' : 's'} · saldo total ${fp(deliverys.reduce((s, d) => s + (Number(d.saldo) || 0), 0))}
+            </Text>
+          </View>
+          <Text style={styles.collapsibleChevron}>{seccionesAbiertas.deliverys ? '▾' : '▸'}</Text>
+        </TouchableOpacity>
+        {seccionesAbiertas.deliverys && (
+          <View style={styles.collapsibleBody}>
+            {deliverys.length === 0 ? (
+              <Text style={styles.emptySociosTxt}>No hay deliverys registrados.</Text>
+            ) : deliverys.map(d => (
+              <SaldoRow key={d.id} nombre={d.nombre} saldo={d.saldo} aliasRetiro={d.aliasRetiro} rol="Delivery" onAjuste={() => abrirAjuste(d)} />
+            ))}
+          </View>
+        )}
 
         {/* Últimos movimientos del admin */}
         <Text style={[styles.seccion, { marginTop: 8 }]}>Mis movimientos</Text>
@@ -596,6 +648,11 @@ const styles = StyleSheet.create({
   socioDelBtn:    { padding: 6 },
   socioDelTxt:    { fontSize: 16 },
 
+  collapsibleHeader:  { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginTop: 8, elevation: 1 },
+  collapsibleSub:     { fontSize: 12, color: COLORS.textSecondary, marginTop: 3 },
+  collapsibleChevron: { fontSize: 20, fontWeight: '800', color: COLORS.primary, marginLeft: 10 },
+  collapsibleBody:    { marginTop: 8 },
+
   // Saldo rows (comerciante/delivery)
   saldoRow:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 12, padding: 14, marginBottom: 8, elevation: 1 },
   saldoNombre:    { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
@@ -627,6 +684,7 @@ const styles = StyleSheet.create({
   retiroAlias:       { fontSize: 13, color: COLORS.textSecondary, marginTop: 3 },
   retiroFecha:       { fontSize: 11, color: COLORS.gray, marginTop: 4 },
   retiroMotivo:      { fontSize: 11, color: COLORS.error, marginTop: 3 },
+  retiroDetalleHint: { fontSize: 11, color: COLORS.primary, fontWeight: '700', marginTop: 5 },
   retiroMonto:       { fontSize: 17, fontWeight: '900', color: COLORS.primary },
   retiroBadge:       { borderRadius: 8, paddingVertical: 3, paddingHorizontal: 8 },
   retiroBadgeTxt:    { fontSize: 11, fontWeight: '800' },

@@ -63,6 +63,7 @@ export function navegarNotificacion(nav, notif, rol) {
 
   const pedidoId = data.pedidoId || data.pedido_id || null;
   const solicitudDevolucionId = data.solicitudDevolucionId || data.devolucionId || null;
+  const solicitudRetiroId = data.solicitudRetiroId || data.retiroId || null;
   const screen = data.screen || null;
   const esTest = !!data.test || screen === 'Notificaciones';
   const esWallet = tipo === 'wallet' || screen === 'Billetera' || !!data.solicitudRetiroId ||
@@ -147,6 +148,14 @@ export function navegarNotificacion(nav, notif, rol) {
       }
       if (screen === 'Devoluciones' || titulo.includes('devoluci')) {
         nav.navigate('Devoluciones');
+        return true;
+      }
+      if (solicitudRetiroId && (screen === 'RetiroPago' || screen === 'RetirosSolicitados' || titulo.includes('retiro'))) {
+        nav.navigate('RetiroPago', { retiroId: solicitudRetiroId });
+        return true;
+      }
+      if (screen === 'RetirosSolicitados' || titulo.includes('retiro solicitado')) {
+        nav.navigate('RetirosSolicitados');
         return true;
       }
       if (esWallet) {

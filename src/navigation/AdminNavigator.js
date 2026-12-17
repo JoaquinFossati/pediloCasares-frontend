@@ -19,6 +19,8 @@ import BilleteraAdminScreen   from '../screens/admin/BilleteraAdminScreen';
 import AdminHistorialPedidosScreen from '../screens/admin/HistorialPedidosScreen';
 import AdminDevolucionesScreen from '../screens/admin/DevolucionesScreen';
 import AdminDevolucionPagoScreen from '../screens/admin/DevolucionPagoScreen';
+import AdminRetirosSolicitadosScreen from '../screens/admin/RetirosSolicitadosScreen';
+import AdminRetiroPagoScreen from '../screens/admin/RetiroPagoScreen';
 import PerfilScreen           from '../screens/shared/PerfilScreen';
 import NotificacionesScreen   from '../screens/shared/NotificacionesScreen';
 
@@ -64,6 +66,8 @@ const AdminNavigator = () => (
     <RootStack.Screen name="ReportesResenas" component={AdminReportesResenasScreen} options={{ headerShown: true, title: 'Reportes de reseñas' }} />
     <RootStack.Screen name="Devoluciones" component={AdminDevolucionesScreen} options={{ headerShown: true, title: 'Devoluciones' }} />
     <RootStack.Screen name="DevolucionPago" component={AdminDevolucionPagoScreen} />
+    <RootStack.Screen name="RetirosSolicitados" component={AdminRetirosSolicitadosScreen} options={{ headerShown: true, title: 'Retiros Solicitados' }} />
+    <RootStack.Screen name="RetiroPago" component={AdminRetiroPagoScreen} />
   </RootStack.Navigator>
 );
 

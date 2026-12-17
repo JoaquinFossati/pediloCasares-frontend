@@ -45,7 +45,7 @@ const ShareIntentHandler = () => {
       cerrarPicker(true);
       Alert.alert(
         'Comprobante compartido',
-        `Se cargó el comprobante en el pedido #${pedido.numeroPedido}.`,
+        'Se cargó el comprobante en tu pedido.',
         [
           { text: 'Cerrar', style: 'cancel' },
           {
@@ -54,7 +54,6 @@ const ShareIntentHandler = () => {
               if (navigationRef.isReady()) {
                 navigationRef.navigate('PedidoConfirmado', {
                   pedidoId: pedido.id,
-                  numeroPedido: pedido.numeroPedido,
                   metodoPago: pedido.metodoPago,
                   billetera: pedido.billetera,
                   pagoEstado: data.pagoEstado || 'informado',
@@ -168,9 +167,9 @@ const ShareIntentHandler = () => {
               onPress={() => subir(picker.files[0], p)}
             >
               <View style={{ flex: 1 }}>
-                <Text style={styles.pedidoNum}>Pedido #{p.numeroPedido}</Text>
+                <Text style={styles.pedidoNum}>{p.comercio?.nombre || 'Tu pedido'}</Text>
                 <Text style={styles.pedidoMeta}>
-                  {p.comercio?.nombre || 'Comercio'} · ${fp(p.total)}
+                  ${fp(p.total)} · {new Date(p.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}
                 </Text>
               </View>
               <Text style={styles.pedidoEstado}>

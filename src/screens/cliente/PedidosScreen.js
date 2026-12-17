@@ -129,7 +129,7 @@ const PedidoCard = ({ pedido, onPress, onRepetir, onCalificar, onSolicitarDevolu
       <View style={styles.cardTop}>
         <View style={{ flex: 1, paddingRight: 8 }}>
           <Text style={styles.cardComercioMain} numberOfLines={1}>{pedido.comercio?.nombre || pedido.Comercio?.nombre || 'Comercio'}</Text>
-          <Text style={styles.cardFecha}>#{pedido.numeroPedido} · {fecha}</Text>
+          <Text style={styles.cardFecha}>{fecha}</Text>
         </View>
         <View style={[styles.estadoBadge, { backgroundColor: cfg.bg }]}>
           <Text style={[styles.estadoText, { color: cfg.color }]}>{cfg.label}</Text>
@@ -218,10 +218,9 @@ const PedidosScreen = ({ navigation }) => {
     setEnviandoDev(true);
     try {
       await devolucionesAPI.solicitar({ pedidoId: devModal.pedido.id, motivo });
-      const numero = devModal.pedido.numeroPedido;
       setDevModal({ visible: false, pedido: null });
       await fetchPedidos();
-      Alert.alert('Solicitud enviada', `Recibimos tu solicitud de devolución del pedido #${numero}. El administrador la va a revisar.`);
+      Alert.alert('Solicitud enviada', 'Recibimos tu solicitud de devolución. El administrador la va a revisar.');
     } catch (err) {
       Alert.alert('Error', err.response?.data?.error || 'No se pudo enviar la solicitud de devolución');
     } finally {
@@ -375,7 +374,7 @@ const PedidosScreen = ({ navigation }) => {
         visible={devModal.visible}
         title="Solicitar devolución"
         subtitle={devModal.pedido
-          ? `Contanos el motivo de la devolución del pedido #${devModal.pedido.numeroPedido}. Es obligatorio.`
+          ? 'Contanos el motivo de la devolución. Es obligatorio.'
           : 'Contanos brevemente el motivo de la devolución.'}
         placeholder="Ej: el pedido llegó incompleto..."
         buttonLabel="Enviar solicitud"

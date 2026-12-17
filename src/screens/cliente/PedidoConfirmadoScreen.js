@@ -71,7 +71,6 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
 
   const metodoPago    = pedido?.metodoPago ?? params.metodoPago;
   const billetera     = pedido?.billetera ?? params.billetera;
-  const numeroPedido  = pedido?.numeroPedido ?? params.numeroPedido;
   const pagoEstado    = pedido?.pagoEstado ?? params.pagoEstado ?? 'pendiente';
   const comprobanteUrl = pedido?.comprobanteUrl ?? params.comprobanteUrl ?? null;
 
@@ -143,7 +142,7 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
       await Share.share({
         title: 'Datos para transferir',
         message:
-          `Pedido #${numeroPedido} - Pintó\n\n` +
+          `Datos para transferir - Pintó\n\n` +
           `Alias: ${cuenta.alias}\n` +
           `CBU/CVU: ${cuenta.cbu || '-'}\n` +
           `Titular: ${cuenta.titular || '-'}\n` +
@@ -224,7 +223,6 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
 
         <Text style={styles.emoji}>🎉</Text>
         <Text style={styles.title}>¡Pedido confirmado!</Text>
-        <Text style={styles.numero}>#{numeroPedido}</Text>
 
         {metodoPago === 'efectivo' && (
           <View style={styles.infoCard}>
