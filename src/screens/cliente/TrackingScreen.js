@@ -333,7 +333,17 @@ const TrackingScreen = ({ route, navigation }) => {
         {reembolsoPendiente > 0 && (
           <View style={styles.reembolsoCard}>
             <Text style={styles.reembolsoTxt}>
-              💸 Te corresponde una devolución de ${fp(reembolsoPendiente)} por el cambio de tu pedido. Ya avisamos al comercio y al admin.
+              {pedido.devolucion?.estado === 'aceptada'
+                ? `✅ Devolución aceptada: te vamos a transferir $${fp(reembolsoPendiente)} por el cambio de tu pedido.`
+                : `💸 Te corresponde una devolución de $${fp(reembolsoPendiente)} por el cambio de tu pedido. Ya avisamos al comercio y al admin.`}
+            </Text>
+          </View>
+        )}
+
+        {pedido.devolucion?.estado === 'pagada' && reembolsoPendiente <= 0 && (
+          <View style={styles.reembolsoCard}>
+            <Text style={styles.reembolsoTxt}>
+              ✅ Devolución realizada: transferimos ${fp(pedido.devolucion.monto)} por tu pedido.
             </Text>
           </View>
         )}

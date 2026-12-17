@@ -7,7 +7,7 @@ import SafeAreaView from '../../components/common/SafeAreaView';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faLock, faUser, faMotorcycle, faKey, faShop } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '../../context/AuthContext';
-import { usuariosAPI } from '../../api';
+import { usuariosAPI, walletAPI } from '../../api';
 import { COLORS } from '../../constants';
 
 const ROL_LABEL = {
@@ -33,6 +33,11 @@ const PerfilScreen = () => {
   const [telefono, setTelefono]         = useState('');
   const [guardando, setGuardando]       = useState(false);
   const [errEdit, setErrEdit]           = useState({});
+
+  // Modal alias/CBU para devoluciones (cliente)
+  const [aliasVisible, setAliasVisible]       = useState(false);
+  const [aliasInput, setAliasInput]           = useState('');
+  const [guardandoAlias, setGuardandoAlias]   = useState(false);
 
   // Modal cambiar password
   const [passVisible, setPassVisible]         = useState(false);
@@ -64,6 +69,26 @@ const PerfilScreen = () => {
       Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar');
     } finally {
       setGuardando(false);
+    }
+  };
+
+  const abrirAlias = () => {
+    setAliasInput(user?.aliasRetiro || '');
+    setAliasVisible(true);
+  };
+
+  const guardarAlias = async () => {
+    if (!aliasInput.trim()) return Alert.alert('Error', 'Ingresá un alias o CBU válido');
+    setGuardandoAlias(true);
+    try {
+      const { data } = await walletAPI.configurarAlias(aliasInput.trim());
+      updateUser({ aliasRetiro: data.aliasRetiro });
+      setAliasVisible(false);
+      Alert.alert('Listo', 'Alias guardado. Lo vamos a usar si tenés una devolución.');
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo guardar el alias');
+    } finally {
+      setGuardandoAlias(false);
     }
   };
 
@@ -134,6 +159,21 @@ const PerfilScreen = () => {
             valueColor={user?.estado ? COLORS.success : COLORS.error}
           />
         </View>
+
+        {user?.rol === 'cliente' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Cobros y devoluciones</Text>
+            <TouchableOpacity style={styles.actionRow} onPress={abrirAlias}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.actionLabel}>Alias/CBU para devoluciones</Text>
+                <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 4 }}>
+                  {user?.aliasRetiro ? user.aliasRetiro : 'Sin configurar'}
+                </Text>
+              </View>
+              <Text style={styles.editLink}>{user?.aliasRetiro ? 'Cambiar' : 'Configurar'}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Seguridad */}
         <View style={styles.section}>
@@ -230,6 +270,36 @@ const PerfilScreen = () => {
                 placeholder="Repetí la nueva contraseña"
                 secureTextEntry
                 error={errPass.confirm}
+              />
+            </ScrollView>
+          </SafeAreaView>
+        </KeyboardAvoidingView>
+      </Modal>
+      {/* Modal alias/CBU para devoluciones */}
+      <Modal visible={aliasVisible} animationType="slide" onRequestClose={() => setAliasVisible(false)}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          <SafeAreaView style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <TouchableOpacity onPress={() => setAliasVisible(false)}>
+                <Text style={styles.cancelBtn}>Cancelar</Text>
+              </TouchableOpacity>
+              <Text style={styles.modalTitle}>Alias para devoluciones</Text>
+              <TouchableOpacity onPress={guardarAlias} disabled={guardandoAlias}>
+                {guardandoAlias
+                  ? <ActivityIndicator size="small" color={COLORS.primary} />
+                  : <Text style={styles.saveBtn}>Guardar</Text>
+                }
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
+              <Text style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 14, lineHeight: 19 }}>
+                Si tenés que recibir una devolución por un pedido, te vamos a transferir a este alias o CBU.
+              </Text>
+              <FieldInput
+                label="Alias o CBU"
+                value={aliasInput}
+                onChangeText={setAliasInput}
+                placeholder="ej: juan.perez.mp o tu CBU"
               />
             </ScrollView>
           </SafeAreaView>

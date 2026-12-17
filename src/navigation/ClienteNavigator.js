@@ -7,7 +7,8 @@ import { faHouse, faUser } from '@fortawesome/free-regular-svg-icons';
 import { faBox } from '@fortawesome/free-solid-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
-import { getFontScale } from '../utils/layout';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getFontScale, getTabBarStyle } from '../utils/layout';
 
 import HomeScreen             from '../screens/cliente/HomeScreen';
 import ComercioDetalleScreen  from '../screens/cliente/ComercioDetalleScreen';
@@ -41,6 +42,7 @@ const faIcon = (iconDef) => ({ color }) => (
 );
 
 const ClienteTabs = () => {
+  const insets = useSafeAreaInsets();
   // No calculamos height/paddingBottom manualmente: React Navigation
   // ya posiciona la tab bar por encima de la SYSTEM NAVIGATION BAR usando
   // safe-area insets. Si lo hacemos nosotros también, se duplica o queda mal.
@@ -52,9 +54,7 @@ const ClienteTabs = () => {
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: {
-          paddingTop: 4,
-        },
+        tabBarStyle: getTabBarStyle(insets.bottom),
         tabBarLabelStyle: { fontSize: Math.round(11 * getFontScale()), fontWeight: '600' },
         tabBarIconStyle: { marginTop: 2 },
       })}

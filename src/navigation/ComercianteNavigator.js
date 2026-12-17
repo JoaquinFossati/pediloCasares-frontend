@@ -7,7 +7,8 @@ import { faChartColumn, faCartShopping, faPizzaSlice, faClipboardList, faSackDol
 import { faUser } from '@fortawesome/free-regular-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
-import { getFontScale } from '../utils/layout';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getFontScale, getTabBarStyle } from '../utils/layout';
 
 import DashboardComercioScreen from '../screens/comerciante/DashboardScreen';
 import PedidosActivosScreen    from '../screens/comerciante/PedidosActivosScreen';
@@ -42,6 +43,7 @@ const faIcon = (iconDef) => ({ color }) => (
 );
 
 const ComercianteTabs = () => {
+  const insets = useSafeAreaInsets();
   // React Navigation maneja el inset inferior de la system nav bar.
   return (
     <Tab.Navigator
@@ -51,9 +53,7 @@ const ComercianteTabs = () => {
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: {
-          paddingTop: 4,
-        },
+        tabBarStyle: getTabBarStyle(insets.bottom),
         tabBarLabelStyle: { fontSize: Math.round(10 * getFontScale()), fontWeight: '600' },
         tabBarIconStyle: { marginTop: 2 },
       })}

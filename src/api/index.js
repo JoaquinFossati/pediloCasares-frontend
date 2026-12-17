@@ -156,6 +156,16 @@ export const pagosAPI = {
   rechazarManual:     (pedidoId)  => api.patch(`/pagos/${pedidoId}/rechazar`),
 };
 
+// Devoluciones (admin)
+export const devolucionesAPI = {
+  listarAdmin:      (params)   => api.get('/devoluciones/admin', { params }),
+  obtenerAdmin:     (id)       => api.get(`/devoluciones/admin/${id}`),
+  aceptar:          (id)       => api.patch(`/devoluciones/admin/${id}/aceptar`),
+  pagar:            (id)       => api.patch(`/devoluciones/admin/${id}/pagar`),
+  rechazar:         (id, motivo) => api.patch(`/devoluciones/admin/${id}/rechazar`, { motivo }),
+  actualizarAlias:  (id, alias) => api.patch(`/devoluciones/admin/${id}/alias`, { alias }),
+};
+
 // ── Configuración de la plataforma ────────────────────────────────────
 export const configuracionAPI = {
   obtener:            ()     => api.get('/configuracion'),

@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet,
   ScrollView, Alert, ActivityIndicator, Share, Linking, Platform, Image,
+  AppState, DeviceEventEmitter,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as ImagePicker from 'expo-image-picker';
@@ -33,6 +35,39 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
       .catch(() => { if (mounted) setCuentaError(true); });
     return () => { mounted = false; };
   }, [pedidoId]);
+
+  const refrescarPedido = useCallback(async () => {
+    if (!pedidoId) return;
+    try {
+      const { data } = await pedidosAPI.detalle(pedidoId);
+      setPedido(data);
+    } catch {}
+  }, [pedidoId]);
+
+  useFocusEffect(useCallback(() => {
+    refrescarPedido();
+  }, [refrescarPedido]));
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refrescarPedido();
+    });
+    return () => sub.remove();
+  }, [refrescarPedido]);
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('comprobante:subido', (payload) => {
+      if (!payload || payload.pedidoId !== pedidoId) return;
+      setPedido(prev => prev ? {
+        ...prev,
+        comprobanteUrl: payload.comprobanteUrl || prev.comprobanteUrl,
+        comprobanteMonto: payload.comprobanteMonto ?? prev.comprobanteMonto,
+        pagoEstado: payload.pagoEstado || prev.pagoEstado,
+      } : prev);
+      refrescarPedido();
+    });
+    return () => sub.remove();
+  }, [pedidoId, refrescarPedido]);
 
   const metodoPago    = pedido?.metodoPago ?? params.metodoPago;
   const billetera     = pedido?.billetera ?? params.billetera;
@@ -139,6 +174,7 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
   };
 
   const elegirComprobante = async () => {
+    if (subiendoComprobante) return;
     const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (permiso.status !== 'granted') {
       Alert.alert('Permiso requerido', 'Necesitamos acceso a tu galería para compartir el comprobante.');
@@ -313,7 +349,14 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
                   <Text style={styles.comprobanteSub}>
                     Compartido con el comerciante y el admin.
                   </Text>
-                  {!pagoConfirmado && (
+                  <TouchableOpacity
+                    style={[styles.comprobanteBtn, styles.comprobanteBtnDisabled]}
+                    disabled
+                    activeOpacity={1}
+                  >
+                    <Text style={styles.comprobanteBtnTxt}>Comprobante ya enviado</Text>
+                  </TouchableOpacity>
+                  {pagoRechazado && !pagoConfirmado && (
                     <TouchableOpacity
                       style={styles.cambiarComprobanteBtn}
                       onPress={elegirComprobante}
@@ -321,7 +364,7 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
                     >
                       {subiendoComprobante
                         ? <ActivityIndicator color={COLORS.primary} />
-                        : <Text style={styles.cambiarComprobanteTxt}>Cambiar comprobante</Text>
+                        : <Text style={styles.cambiarComprobanteTxt}>Enviar nuevo comprobante</Text>
                       }
                     </TouchableOpacity>
                   )}
@@ -338,7 +381,7 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
                   >
                     {subiendoComprobante
                       ? <ActivityIndicator color={COLORS.white} />
-                      : <Text style={styles.comprobanteBtnTxt}>📎 Compartir comprobante</Text>
+                      : <Text style={styles.comprobanteBtnTxt}>Compartir comprobante</Text>
                     }
                   </TouchableOpacity>
                 </>
@@ -459,6 +502,7 @@ const styles = StyleSheet.create({
   comprobanteImg: { width: '100%', height: 160, borderRadius: 10, backgroundColor: COLORS.white, marginBottom: 8 },
   comprobanteBtn: { backgroundColor: COLORS.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center', width: '100%' },
   comprobanteBtnTxt: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
+  comprobanteBtnDisabled: { backgroundColor: COLORS.gray, opacity: 0.75 },
   cambiarComprobanteBtn: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, borderColor: COLORS.primary },
   cambiarComprobanteTxt: { fontSize: 13, fontWeight: '700', color: COLORS.primary },
 

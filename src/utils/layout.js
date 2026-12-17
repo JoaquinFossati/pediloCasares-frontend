@@ -74,3 +74,20 @@ export const getTabBarHeight = (bottomInset = 0) => {
 export const getBottomContentPadding = (bottomInset = 0, extra = 16) => {
   return Math.round(extra + getBottomInset(bottomInset));
 };
+
+/**
+ * Estilo de la tab bar inferior.
+ * React Navigation reserva el inset inferior, pero en algunos celulares la
+ * system navigation bar quedaba superpuesta 1px. Sumamos un pequeño "lift"
+ * (3px) al alto y padding inferior para que iconos/labels queden siempre por
+ * encima de la barra del sistema.
+ */
+export const TAB_BAR_LIFT = 3;
+export const getTabBarStyle = (bottomInset = 0) => {
+  const bottom = Math.max(0, bottomInset || 0);
+  return {
+    paddingTop: 4,
+    paddingBottom: bottom + TAB_BAR_LIFT,
+    height: 49 + bottom + TAB_BAR_LIFT,
+  };
+};

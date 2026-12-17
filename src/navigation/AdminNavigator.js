@@ -7,7 +7,8 @@ import { faChartColumn, faUsers, faShop, faSackDollar, faClipboardList } from '@
 import { faUser } from '@fortawesome/free-regular-svg-icons';
 import { COLORS } from '../constants';
 import LogoHeader from '../components/common/LogoHeader';
-import { getFontScale } from '../utils/layout';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getFontScale, getTabBarStyle } from '../utils/layout';
 
 import AdminDashboardScreen   from '../screens/admin/DashboardScreen';
 import AdminUsuariosScreen    from '../screens/admin/UsuariosScreen';
@@ -16,6 +17,8 @@ import AdminUsuarioDetalleScreen from '../screens/admin/UsuarioDetalleScreen';
 import AdminReportesResenasScreen from '../screens/admin/ReportesResenasScreen';
 import BilleteraAdminScreen   from '../screens/admin/BilleteraAdminScreen';
 import AdminHistorialPedidosScreen from '../screens/admin/HistorialPedidosScreen';
+import AdminDevolucionesScreen from '../screens/admin/DevolucionesScreen';
+import AdminDevolucionPagoScreen from '../screens/admin/DevolucionPagoScreen';
 import PerfilScreen           from '../screens/shared/PerfilScreen';
 import NotificacionesScreen   from '../screens/shared/NotificacionesScreen';
 
@@ -26,6 +29,7 @@ const faIcon = (iconDef) => ({ color }) => (
 );
 
 const AdminTabs = () => {
+  const insets = useSafeAreaInsets();
   // React Navigation maneja el inset inferior de la system nav bar.
   return (
     <Tab.Navigator
@@ -35,9 +39,7 @@ const AdminTabs = () => {
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.gray,
         tabBarHideOnKeyboard: true,
-        tabBarStyle: {
-          paddingTop: 4,
-        },
+        tabBarStyle: getTabBarStyle(insets.bottom),
         tabBarLabelStyle: { fontSize: Math.round(10 * getFontScale()), fontWeight: '600' },
         tabBarIconStyle: { marginTop: 2 },
       })}
@@ -60,6 +62,8 @@ const AdminNavigator = () => (
     <RootStack.Screen name="Notificaciones" component={NotificacionesScreen} />
     <RootStack.Screen name="UsuarioDetalle" component={AdminUsuarioDetalleScreen} />
     <RootStack.Screen name="ReportesResenas" component={AdminReportesResenasScreen} options={{ headerShown: true, title: 'Reportes de reseñas' }} />
+    <RootStack.Screen name="Devoluciones" component={AdminDevolucionesScreen} options={{ headerShown: true, title: 'Devoluciones' }} />
+    <RootStack.Screen name="DevolucionPago" component={AdminDevolucionPagoScreen} />
   </RootStack.Navigator>
 );
 

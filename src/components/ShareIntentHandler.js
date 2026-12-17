@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, Modal, Alert, ActivityIndicator,
+  View, Text, TouchableOpacity, StyleSheet, Modal, Alert, ActivityIndicator, DeviceEventEmitter,
 } from 'react-native';
 import { useShareIntentContext } from 'expo-share-intent';
 import { useAuth } from '../context/AuthContext';
@@ -36,6 +36,12 @@ const ShareIntentHandler = () => {
         name: file.fileName || `comprobante-${pedido.id}.jpg`,
       });
       const { data } = await pedidosAPI.subirComprobante(formData);
+      DeviceEventEmitter.emit('comprobante:subido', {
+        pedidoId: pedido.id,
+        comprobanteUrl: data.comprobanteUrl,
+        comprobanteMonto: data.comprobanteMonto,
+        pagoEstado: data.pagoEstado,
+      });
       cerrarPicker(true);
       Alert.alert(
         'Comprobante compartido',
