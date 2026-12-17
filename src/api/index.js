@@ -98,7 +98,7 @@ export const pedidosAPI = {
   alertarLlegada:       (id)         => api.post(`/pedidos/${id}/alertar-llegada`),
   avisarPago:           (id)         => api.post(`/pedidos/${id}/avisar-pago`),
   marcarReembolsoResuelto: (id)      => api.post(`/pedidos/${id}/reembolso-resuelto`),
-  editarItems:          (id, items)  => api.put(`/pedidos/${id}/items`, { items }),
+  editarItems:          (id, items, extra = {}) => api.put(`/pedidos/${id}/items`, { items, ...extra }),
   subirComprobante:     (formData)   => api.post('/upload/comprobante', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   }),
@@ -158,6 +158,7 @@ export const pagosAPI = {
 
 // Devoluciones (admin)
 export const devolucionesAPI = {
+  solicitar:        (data)     => api.post('/devoluciones/solicitar', data),
   listarAdmin:      (params)   => api.get('/devoluciones/admin', { params }),
   obtenerAdmin:     (id)       => api.get(`/devoluciones/admin/${id}`),
   aceptar:          (id)       => api.patch(`/devoluciones/admin/${id}/aceptar`),

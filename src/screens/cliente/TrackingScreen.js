@@ -10,7 +10,8 @@ import * as SecureStore from 'expo-secure-store';
 import MapView, { Marker } from 'react-native-maps';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faShop, faMotorcycle, faPersonWalking, faCalendarDays, faMapLocationDot, faPenToSquare, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
-import { pedidosAPI } from '../../api';
+import { pedidosAPI, devolucionesAPI } from '../../api';
+import MotivoDevolucionModal from '../../components/pedidos/MotivoDevolucionModal';
 import { COLORS, WS_URL } from '../../constants';
 
 const PASOS = ['pendiente', 'preparando', 'listo', 'en_entrega', 'entregado'];
@@ -52,6 +53,9 @@ const TrackingScreen = ({ route, navigation }) => {
   const [comentario, setComentario]       = useState('');
   const [enviando, setEnviando]           = useState(false);
   const [deliveryPos, setDeliveryPos]     = useState(null); // { lat, lng }
+  const [devolucionModalVisible, setDevolucionModalVisible] = useState(false);
+  const [enviandoDevolucion, setEnviandoDevolucion] = useState(false);
+  const [cancelMotivoVisible, setCancelMotivoVisible] = useState(false);
   const modalShown = useRef(false);
   const socketRef  = useRef(null);
   const mapRef     = useRef(null);
@@ -144,23 +148,42 @@ const TrackingScreen = ({ route, navigation }) => {
   }, [fetchPedido]));
 
   const cancelarPedido = () => {
+    const generaDevolucion = pedido?.metodoPago === 'transferencia' && ['pagado', 'informado'].includes(pedido?.pagoEstado);
+    if (generaDevolucion) {
+      setCancelMotivoVisible(true);
+      return;
+    }
     Alert.alert('Cancelar pedido', '¿Seguro que querés cancelar este pedido?', [
       { text: 'No, volver', style: 'cancel' },
-      {
-        text: 'Sí, cancelar', style: 'destructive',
-        onPress: async () => {
-          setCancelando(true);
-          try {
-            await pedidosAPI.cambiarEstado(pedidoId, 'cancelado');
-            fetchPedido();
-          } catch (err) {
-            Alert.alert('Error', err.response?.data?.error || 'No se pudo cancelar el pedido');
-          } finally {
-            setCancelando(false);
-          }
-        },
-      },
+      { text: 'Sí, cancelar', style: 'destructive', onPress: () => doCancelarPedido('') },
     ]);
+  };
+
+  const doCancelarPedido = async (motivo) => {
+    setCancelando(true);
+    try {
+      await pedidosAPI.cambiarEstado(pedidoId, 'cancelado', motivo || undefined);
+      setCancelMotivoVisible(false);
+      fetchPedido();
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo cancelar el pedido');
+    } finally {
+      setCancelando(false);
+    }
+  };
+
+  const enviarSolicitudDevolucion = async (motivo) => {
+    setEnviandoDevolucion(true);
+    try {
+      await devolucionesAPI.solicitar({ pedidoId, motivo });
+      setDevolucionModalVisible(false);
+      await fetchPedido();
+      Alert.alert('Solicitud enviada', 'Recibimos tu solicitud de devolución. El administrador la va a revisar.');
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo enviar la solicitud de devolución');
+    } finally {
+      setEnviandoDevolucion(false);
+    }
   };
 
   const enviarCalificacion = async () => {
@@ -201,6 +224,10 @@ const TrackingScreen = ({ route, navigation }) => {
   const montoAPagar = Math.max(0, Math.round((totalPedido - reconocidoPago) * 100) / 100);
   const yaPagoParcial = reconocidoPago > 0;
   const reembolsoPendiente = parseFloat(pedido.reembolsoPendiente) || 0;
+  const puedeSolicitarDevolucion = pedido.estado === 'entregado' &&
+    pedido.metodoPago === 'transferencia' &&
+    pedido.pagoEstado === 'pagado' &&
+    !['pendiente', 'aceptada', 'pagada'].includes(pedido.devolucion?.estado);
 
   const tiempoMax = (() => {
     if (!pedido.detalles?.length) return null;
@@ -334,9 +361,14 @@ const TrackingScreen = ({ route, navigation }) => {
           <View style={styles.reembolsoCard}>
             <Text style={styles.reembolsoTxt}>
               {pedido.devolucion?.estado === 'aceptada'
-                ? `✅ Devolución aceptada: te vamos a transferir $${fp(reembolsoPendiente)} por el cambio de tu pedido.`
-                : `💸 Te corresponde una devolución de $${fp(reembolsoPendiente)} por el cambio de tu pedido. Ya avisamos al comercio y al admin.`}
+                ? `✅ Devolución aceptada: te vamos a transferir $${fp(reembolsoPendiente)}.`
+                : pedido.devolucion?.estado === 'pendiente'
+                  ? `💸 Tu solicitud de devolución por $${fp(reembolsoPendiente)} está pendiente de revisión por el admin.`
+                  : `💸 Te corresponde una devolución de $${fp(reembolsoPendiente)}. Ya avisamos al comercio y al admin.`}
             </Text>
+            {pedido.devolucion?.motivo ? (
+              <Text style={styles.reembolsoMotivo}>Motivo: {pedido.devolucion.motivo}</Text>
+            ) : null}
           </View>
         )}
 
@@ -346,6 +378,15 @@ const TrackingScreen = ({ route, navigation }) => {
               ✅ Devolución realizada: transferimos ${fp(pedido.devolucion.monto)} por tu pedido.
             </Text>
           </View>
+        )}
+
+        {puedeSolicitarDevolucion && (
+          <TouchableOpacity
+            style={styles.solicitarDevolucionBtn}
+            onPress={() => setDevolucionModalVisible(true)}
+          >
+            <Text style={styles.solicitarDevolucionBtnTxt}>Solicitar devolución</Text>
+          </TouchableOpacity>
         )}
 
         {cancelado ? (
@@ -523,6 +564,28 @@ const TrackingScreen = ({ route, navigation }) => {
           </View>
         </View>
       </Modal>
+
+      <MotivoDevolucionModal
+        visible={devolucionModalVisible}
+        title="Solicitar devolución"
+        subtitle={`Contanos el motivo de la devolución del pedido #${pedido.numeroPedido}. Es obligatorio.`}
+        placeholder="Ej: el pedido llegó en mal estado..."
+        buttonLabel="Enviar solicitud"
+        enviando={enviandoDevolucion}
+        onClose={() => { if (!enviandoDevolucion) setDevolucionModalVisible(false); }}
+        onSubmit={enviarSolicitudDevolucion}
+      />
+
+      <MotivoDevolucionModal
+        visible={cancelMotivoVisible}
+        title="Cancelar pedido"
+        subtitle="Como el pedido ya tiene pago, se va a generar una devolución. Contanos el motivo."
+        placeholder="Ej: ya no lo necesito..."
+        buttonLabel="Cancelar y pedir devolución"
+        enviando={cancelando}
+        onClose={() => { if (!cancelando) setCancelMotivoVisible(false); }}
+        onSubmit={doCancelarPedido}
+      />
     </SafeAreaView>
   );
 };
@@ -549,6 +612,9 @@ const styles = StyleSheet.create({
   irPagarBtnTxt:   { color: COLORS.white, fontSize: 14, fontWeight: '800' },
   reembolsoCard:   { backgroundColor: '#EFF6FF', borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#BFDBFE' },
   reembolsoTxt:    { fontSize: 13, color: '#1E40AF', lineHeight: 19, fontWeight: '600' },
+  reembolsoMotivo: { fontSize: 12, color: '#1E40AF', marginTop: 6, fontStyle: 'italic' },
+  solicitarDevolucionBtn: { borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginBottom: 14 },
+  solicitarDevolucionBtnTxt: { color: COLORS.primary, fontWeight: '800', fontSize: 15 },
   pedidoNum:   { fontSize: 20, fontWeight: '800', color: COLORS.primary },
   comercioNom: { fontSize: 14, color: COLORS.textSecondary, marginTop: 4 },
   retiroBadge:    { backgroundColor: '#E8F5E9', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, flexDirection: 'row', alignItems: 'center' },

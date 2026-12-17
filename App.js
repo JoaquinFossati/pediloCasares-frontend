@@ -8,6 +8,7 @@ import { AuthProvider } from './src/context/AuthContext';
 import { CartProvider } from './src/context/CartContext';
 import { NotificacionesProvider } from './src/context/NotificacionesContext';
 import ShareIntentHandler from './src/components/ShareIntentHandler';
+import NotificacionNavigationHandler from './src/components/NotificacionNavigationHandler';
 import RootNavigator from './src/navigation';
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
               <StatusBar style="dark" translucent backgroundColor="transparent" />
               <RootNavigator />
               <ShareIntentHandler />
+              <NotificacionNavigationHandler />
             </CartProvider>
           </NotificacionesProvider>
         </AuthProvider>

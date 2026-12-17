@@ -71,7 +71,7 @@ const PickerModal = ({ visible, title, options, selectedId, onSelect, onClose })
   );
 };
 
-const HistorialScreen = () => {
+const HistorialScreen = ({ route, navigation }) => {
   const [allPedidos, setAllPedidos]   = useState([]);
   const [totalVentas, setTotalVentas] = useState(0);
   const [loading, setLoading]         = useState(true);
@@ -82,6 +82,7 @@ const HistorialScreen = () => {
   const [buscarEn, setBuscarEn]       = useState({ cliente: false, delivery: false });
   const [pickerEstado, setPickerEstado] = useState(false);
   const [selected, setSelected]       = useState(null);
+  const [pedidoPendienteAbrir, setPedidoPendienteAbrir] = useState(route?.params?.pedidoId || null);
   const flatListRef = useRef(null);
 
   useEffect(() => {
@@ -90,6 +91,27 @@ const HistorialScreen = () => {
     });
     return () => sub.remove();
   }, []);
+
+  useEffect(() => {
+    const pid = route?.params?.pedidoId;
+    if (pid) setPedidoPendienteAbrir(pid);
+  }, [route?.params?.pedidoId]);
+
+  useEffect(() => {
+    if (!pedidoPendienteAbrir) return;
+    let cancelado = false;
+    (async () => {
+      try {
+        const { data } = await pedidosAPI.detalle(pedidoPendienteAbrir);
+        if (!cancelado) setSelected(data);
+      } catch {}
+      if (!cancelado) {
+        setPedidoPendienteAbrir(null);
+        try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
+      }
+    })();
+    return () => { cancelado = true; };
+  }, [pedidoPendienteAbrir]);
 
   const filtrosRef = useRef({ filtroFecha, estado });
   filtrosRef.current = { filtroFecha, estado };

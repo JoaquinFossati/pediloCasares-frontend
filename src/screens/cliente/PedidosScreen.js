@@ -9,7 +9,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBox, faStar } from '@fortawesome/free-solid-svg-icons';
-import { pedidosAPI, comerciosAPI } from '../../api';
+import { pedidosAPI, comerciosAPI, devolucionesAPI } from '../../api';
+import MotivoDevolucionModal from '../../components/pedidos/MotivoDevolucionModal';
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
 import PedidoDetalleModal from '../../components/pedidos/PedidoDetalleModal';
@@ -116,7 +117,7 @@ const formatFecha = (iso) => {
   return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
-const PedidoCard = ({ pedido, onPress, onRepetir, onCalificar }) => {
+const PedidoCard = ({ pedido, onPress, onRepetir, onCalificar, onSolicitarDevolucion }) => {
   const cfg = ESTADO_CONFIG[pedido.estado] || ESTADO_CONFIG.pendiente;
   const fecha = formatFecha(pedido.createdAt);
   const fechaProgramada = pedido.programadoPara ? formatFecha(pedido.programadoPara) : null;
@@ -149,9 +150,15 @@ const PedidoCard = ({ pedido, onPress, onRepetir, onCalificar }) => {
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.actionBtn} onPress={() => onRepetir?.(pedido)}>
-            <Text style={styles.actionBtnTxt}>↻ Repetir pedido</Text>
+            <Text style={styles.actionBtnTxt}>Repetir pedido</Text>
           </TouchableOpacity>
         </View>
+      )}
+      {pedido.estado === 'entregado' && pedido.metodoPago === 'transferencia' && pedido.pagoEstado === 'pagado' &&
+        !['pendiente', 'aceptada', 'pagada'].includes(pedido.devolucion?.estado) && (
+        <TouchableOpacity style={styles.actionBtnRefund} onPress={() => onSolicitarDevolucion?.(pedido)}>
+          <Text style={styles.actionBtnRefundTxt}>Solicitar devolución</Text>
+        </TouchableOpacity>
       )}
     </TouchableOpacity>
   );
@@ -164,6 +171,8 @@ const PedidosScreen = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [calModal, setCalModal]     = useState({ visible: false, pedido: null });
   const [detalleModal, setDetalleModal] = useState({ visible: false, pedido: null });
+  const [devModal, setDevModal] = useState({ visible: false, pedido: null });
+  const [enviandoDev, setEnviandoDev] = useState(false);
   const { addItem, clearCart }      = useCart();
   const flatListRef = useRef(null);
   useEffect(() => {
@@ -200,6 +209,22 @@ const PedidosScreen = ({ navigation }) => {
 
   useFocusEffect(useCallback(() => { fetchPedidos(); }, []));
   const onRefresh = useCallback(() => { setRefreshing(true); fetchPedidos(); }, []);
+
+  const enviarSolicitudDevolucion = async (motivo) => {
+    if (!devModal.pedido) return;
+    setEnviandoDev(true);
+    try {
+      await devolucionesAPI.solicitar({ pedidoId: devModal.pedido.id, motivo });
+      const numero = devModal.pedido.numeroPedido;
+      setDevModal({ visible: false, pedido: null });
+      await fetchPedidos();
+      Alert.alert('Solicitud enviada', `Recibimos tu solicitud de devolución del pedido #${numero}. El administrador la va a revisar.`);
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.error || 'No se pudo enviar la solicitud de devolución');
+    } finally {
+      setEnviandoDev(false);
+    }
+  };
 
   const handleRepetir = (pedido) => {
     Alert.alert(
@@ -312,6 +337,7 @@ const PedidosScreen = ({ navigation }) => {
             onPress={() => setDetalleModal({ visible: true, pedido: item })}
             onRepetir={handleRepetir}
             onCalificar={(p) => setCalModal({ visible: true, pedido: p })}
+            onSolicitarDevolucion={(p) => setDevModal({ visible: true, pedido: p })}
           />
         )}
         contentContainerStyle={styles.list}
@@ -341,6 +367,18 @@ const PedidosScreen = ({ navigation }) => {
           setCalModal({ visible: false, pedido: null });
           fetchPedidos();
         }}
+      />
+      <MotivoDevolucionModal
+        visible={devModal.visible}
+        title="Solicitar devolución"
+        subtitle={devModal.pedido
+          ? `Contanos el motivo de la devolución del pedido #${devModal.pedido.numeroPedido}. Es obligatorio.`
+          : 'Contanos brevemente el motivo de la devolución.'}
+        placeholder="Ej: el pedido llegó incompleto..."
+        buttonLabel="Enviar solicitud"
+        enviando={enviandoDev}
+        onClose={() => { if (!enviandoDev) setDevModal({ visible: false, pedido: null }); }}
+        onSubmit={enviarSolicitudDevolucion}
       />
     </SafeAreaView>
   );
@@ -386,6 +424,8 @@ const styles = StyleSheet.create({
   actionBtnTxt:         { color: COLORS.white, fontSize: 13, fontWeight: '700' },
   actionBtnSecondary:   { flex: 1, borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
   actionBtnSecondaryTxt:{ color: COLORS.primary, fontSize: 13, fontWeight: '700' },
+  actionBtnRefund:      { marginTop: 8, borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  actionBtnRefundTxt:   { color: COLORS.primary, fontSize: 13, fontWeight: '700' },
 });
 
 

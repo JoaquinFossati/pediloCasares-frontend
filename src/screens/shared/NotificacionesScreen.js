@@ -10,7 +10,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faBell, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { notificacionesAPI } from '../../api';
 import { useNotificaciones } from '../../context/NotificacionesContext';
-import { registrarPushToken } from '../../context/AuthContext';
+import { registrarPushToken, useAuth } from '../../context/AuthContext';
+import { navegarNotificacion } from '../../utils/notificacionNavigation';
 import { COLORS } from '../../constants';
 
 /* ─── Tiempo relativo ──────────────────────────────────────────── */
@@ -52,6 +53,7 @@ const NotificacionesScreen = ({ navigation }) => {
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const { fetchCount, resetCount }  = useNotificaciones();
+  const { user } = useAuth();
   const [permisoNotif, setPermisoNotif] = useState('undetermined');
   const [probandoPush, setProbandoPush] = useState(false);
 
@@ -114,6 +116,7 @@ const NotificacionesScreen = ({ navigation }) => {
       fetchCount(); // re-fetch real count from server
       notificacionesAPI.marcarLeida(notif.id).catch(console.error);
     }
+    navegarNotificacion(navigation, notif, user?.rol);
   };
 
   /* Marcar todas como leídas */

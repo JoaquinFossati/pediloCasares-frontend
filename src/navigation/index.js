@@ -1,8 +1,9 @@
 import React from 'react';
-import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../context/AuthContext';
 import LoadingScreen from '../components/common/LoadingScreen';
+import { navigationRef } from './navigationRef';
 
 import AuthNavigator    from './AuthNavigator';
 import ClienteNavigator from './ClienteNavigator';
@@ -10,8 +11,9 @@ import ComercianteNavigator from './ComercianteNavigator';
 import DeliveryNavigator from './DeliveryNavigator';
 import AdminNavigator   from './AdminNavigator';
 
+export { navigationRef };
+
 const Stack = createNativeStackNavigator();
-export const navigationRef = createNavigationContainerRef();
 
 const RootNavigator = () => {
   const { isLoading, isAuthenticated, user } = useAuth();

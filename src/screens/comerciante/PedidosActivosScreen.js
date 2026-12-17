@@ -465,7 +465,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
   );
 };
 
-const PedidosActivosScreen = ({ navigation }) => {
+const PedidosActivosScreen = ({ navigation, route }) => {
   const [pedidos, setPedidos]       = useState([]);
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -481,6 +481,7 @@ const PedidosActivosScreen = ({ navigation }) => {
   // Modal detalle pedido
   const [detalleModal, setDetalleModal]   = useState(false);
   const [pedidoDetalle, setPedidoDetalle] = useState(null);
+  const [pedidoPendienteAbrir, setPedidoPendienteAbrir] = useState(route?.params?.pedidoId || null);
 
   // Modal código retiro cliente
   const [codigoModal, setCodigoModal]     = useState(false);
@@ -498,6 +499,28 @@ const PedidosActivosScreen = ({ navigation }) => {
     });
     return () => sub.remove();
   }, []);
+
+  useEffect(() => {
+    const pid = route?.params?.pedidoId;
+    if (pid) setPedidoPendienteAbrir(pid);
+  }, [route?.params?.pedidoId]);
+
+  useEffect(() => {
+    if (!pedidoPendienteAbrir || loading) return;
+    const encontrado = pedidos.find(p => p.id === pedidoPendienteAbrir);
+    if (encontrado) {
+      setPedidoDetalle(encontrado);
+      setDetalleModal(true);
+      setPedidoPendienteAbrir(null);
+      try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
+    } else {
+      const pid = pedidoPendienteAbrir;
+      setPedidoPendienteAbrir(null);
+      try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
+      // Si el pedido ya no está activo (cancelado/entregado), abrir en Historial
+      try { navigation.getParent()?.navigate('Historial', { pedidoId: pid }); } catch {}
+    }
+  }, [pedidoPendienteAbrir, loading, pedidos]);
 
   const fetchPedidos = async () => {
     try {

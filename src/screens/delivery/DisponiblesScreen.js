@@ -1,4 +1,4 @@
-﻿import React, { useState, useCallback } from 'react';
+﻿import React, { useState, useCallback, useEffect } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, Alert, ActivityIndicator, Modal, ScrollView,
@@ -174,12 +174,13 @@ const PedidoDisponibleCard = ({ pedido, onVerDetalle, saldoPropio }) => {
 };
 
 /* ── Pantalla principal ─────────────────────────────────────────── */
-const DisponiblesScreen = ({ navigation }) => {
+const DisponiblesScreen = ({ navigation, route }) => {
   const [pedidos, setPedidos]         = useState([]);
   const [loading, setLoading]         = useState(true);
   const [refreshing, setRefreshing]   = useState(false);
   const [saldoPropio, setSaldoPropio] = useState(null);
   const [modalPedido, setModalPedido] = useState(null);
+  const [pedidoPendienteAbrir, setPedidoPendienteAbrir] = useState(route?.params?.pedidoId || null);
 
   const fetchDisponibles = async () => {
     try {
@@ -202,6 +203,19 @@ const DisponiblesScreen = ({ navigation }) => {
     const interval = setInterval(fetchDisponibles, 10000);
     return () => clearInterval(interval);
   }, []));
+
+  useEffect(() => {
+    const pid = route?.params?.pedidoId;
+    if (pid) setPedidoPendienteAbrir(pid);
+  }, [route?.params?.pedidoId]);
+
+  useEffect(() => {
+    if (!pedidoPendienteAbrir || loading) return;
+    const encontrado = pedidos.find(p => p.id === pedidoPendienteAbrir);
+    if (encontrado) setModalPedido(encontrado);
+    setPedidoPendienteAbrir(null);
+    try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
+  }, [pedidoPendienteAbrir, loading, pedidos]);
 
   const onTomar = async (pedidoId) => {
     try {

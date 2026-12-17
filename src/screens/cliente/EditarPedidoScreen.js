@@ -40,6 +40,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
   const [guardando, setGuardando] = useState(false);
   const [items, setItems]         = useState([]);
   const [comisionPorcentaje, setComisionPorcentaje] = useState(0);
+  const [motivoDevolucion, setMotivoDevolucion] = useState('');
 
   const [pesoModal, setPesoModal] = useState({ visible: false, producto: null, initialPeso: null, editIdx: null });
   const [varModal, setVarModal]   = useState({ visible: false, producto: null, initialVariantes: null, initialNumProductos: 1, editIdx: null });
@@ -319,6 +320,10 @@ const EditarPedidoScreen = ({ route, navigation }) => {
       Alert.alert('Sin productos', 'Agregá al menos un producto antes de guardar.');
       return;
     }
+    if (devolucion > 0.009 && !motivoDevolucion.trim()) {
+      Alert.alert('Falta el motivo', 'Contanos brevemente el motivo de la devolución.');
+      return;
+    }
     setGuardando(true);
     try {
       const payload = items.map(i => ({
@@ -333,7 +338,8 @@ const EditarPedidoScreen = ({ route, navigation }) => {
         } : {}),
         ...(i.observaciones?.trim() ? { observaciones: i.observaciones.trim() } : {}),
       }));
-      const { data } = await pedidosAPI.editarItems(pedidoId, payload);
+      const extra = motivoDevolucion.trim() ? { motivoDevolucion: motivoDevolucion.trim() } : {};
+      const { data } = await pedidosAPI.editarItems(pedidoId, payload, extra);
 
       const totalNuevo = parseFloat(data.total) || 0;
       const pagado     = parseFloat(data.montoPagado) || 0;
@@ -667,6 +673,23 @@ const EditarPedidoScreen = ({ route, navigation }) => {
                 )}
               </>
             )}
+            {devolucion > 0.009 && (
+              <View style={styles.motivoBox}>
+                <Text style={styles.motivoLabel}>Motivo de la devolución *</Text>
+                <Text style={styles.motivoHint}>Contale al admin por qué solicitás la devolución (obligatorio).</Text>
+                <TextInput
+                  style={styles.motivoInput}
+                  value={motivoDevolucion}
+                  onChangeText={setMotivoDevolucion}
+                  placeholder="Ej: saqué productos del pedido..."
+                  placeholderTextColor={COLORS.gray}
+                  multiline
+                  maxLength={600}
+                  editable={!guardando}
+                  textAlignVertical="top"
+                />
+              </View>
+            )}
             {esTransferencia && reconocido === 0 && total > 0 && (
               <Text style={styles.pendingNote}>
                 El pedido todavía no tiene pago confirmado. Podés pagar desde Seguimiento del pedido.
@@ -767,6 +790,10 @@ const styles = StyleSheet.create({
   refundLabel:    { fontSize: 14, fontWeight: '800', color: '#1E40AF' },
   refundVal:      { fontSize: 16, fontWeight: '900', color: '#1D4ED8' },
   pendingNote:    { fontSize: 12, color: COLORS.textSecondary, lineHeight: 17, marginTop: 4 },
+  motivoBox:      { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.grayLight },
+  motivoLabel:    { fontSize: 13, fontWeight: '800', color: '#1E40AF', marginBottom: 3 },
+  motivoHint:     { fontSize: 11, color: COLORS.textSecondary, marginBottom: 6, lineHeight: 16 },
+  motivoInput:    { borderWidth: 1, borderColor: COLORS.grayMid, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13, color: COLORS.textPrimary, backgroundColor: COLORS.white, minHeight: 70 },
 
   footer:         { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.white, borderTopWidth: 1, borderTopColor: COLORS.grayLight },
   guardarBtn:     { backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 12, alignItems: 'center' },
