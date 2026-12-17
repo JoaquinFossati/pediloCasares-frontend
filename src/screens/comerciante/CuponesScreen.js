@@ -28,7 +28,7 @@ const CuponCard = ({ cupon, onToggle, onDelete }) => {
     <View style={[styles.card, (!cupon.activo || vencido || agotado) && styles.cardInactivo]}>
       <View style={styles.cardTop}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardCodigo}>ðŸŽŸï¸ {cupon.codigo}</Text>
+          <Text style={styles.cardCodigo}>🎟️ {cupon.codigo}</Text>
           {cupon.descripcion ? <Text style={styles.cardDescripcion}>{cupon.descripcion}</Text> : null}
         </View>
         <View style={[styles.estadoBadge, { backgroundColor: estadoColor + '20' }]}>
@@ -198,7 +198,7 @@ const CuponesScreen = ({ navigation }) => {
       {loading
         ? <ActivityIndicator style={{ marginTop: 60 }} size="large" color={COLORS.primary} />
         : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           data={cupones}
           keyExtractor={c => c.id}
           contentContainerStyle={styles.list}
@@ -207,7 +207,7 @@ const CuponesScreen = ({ navigation }) => {
           )}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyIcon}>ðŸŽŸï¸</Text>
+              <Text style={styles.emptyIcon}>🎟️</Text>
               <Text style={styles.emptyTitle}>Sin cupones todavía</Text>
               <Text style={styles.emptySub}>Creá un cupón para ofrecer descuentos a tus clientes</Text>
               <TouchableOpacity style={styles.emptyBtn} onPress={abrirModal}>
@@ -220,7 +220,7 @@ const CuponesScreen = ({ navigation }) => {
 
       {/* Modal crear cupón */}
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
-        <KeyboardAvoidingView style={ms.overlay} behavior="padding">
+        <KeyboardAvoidingView style={ms.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={[ms.sheet, { paddingBottom: 24 + bottomInset }]}>
             <View style={ms.handle} />
             <Text style={ms.titulo}>Nuevo cupón</Text>

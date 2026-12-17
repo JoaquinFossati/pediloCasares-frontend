@@ -12,6 +12,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faList, faTableCells, faMotorcycle, faPersonWalking, faBell, faBox, faCalendarDays, faUser, faPhone, faMapLocationDot, faComment, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI, pagosAPI } from '../../api';
 import { useSocket } from '../../hooks/useSocket';
+import useNotificacionTarget from '../../hooks/useNotificacionTarget';
+import { setPendingNotifTarget } from '../../utils/notificacionNavigation';
 import { COLORS, fp, labelPago } from '../../constants';
 
 const ESTADOS_ACTIVOS = ['pendiente', 'preparando', 'listo'];
@@ -215,7 +217,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
             </View>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {/* Cliente */}
             <View style={styles.detalleSeccion}>
               <Text style={styles.detalleSectionTitle}>CLIENTE</Text>
@@ -349,7 +351,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
                 {parseFloat(pedido.reembolsoPendiente) > 0 && (
                   <View style={styles.alertaPagoBox}>
                     <Text style={styles.alertaPagoTxt}>
-                      💸 Devolución pendiente al cliente: ${fp(pedido.reembolsoPendiente)}
+                      El cliente solicitó una devolución. La gestiona el administrador.
                     </Text>
                   </View>
                 )}
@@ -465,7 +467,7 @@ const ModalDetallePedido = ({ pedido, visible, onClose, onCambiarEstado, onCance
   );
 };
 
-const PedidosActivosScreen = ({ navigation, route }) => {
+const PedidosActivosScreen = ({ navigation }) => {
   const [pedidos, setPedidos]       = useState([]);
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -481,7 +483,6 @@ const PedidosActivosScreen = ({ navigation, route }) => {
   // Modal detalle pedido
   const [detalleModal, setDetalleModal]   = useState(false);
   const [pedidoDetalle, setPedidoDetalle] = useState(null);
-  const [pedidoPendienteAbrir, setPedidoPendienteAbrir] = useState(route?.params?.pedidoId || null);
 
   // Modal código retiro cliente
   const [codigoModal, setCodigoModal]     = useState(false);
@@ -500,27 +501,24 @@ const PedidosActivosScreen = ({ navigation, route }) => {
     return () => sub.remove();
   }, []);
 
-  useEffect(() => {
-    const pid = route?.params?.pedidoId;
-    if (pid) setPedidoPendienteAbrir(pid);
-  }, [route?.params?.pedidoId]);
-
-  useEffect(() => {
-    if (!pedidoPendienteAbrir || loading) return;
-    const encontrado = pedidos.find(p => p.id === pedidoPendienteAbrir);
-    if (encontrado) {
-      setPedidoDetalle(encontrado);
-      setDetalleModal(true);
-      setPedidoPendienteAbrir(null);
-      try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
-    } else {
-      const pid = pedidoPendienteAbrir;
-      setPedidoPendienteAbrir(null);
-      try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
-      // Si el pedido ya no está activo (cancelado/entregado), abrir en Historial
-      try { navigation.getParent()?.navigate('Historial', { pedidoId: pid }); } catch {}
+  const abrirPedidoDesdeNotificacion = useCallback(async ({ pedidoId }) => {
+    if (!pedidoId) return;
+    try {
+      const { data } = await pedidosAPI.detalle(pedidoId);
+      if (data && ESTADOS_ACTIVOS.includes(data.estado)) {
+        setPedidoDetalle(data);
+        setDetalleModal(true);
+      } else if (data) {
+        // Si el pedido ya no está activo, abrir su detalle en Historial
+        setPendingNotifTarget({ tipo: 'comerciantePedidoHistorial', pedidoId });
+        try { navigation.getParent()?.navigate('Historial'); } catch {}
+      }
+    } catch (err) {
+      console.warn('[notif] No se pudo abrir el pedido:', err?.message || err);
     }
-  }, [pedidoPendienteAbrir, loading, pedidos]);
+  }, [navigation]);
+
+  useNotificacionTarget('comerciantePedidoActivo', abrirPedidoDesdeNotificacion);
 
   const fetchPedidos = async () => {
     try {
@@ -551,12 +549,9 @@ const PedidosActivosScreen = ({ navigation, route }) => {
       socket.on('pedido:cancelado', (data) => {
         fetchPedidos();
         const detalle = data?.motivo ? ` Motivo: ${data.motivo}` : '';
-        const reembolso = data?.reembolsoPendiente > 0
-          ? ` Hay que devolver $${fp(data.reembolsoPendiente)} al cliente.`
-          : '';
         Alert.alert(
           'Pedido cancelado',
-          `El cliente canceló el pedido #${data?.numeroPedido || ''}.${detalle}${reembolso}`
+          `El cliente canceló el pedido #${data?.numeroPedido || ''}.${detalle}`
         );
       });
     };
@@ -763,7 +758,7 @@ const PedidosActivosScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      <SectionList
+      <SectionList keyboardShouldPersistTaps="handled"
         ref={flatListRef}
         sections={SECCIONES}
         keyExtractor={(item) => vistaGrid ? item[0].id : item.id}
@@ -838,7 +833,7 @@ const PedidosActivosScreen = ({ navigation, route }) => {
 
       {/* Modal código retiro cliente */}
       <Modal visible={codigoModal} animationType="slide" transparent onRequestClose={() => setCodigoModal(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Verificar retiro</Text>
             <Text style={styles.modalHint}>Pedile al cliente que te muestre el código de 4 dígitos en su celular.</Text>
@@ -871,7 +866,7 @@ const PedidosActivosScreen = ({ navigation, route }) => {
 
       {/* Modal cancelar con motivo */}
       <Modal visible={cancelModal} animationType="slide" transparent onRequestClose={() => setCancelModal(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Cancelar pedido</Text>
             <Text style={styles.modalHint}>Explicá el motivo. El cliente verá este mensaje.</Text>

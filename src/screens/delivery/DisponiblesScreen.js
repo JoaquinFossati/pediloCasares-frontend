@@ -9,6 +9,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { faMoneyBills, faMobileScreen, faMapLocationDot, faShop, faHouseChimney, faBox, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { pedidosAPI, walletAPI } from '../../api';
+import useNotificacionTarget from '../../hooks/useNotificacionTarget';
 import { COLORS, fp } from '../../constants';
 
 const calcDistanciaKm = (lat1, lon1, lat2, lon2) => {
@@ -174,13 +175,12 @@ const PedidoDisponibleCard = ({ pedido, onVerDetalle, saldoPropio }) => {
 };
 
 /* ── Pantalla principal ─────────────────────────────────────────── */
-const DisponiblesScreen = ({ navigation, route }) => {
+const DisponiblesScreen = ({ navigation }) => {
   const [pedidos, setPedidos]         = useState([]);
   const [loading, setLoading]         = useState(true);
   const [refreshing, setRefreshing]   = useState(false);
   const [saldoPropio, setSaldoPropio] = useState(null);
   const [modalPedido, setModalPedido] = useState(null);
-  const [pedidoPendienteAbrir, setPedidoPendienteAbrir] = useState(route?.params?.pedidoId || null);
 
   const fetchDisponibles = async () => {
     try {
@@ -204,18 +204,20 @@ const DisponiblesScreen = ({ navigation, route }) => {
     return () => clearInterval(interval);
   }, []));
 
-  useEffect(() => {
-    const pid = route?.params?.pedidoId;
-    if (pid) setPedidoPendienteAbrir(pid);
-  }, [route?.params?.pedidoId]);
+  const abrirDisponibleDesdeNotificacion = useCallback(async ({ pedidoId }) => {
+    if (!pedidoId) return;
+    try {
+      const { data } = await pedidosAPI.disponibles();
+      const lista = data || [];
+      setPedidos(lista);
+      const encontrado = lista.find(p => p.id === pedidoId);
+      if (encontrado) setModalPedido(encontrado);
+    } catch (err) {
+      console.warn('[notif] No se pudo abrir el pedido disponible:', err?.message || err);
+    }
+  }, []);
 
-  useEffect(() => {
-    if (!pedidoPendienteAbrir || loading) return;
-    const encontrado = pedidos.find(p => p.id === pedidoPendienteAbrir);
-    if (encontrado) setModalPedido(encontrado);
-    setPedidoPendienteAbrir(null);
-    try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
-  }, [pedidoPendienteAbrir, loading, pedidos]);
+  useNotificacionTarget('deliveryPedidoDisponible', abrirDisponibleDesdeNotificacion);
 
   const onTomar = async (pedidoId) => {
     try {
@@ -257,7 +259,7 @@ const DisponiblesScreen = ({ navigation, route }) => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyEmoji}>ðŸ”</Text>
+            <Text style={styles.emptyEmoji}>🔍</Text>
             <Text style={styles.emptyTitle}>Sin pedidos disponibles</Text>
             <Text style={styles.emptySubtitle}>Se actualizan cada 10 segundos</Text>
           </View>

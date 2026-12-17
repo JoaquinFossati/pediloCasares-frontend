@@ -431,7 +431,7 @@ const ProductosScreen = ({ navigation }) => {
       {/* Categorías */}
       <View style={styles.catSection}>
         <Text style={styles.catSectionTitle}>Categorías</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catScroll}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catScroll}>
           {categorias.map(cat => (
             <View key={cat.id} style={styles.catChip}>
               <TouchableOpacity onPress={() => abrirEditarCategoria(cat)}>
@@ -455,7 +455,7 @@ const ProductosScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      <SectionList
+      <SectionList keyboardShouldPersistTaps="handled"
         ref={listRef}
         ListHeaderComponent={listHeader}
         sections={sections}
@@ -478,7 +478,7 @@ const ProductosScreen = ({ navigation }) => {
 
       {/* ── Modal crear / editar producto ─────────────────────── */}
       <Modal visible={modalVisible} animationType="slide" onRequestClose={() => setModalVisible(false)}>
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <SafeAreaView style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
@@ -533,7 +533,7 @@ const ProductosScreen = ({ navigation }) => {
               {categorias.length > 0 && (
                 <View style={styles.field}>
                   <Text style={styles.label}>Categoría</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catPickerScroll}>
+                  <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catPickerScroll}>
                     <TouchableOpacity
                       style={[styles.catPickerChip, !form.categoriaId && styles.catPickerChipActive]}
                       onPress={() => set('categoriaId', null)}
@@ -764,7 +764,7 @@ const ProductosScreen = ({ navigation }) => {
 
       {/* ── Modal categoría ────────────────────────────────────── */}
       <Modal visible={catModal} transparent animationType="slide" onRequestClose={() => setCatModal(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.catModalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.catModalOverlay}>
           <View style={[styles.catModalBox, { paddingBottom: 40 + bottomInset }]}>
             <Text style={styles.catModalTitle}>
               {catModalEditar ? 'Editar categoría' : 'Nueva categoría'}

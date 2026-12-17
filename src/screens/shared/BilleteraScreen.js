@@ -283,7 +283,7 @@ const BilleteraScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         ref={flatListRef}
         ListHeaderComponent={listHeader}
         data={movimientos}
@@ -319,7 +319,7 @@ const BilleteraScreen = () => {
 
       {/* Modal alias */}
       <Modal visible={aliasVisible} animationType="slide" transparent onRequestClose={() => setAliasVisible(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Alias de retiro</Text>
             <Text style={styles.modalHint}>
@@ -351,7 +351,7 @@ const BilleteraScreen = () => {
 
       {/* Modal retirar */}
       <Modal visible={retiroVisible} animationType="slide" transparent onRequestClose={() => setRetiroVisible(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Retirar Fondos</Text>
             {aliasRetiro && (
@@ -394,7 +394,7 @@ const BilleteraScreen = () => {
 
       {/* Modal cargar saldo (MercadoPago) */}
       <Modal visible={cargaVisible} animationType="slide" transparent onRequestClose={() => setCargaVisible(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Cargar saldo</Text>
             <Text style={styles.modalHint}>

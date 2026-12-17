@@ -1,13 +1,14 @@
 ﻿import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  RefreshControl, ActivityIndicator, TextInput, Modal, ScrollView, DeviceEventEmitter,
+  RefreshControl, ActivityIndicator, TextInput, Modal, ScrollView, DeviceEventEmitter, Alert,
 } from 'react-native';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { pedidosAPI } from '../../api';
 import PedidoDetalleModal from '../../components/pedidos/PedidoDetalleModal';
+import useNotificacionTarget from '../../hooks/useNotificacionTarget';
 import { COLORS, fp } from '../../constants';
 
 const ESTADOS = [
@@ -39,7 +40,7 @@ const PickerModal = ({ visible, title, options, selectedId, onSelect, onClose })
         <View style={[pm.sheet, { paddingBottom: 16 + bottom }]}>
           <View style={pm.handle} />
           <Text style={pm.title}>{title}</Text>
-          <ScrollView style={{ maxHeight: 420 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 420 }}>
             <TouchableOpacity style={[pm.option, !selectedId && pm.optionActive]} onPress={() => onSelect(null)}>
               <Text style={[pm.optionTxt, !selectedId && pm.optionTxtActive]}>Todos</Text>
             </TouchableOpacity>
@@ -57,7 +58,7 @@ const PickerModal = ({ visible, title, options, selectedId, onSelect, onClose })
   );
 };
 
-const AdminHistorialPedidosScreen = ({ route, navigation }) => {
+const AdminHistorialPedidosScreen = () => {
   const [pedidos, setPedidos] = useState([]);
   const [count, setCount] = useState(0);
   const [totalVentas, setTotalVentas] = useState(0);
@@ -65,7 +66,6 @@ const AdminHistorialPedidosScreen = ({ route, navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const primeraCarga = useRef(true);
   const [selected, setSelected] = useState(null);
-  const [pedidoPendienteAbrir, setPedidoPendienteAbrir] = useState(route?.params?.pedidoId || null);
 
   const [q, setQ] = useState('');
   const qRef = useRef('');
@@ -82,26 +82,17 @@ const AdminHistorialPedidosScreen = ({ route, navigation }) => {
     return () => sub.remove();
   }, []);
 
-  useEffect(() => {
-    const pid = route?.params?.pedidoId;
-    if (pid) setPedidoPendienteAbrir(pid);
-  }, [route?.params?.pedidoId]);
+  const abrirPedidoDesdeNotificacion = useCallback(async ({ pedidoId }) => {
+    if (!pedidoId) return;
+    try {
+      const { data } = await pedidosAPI.detalle(pedidoId);
+      if (data) setSelected(data);
+    } catch (err) {
+      console.warn('[notif] No se pudo abrir el pedido:', err?.message || err);
+    }
+  }, []);
 
-  useEffect(() => {
-    if (!pedidoPendienteAbrir) return;
-    let cancelado = false;
-    (async () => {
-      try {
-        const { data } = await pedidosAPI.detalle(pedidoPendienteAbrir);
-        if (!cancelado) setSelected(data);
-      } catch {}
-      if (!cancelado) {
-        setPedidoPendienteAbrir(null);
-        try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [pedidoPendienteAbrir]);
+  useNotificacionTarget('adminPedidoHistorial', abrirPedidoDesdeNotificacion);
 
   const filtrosRef = useRef({ estado, buscarEn });
   filtrosRef.current = { estado, buscarEn };
@@ -202,7 +193,7 @@ const AdminHistorialPedidosScreen = ({ route, navigation }) => {
         />
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
         <Text style={styles.scopeLabel}>Buscar en:</Text>
         <TouchableOpacity style={[styles.chip, buscarEn.cliente && styles.chipActive]} onPress={() => toggleScope('cliente')}>
           <Text style={[styles.chipTxt, buscarEn.cliente && styles.chipTxtActive]}>Clientes</Text>
@@ -240,7 +231,7 @@ const AdminHistorialPedidosScreen = ({ route, navigation }) => {
       {loading ? (
         <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           ref={flatListRef}
           ListHeaderComponent={listHeader}
           data={pedidos}

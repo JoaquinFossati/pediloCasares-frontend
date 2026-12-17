@@ -1,3 +1,5 @@
+import { DeviceEventEmitter } from 'react-native';
+
 /**
  * Redirige al lugar correspondiente cuando el usuario toca una notificación
  * (tanto desde la lista in-app como desde una push del sistema).
@@ -5,6 +7,11 @@
  * `nav` puede ser el objeto navigation de una pantalla o navigationRef.
  * `notif` puede ser la notificación completa ({ titulo, tipo, data }) o
  * directamente el objeto `data`.
+ *
+ * Para las pantallas que viven dentro de tabs (Pedidos activos, Historial,
+ * Disponibles) usamos un "target pendiente" + evento que consumen las propias
+ * pantallas al enfocarse/montarse. Así no dependemos de que React Navigation
+ * propague parámetros anidados entre tabs y stacks, que era lo que fallaba.
  */
 const parseData = (value) => {
   if (!value) return {};
@@ -17,6 +24,25 @@ const parseData = (value) => {
     }
   }
   return typeof value === 'object' ? value : {};
+};
+
+let pendingNotifTarget = null;
+
+export const setPendingNotifTarget = (target) => {
+  if (!target) return;
+  pendingNotifTarget = { ...target, ts: Date.now() };
+  try {
+    DeviceEventEmitter.emit('notif:target', pendingNotifTarget);
+  } catch {}
+};
+
+export const consumePendingNotifTarget = (tipo) => {
+  if (pendingNotifTarget && pendingNotifTarget.tipo === tipo) {
+    const target = pendingNotifTarget;
+    pendingNotifTarget = null;
+    return target;
+  }
+  return null;
 };
 
 const irTab = (nav, tab, params) => {
@@ -91,14 +117,16 @@ export function navegarNotificacion(nav, notif, rol) {
           )
         );
         if (esHistorial) {
-          irTab(nav, 'Historial', { pedidoId });
+          setPendingNotifTarget({ tipo: 'comerciantePedidoHistorial', pedidoId });
+          irTab(nav, 'Historial');
         } else {
-          irTab(nav, 'Pedidos', { screen: 'PedidosActivos', params: { pedidoId } });
+          setPendingNotifTarget({ tipo: 'comerciantePedidoActivo', pedidoId });
+          irTab(nav, 'Pedidos');
         }
         return true;
       }
       if (screen === 'PedidosActivos') {
-        irTab(nav, 'Pedidos', { screen: 'PedidosActivos' });
+        irTab(nav, 'Pedidos');
         return true;
       }
       if (screen === 'Historial') {
@@ -130,7 +158,8 @@ export function navegarNotificacion(nav, notif, rol) {
         return true;
       }
       if (pedidoId) {
-        irTab(nav, 'Pedidos', { pedidoId });
+        setPendingNotifTarget({ tipo: 'adminPedidoHistorial', pedidoId });
+        irTab(nav, 'Pedidos');
         return true;
       }
       if (screen === 'HistorialAdmin') {
@@ -146,7 +175,8 @@ export function navegarNotificacion(nav, notif, rol) {
         return true;
       }
       if (screen === 'Disponibles' || titulo.includes('pedido disponible')) {
-        nav.navigate('Disponibles', pedidoId ? { pedidoId } : undefined);
+        if (pedidoId) setPendingNotifTarget({ tipo: 'deliveryPedidoDisponible', pedidoId });
+        nav.navigate('Disponibles');
         return true;
       }
       if (screen === 'EntregaActiva' && pedidoId) {
@@ -158,7 +188,8 @@ export function navegarNotificacion(nav, notif, rol) {
         return true;
       }
       if (pedidoId) {
-        irTab(nav, 'Historial', { pedidoId });
+        setPendingNotifTarget({ tipo: 'deliveryPedidoHistorial', pedidoId });
+        irTab(nav, 'Historial');
         return true;
       }
       irTab(nav, 'Inicio');

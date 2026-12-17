@@ -40,7 +40,7 @@ const MotivoDevolucionModal = ({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={() => { if (!enviando) onClose?.(); }}>
       <KeyboardAvoidingView
         style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={[styles.sheet, { paddingBottom: 20 + bottom }]}>
           <View style={styles.handle} />

@@ -43,13 +43,13 @@ const ResetPasswordScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
             <Text style={styles.backText}>← Volver</Text>
           </TouchableOpacity>
 
-          <Text style={styles.emoji}>ðŸ”</Text>
+          <Text style={styles.emoji}>🔐</Text>
           <Text style={styles.title}>Nueva contraseña</Text>
           <Text style={styles.subtitle}>
             Ingresá el código de 6 dígitos que te enviamos por email y tu nueva contraseña.

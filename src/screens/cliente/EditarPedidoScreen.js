@@ -471,7 +471,7 @@ const EditarPedidoScreen = ({ route, navigation }) => {
         <Text style={styles.headerTitle} numberOfLines={1}>Editar pedido #{pedido?.numeroPedido}</Text>
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"

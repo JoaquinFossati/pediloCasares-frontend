@@ -119,7 +119,7 @@ const ChatScreen = ({ route, navigation }) => {
           <ActivityIndicator color={COLORS.primary} />
         </View>
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           ref={listRef}
           data={mensajes}
           keyExtractor={m => m.id}

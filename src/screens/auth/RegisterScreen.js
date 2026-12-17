@@ -63,7 +63,7 @@ const RegisterScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
           <Text style={styles.backText}>← Volver</Text>
@@ -88,7 +88,7 @@ const RegisterScreen = ({ navigation }) => {
         <View style={styles.form}>
           {form.rol === 'comerciante' && (
             <View style={styles.avisoBox}>
-              <Text style={styles.avisoTxt}>â„¹ï¸  {AVISO_COMERCIANTE}</Text>
+              <Text style={styles.avisoTxt}>⚠️  {AVISO_COMERCIANTE}</Text>
             </View>
           )}
           <Input label="Nombre completo" value={form.nombre} onChangeText={v => set('nombre', v)} placeholder="Juan García" error={errors.nombre} />

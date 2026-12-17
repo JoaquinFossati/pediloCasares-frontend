@@ -9,6 +9,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { pedidosAPI } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import PedidoDetalleModal from '../../components/pedidos/PedidoDetalleModal';
+import useNotificacionTarget from '../../hooks/useNotificacionTarget';
 import { COLORS, fp } from '../../constants';
 
 const FILTROS_FECHA = [
@@ -59,7 +60,7 @@ const PickerModal = ({ visible, title, options, selectedId, onSelect, onClose })
             <Text style={pm.title}>{title}</Text>
             {selectedId ? <TouchableOpacity onPress={() => onSelect(null)}><Text style={pm.clear}>Limpiar</Text></TouchableOpacity> : null}
           </View>
-          <ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled">
             {options.map(o => (
               <TouchableOpacity key={o.id || 'all'} style={[pm.option, selectedId === o.id && pm.optionActive]} onPress={() => onSelect(o)}>
                 <Text style={[pm.optionTxt, selectedId === o.id && pm.optionTxtActive]}>{o.nombre}</Text>
@@ -74,13 +75,12 @@ const PickerModal = ({ visible, title, options, selectedId, onSelect, onClose })
   );
 };
 
-const HistorialDeliveryScreen = ({ route, navigation }) => {
+const HistorialDeliveryScreen = () => {
   const { user } = useAuth();
   const [pedidos, setPedidos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selected, setSelected] = useState(null);
-  const [pedidoPendienteAbrir, setPedidoPendienteAbrir] = useState(route?.params?.pedidoId || null);
   const [q, setQ] = useState('');
   const [filtroFecha, setFiltroFecha] = useState('todo');
   const [estado, setEstado] = useState('');
@@ -95,26 +95,17 @@ const HistorialDeliveryScreen = ({ route, navigation }) => {
     return () => sub.remove();
   }, []);
 
-  useEffect(() => {
-    const pid = route?.params?.pedidoId;
-    if (pid) setPedidoPendienteAbrir(pid);
-  }, [route?.params?.pedidoId]);
+  const abrirPedidoDesdeNotificacion = useCallback(async ({ pedidoId }) => {
+    if (!pedidoId) return;
+    try {
+      const { data } = await pedidosAPI.detalle(pedidoId);
+      if (data) setSelected(data);
+    } catch (err) {
+      console.warn('[notif] No se pudo abrir el pedido:', err?.message || err);
+    }
+  }, []);
 
-  useEffect(() => {
-    if (!pedidoPendienteAbrir) return;
-    let cancelado = false;
-    (async () => {
-      try {
-        const { data } = await pedidosAPI.detalle(pedidoPendienteAbrir);
-        if (!cancelado) setSelected(data);
-      } catch {}
-      if (!cancelado) {
-        setPedidoPendienteAbrir(null);
-        try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [pedidoPendienteAbrir]);
+  useNotificacionTarget('deliveryPedidoHistorial', abrirPedidoDesdeNotificacion);
 
   const fetchHistorial = async () => {
     try {
@@ -201,7 +192,7 @@ const HistorialDeliveryScreen = ({ route, navigation }) => {
         ))}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
         <Text style={styles.scopeLabel}>Buscar en:</Text>
         <TouchableOpacity style={[styles.chip, buscarEn.cliente && styles.chipActive]} onPress={() => toggleScope('cliente')}>
           <Text style={[styles.chipTxt, buscarEn.cliente && styles.chipTxtActive]}>Clientes</Text>
@@ -234,7 +225,7 @@ const HistorialDeliveryScreen = ({ route, navigation }) => {
       {loading ? (
         <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           ref={flatListRef}
           ListHeaderComponent={listHeader}
           data={filtrados}
@@ -263,7 +254,7 @@ const HistorialDeliveryScreen = ({ route, navigation }) => {
         />
       )}
 
-      <PedidoDetalleModal visible={!!selected} pedido={selected} onClose={() => setSelected(null)} />
+      <PedidoDetalleModal visible={!!selected} pedido={selected} onClose={() => setSelected(null)} ocultarReembolso />
       <PickerModal visible={pickerEstado} title="Filtrar por estado" options={ESTADOS.filter(e => e.key).map(e => ({ id: e.key, nombre: e.label }))} selectedId={estado || null} onSelect={(v) => { setEstado(v ? v.id : ''); setPickerEstado(false); }} onClose={() => setPickerEstado(false)} />
     </SafeAreaView>
   );

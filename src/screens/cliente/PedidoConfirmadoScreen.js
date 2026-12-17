@@ -440,7 +440,7 @@ const PedidoConfirmadoScreen = ({ route, navigation }) => {
 
         <TouchableOpacity
           style={styles.homeBtn}
-          onPress={() => navigation.navigate('HomeList')}
+          onPress={() => navigation.navigate('Tabs', { screen: 'Inicio' })}
         >
           <Text style={styles.homeBtnText}>Volver al inicio</Text>
         </TouchableOpacity>

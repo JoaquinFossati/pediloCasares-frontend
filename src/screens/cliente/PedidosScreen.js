@@ -2,6 +2,7 @@
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, Alert, DeviceEventEmitter, Modal, TextInput,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
@@ -70,9 +71,10 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
   if (!pedido) return null;
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={qs.overlay}>
-        <View style={[qs.sheet, { paddingBottom: 36 + bottomInset }]}>
+      <KeyboardAvoidingView style={qs.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <View style={[qs.sheet, { paddingBottom: 18 + bottomInset }]}>
           <View style={qs.handle} />
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Text style={qs.titulo}>¿Cómo estuvo tu pedido?</Text>
           <Text style={qs.subtitulo}>{comercioNombre}</Text>
 
@@ -106,8 +108,9 @@ const CalificarModal = ({ visible, pedido, onClose, onConfirm }) => {
           <TouchableOpacity style={qs.cancelBtn} onPress={() => { setComentario(''); onClose(); }}>
             <Text style={qs.cancelBtnTxt}>Ahora no</Text>
           </TouchableOpacity>
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
@@ -326,7 +329,7 @@ const PedidosScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         ref={flatListRef}
         ListHeaderComponent={listHeader}
         data={pedidosVisibles}
@@ -386,7 +389,7 @@ const PedidosScreen = ({ navigation }) => {
 
 const qs = StyleSheet.create({
   overlay:      { flex: 1, backgroundColor: '#00000066', justifyContent: 'flex-end' },
-  sheet:        { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 8 },
+  sheet:        { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 8, maxHeight: '92%' },
   handle:       { width: 40, height: 4, backgroundColor: COLORS.grayMid, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
   titulo:       { fontSize: 20, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center' },
   subtitulo:    { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginTop: 4, marginBottom: 20 },

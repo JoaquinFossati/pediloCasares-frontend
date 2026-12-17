@@ -265,7 +265,7 @@ const BilleteraAdminScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      <ScrollView
+      <ScrollView keyboardShouldPersistTaps="handled"
         ref={scrollRef}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}
         contentContainerStyle={styles.scroll}
@@ -395,7 +395,7 @@ const BilleteraAdminScreen = () => {
 
         {/* Últimos movimientos del admin */}
         <Text style={[styles.seccion, { marginTop: 8 }]}>Mis movimientos</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtrosScroll}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtrosScroll}>
           {[
             { key: 'todos',     label: 'Todos' },
             { key: 'cobro',     label: 'Cobro Recibido' },
@@ -438,7 +438,7 @@ const BilleteraAdminScreen = () => {
 
       {/* ── Modal retiro por socio ─────────────────────────────────────────── */}
       <Modal visible={retiroSocioVisible} animationType="slide" transparent onRequestClose={() => setRetiroSocioVisible(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Retirar — {socioSeleccionado?.nombre}</Text>
             <View style={styles.socioInfoModal}>
@@ -477,7 +477,7 @@ const BilleteraAdminScreen = () => {
 
       {/* ── Modal gestión socio (crear/editar) ────────────────────────────── */}
       <Modal visible={gestionVisible} animationType="slide" transparent onRequestClose={() => setGestionVisible(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>{socioEditando ? 'Editar socio' : 'Nuevo socio'}</Text>
             <Text style={styles.modalHint}>
@@ -523,7 +523,7 @@ const BilleteraAdminScreen = () => {
 
       {/* ── Modal ajuste de usuario ──────────────────────────────────────── */}
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={() => setModalVisible(false)}>
-        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={[styles.modalBox, { paddingBottom: 24 + bottomInset }]}>
             <Text style={styles.modalTitle}>Ajuste — {ajusteUsuario?.nombre}</Text>
             <Text style={styles.modalHint}>Usá negativo para debitar, positivo para acreditar.</Text>

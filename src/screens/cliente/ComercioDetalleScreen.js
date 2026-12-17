@@ -10,6 +10,7 @@ import { faCartShopping, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { comerciosAPI } from '../../api';
 import { useCart } from '../../context/CartContext';
 import { COLORS, fp } from '../../constants';
+import RedesSocialesLinks from '../../components/common/RedesSocialesLinks';
 
 const FILTROS_FECHA = [
   { key: 'todo', label: 'Todo' },
@@ -263,7 +264,7 @@ const VarianteModal = ({ visible, producto, onClose, onConfirm, numProductosInic
             </Text>
           )}
 
-          <ScrollView style={mv.lista} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={mv.lista} showsVerticalScrollIndicator={false}>
             {(producto.variantes || []).map(v => (
               <View key={v.id} style={mv.row}>
                 <View style={mv.varInfo}>
@@ -604,7 +605,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
       </View>
 
       {/* Products */}
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         data={productosPorCategoria}
         keyExtractor={g => g.categoria.id}
         ListHeaderComponent={comercio ? (
@@ -622,6 +623,7 @@ const ComercioDetalleScreen = ({ route, navigation }) => {
             <View style={[styles.comercioMeta, { backgroundColor: theme.bg }]}>
               <Text style={[styles.comercioNombre, { color: theme.txt }]}>{comercio.nombre}</Text>
               <Text style={[styles.comercioDesc, { color: theme.txt + 'AA' }]}>{comercio.descripcion}</Text>
+              <RedesSocialesLinks redes={comercio.redesSociales} color={theme.acc} compact style={{ marginTop: 10 }} />
               <View style={styles.metaRow}>
                 {tiempoEstimado !== null && (
                   <>

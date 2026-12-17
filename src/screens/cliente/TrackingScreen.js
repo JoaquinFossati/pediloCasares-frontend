@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator,
-  Modal, TextInput, Alert,
+  Modal, TextInput, Alert, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { io } from 'socket.io-client';
@@ -268,7 +268,7 @@ const TrackingScreen = ({ route, navigation }) => {
         )}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
 
         {!esRetiro && pedido.codigoEntrega && !entregado && !cancelado && (
           <View style={styles.codigoEntregaCard}>
@@ -524,7 +524,8 @@ const TrackingScreen = ({ route, navigation }) => {
       </ScrollView>
 
       <Modal visible={modalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView style={{ flex: 1, width: '100%' }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', width: '100%' }} showsVerticalScrollIndicator={false}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>¡Pedido entregado!</Text>
             <Text style={styles.modalSub}>¿Cómo estuvo tu experiencia?</Text>
@@ -562,7 +563,8 @@ const TrackingScreen = ({ route, navigation }) => {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
 
       <MotivoDevolucionModal
@@ -680,7 +682,8 @@ const styles = StyleSheet.create({
   deliveryNombre: { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
   deliveryRating: { fontSize: 14, color: COLORS.textSecondary, marginTop: 4 },
   // Modal calificación
-  modalOverlay:   { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  modalOverlay:   { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', padding: 16 },
+  modalCardWrap:  { paddingVertical: 16 },
   modalCard:      { backgroundColor: COLORS.white, borderRadius: 20, padding: 24, width: '100%' },
   modalTitle:     { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center' },
   modalSub:       { fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', marginTop: 4, marginBottom: 20 },

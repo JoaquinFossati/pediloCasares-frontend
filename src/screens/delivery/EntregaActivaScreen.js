@@ -143,7 +143,7 @@ const EntregaActivaScreen = ({ route, navigation }) => {
       socketRef.current = null;
 
       Alert.alert(
-        'ðŸŽ‰ ¡Entrega completada!',
+        '🎉 ¡Entrega completada!',
         `El pedido #${pedido?.numeroPedido} fue entregado exitosamente.\n\nTu ganancia ya fue acreditada en tu billetera.`,
         [{
           text: 'Ver mi billetera',
@@ -191,8 +191,8 @@ const EntregaActivaScreen = ({ route, navigation }) => {
         </View>
       </View>
 
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
 
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Pedido</Text>

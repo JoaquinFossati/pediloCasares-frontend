@@ -7,6 +7,7 @@ import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
 import { useFocusEffect } from '@react-navigation/native';
 import { pedidosAPI } from '../../api';
+import useNotificacionTarget from '../../hooks/useNotificacionTarget';
 import PedidoDetalleModal from '../../components/pedidos/PedidoDetalleModal';
 import { COLORS } from '../../constants';
 
@@ -53,7 +54,7 @@ const PickerModal = ({ visible, title, options, selectedId, onSelect, onClose })
         <View style={[pm.sheet, { paddingBottom: 16 + bottom }]}>
           <View style={pm.handle} />
           <Text style={pm.title}>{title}</Text>
-          <ScrollView style={{ maxHeight: 420 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 420 }}>
             <TouchableOpacity style={[pm.option, !selectedId && pm.optionActive]} onPress={() => onSelect(null)}>
               <Text style={[pm.optionTxt, !selectedId && pm.optionTxtActive]}>Todos</Text>
             </TouchableOpacity>
@@ -71,7 +72,7 @@ const PickerModal = ({ visible, title, options, selectedId, onSelect, onClose })
   );
 };
 
-const HistorialScreen = ({ route, navigation }) => {
+const HistorialScreen = () => {
   const [allPedidos, setAllPedidos]   = useState([]);
   const [totalVentas, setTotalVentas] = useState(0);
   const [loading, setLoading]         = useState(true);
@@ -82,7 +83,6 @@ const HistorialScreen = ({ route, navigation }) => {
   const [buscarEn, setBuscarEn]       = useState({ cliente: false, delivery: false });
   const [pickerEstado, setPickerEstado] = useState(false);
   const [selected, setSelected]       = useState(null);
-  const [pedidoPendienteAbrir, setPedidoPendienteAbrir] = useState(route?.params?.pedidoId || null);
   const flatListRef = useRef(null);
 
   useEffect(() => {
@@ -92,26 +92,17 @@ const HistorialScreen = ({ route, navigation }) => {
     return () => sub.remove();
   }, []);
 
-  useEffect(() => {
-    const pid = route?.params?.pedidoId;
-    if (pid) setPedidoPendienteAbrir(pid);
-  }, [route?.params?.pedidoId]);
+  const abrirPedidoDesdeNotificacion = useCallback(async ({ pedidoId }) => {
+    if (!pedidoId) return;
+    try {
+      const { data } = await pedidosAPI.detalle(pedidoId);
+      if (data) setSelected(data);
+    } catch (err) {
+      console.warn('[notif] No se pudo abrir el pedido:', err?.message || err);
+    }
+  }, []);
 
-  useEffect(() => {
-    if (!pedidoPendienteAbrir) return;
-    let cancelado = false;
-    (async () => {
-      try {
-        const { data } = await pedidosAPI.detalle(pedidoPendienteAbrir);
-        if (!cancelado) setSelected(data);
-      } catch {}
-      if (!cancelado) {
-        setPedidoPendienteAbrir(null);
-        try { navigation.setParams?.({ pedidoId: undefined }); } catch {}
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [pedidoPendienteAbrir]);
+  useNotificacionTarget('comerciantePedidoHistorial', abrirPedidoDesdeNotificacion);
 
   const filtrosRef = useRef({ filtroFecha, estado });
   filtrosRef.current = { filtroFecha, estado };
@@ -203,7 +194,7 @@ const HistorialScreen = ({ route, navigation }) => {
         ))}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersRow}>
         <Text style={styles.scopeLabel}>Buscar en:</Text>
         <TouchableOpacity style={[styles.chip, buscarEn.cliente && styles.chipActive]} onPress={() => toggleScope('cliente')}>
           <Text style={[styles.chipTxt, buscarEn.cliente && styles.chipTxtActive]}>Clientes</Text>
@@ -236,7 +227,7 @@ const HistorialScreen = ({ route, navigation }) => {
       {loading ? (
         <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           ref={flatListRef}
           ListHeaderComponent={listHeader}
           data={pedidos}
@@ -266,7 +257,7 @@ const HistorialScreen = ({ route, navigation }) => {
         />
       )}
 
-      <PedidoDetalleModal visible={!!selected} pedido={selected} onClose={() => setSelected(null)} />
+      <PedidoDetalleModal visible={!!selected} pedido={selected} onClose={() => setSelected(null)} ocultarReembolso />
 
       <PickerModal visible={pickerEstado} title="Filtrar por estado" options={ESTADOS.filter(e => e.key).map(e => ({ id: e.key, nombre: e.label }))} selectedId={estado || null} onSelect={(v) => { setEstado(v ? v.id : ''); setPickerEstado(false); }} onClose={() => setPickerEstado(false)} />
     </SafeAreaView>

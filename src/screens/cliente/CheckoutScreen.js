@@ -369,7 +369,7 @@ const CheckoutScreen = ({ navigation }) => {
 
           {esProgramado && (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.chipsScroll, { marginBottom: 14 }]}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.chipsScroll, { marginBottom: 14 }]}>
                 {diasDisponibles.map((dia, idx) => (
                   <TouchableOpacity
                     key={idx}
@@ -450,7 +450,7 @@ const CheckoutScreen = ({ navigation }) => {
           {cuponInfo && (
             <View style={styles.itemRow}>
               <Text style={[styles.itemNombre, { color: COLORS.success }]}>
-                ðŸŽŸï¸ {cuponInfo.descripcion || cuponInfo.codigo || 'Cupón aplicado'}
+                🎟️ {cuponInfo.descripcion || cuponInfo.codigo || 'Cupón aplicado'}
               </Text>
               <Text style={[styles.itemPrecio, { color: COLORS.success }]}>
                 −${fp(cuponInfo.descuento)}
@@ -472,7 +472,7 @@ const CheckoutScreen = ({ navigation }) => {
           </View>
 
           {direcciones.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
               {direcciones.map(d => (
                 <TouchableOpacity
                   key={d.id}
@@ -573,7 +573,7 @@ const CheckoutScreen = ({ navigation }) => {
             <View style={styles.cuponAplicado}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cuponAplicadoTxt}>
-                  ðŸŽŸï¸ {cuponInfo.tipo === 'porcentaje' ? `${cuponInfo.valor}% de descuento` : `$${fp(cuponInfo.valor)} de descuento`}
+                  🎟️ {cuponInfo.tipo === 'porcentaje' ? `${cuponInfo.valor}% de descuento` : `$${fp(cuponInfo.valor)} de descuento`}
                 </Text>
                 {cuponInfo.descripcion ? (
                   <Text style={styles.cuponAplicadoSub}>{cuponInfo.descripcion}</Text>

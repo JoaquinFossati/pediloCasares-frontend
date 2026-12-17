@@ -165,7 +165,7 @@ const AdminUsuariosScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         ref={flatListRef}
         ListHeaderComponent={listHeader}
         data={lista}

@@ -173,7 +173,7 @@ const SeccionCategoria = ({ categoria, items, onVerTodos, onPressComer, favorito
         </TouchableOpacity>
       )}
     </View>
-    <FlatList
+    <FlatList keyboardShouldPersistTaps="handled"
       horizontal
       showsHorizontalScrollIndicator={false}
       data={items}
@@ -307,7 +307,7 @@ const HomeScreen = ({ navigation }) => {
       </View>
 
       {/* Chips de categoría */}
-      <ScrollView
+      <ScrollView keyboardShouldPersistTaps="handled"
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.categoriasScroll}
@@ -401,7 +401,7 @@ const HomeScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         key={vistaGrid ? 'grid' : 'list'}
         ref={flatListRef}
         // En modo agrupado el contenido está todo en el header; la lista queda vacía

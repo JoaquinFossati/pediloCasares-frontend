@@ -37,7 +37,7 @@ const InfoRow = ({ label, value }) => {
   );
 };
 
-export default function PedidoDetalleModal({ visible, pedido, onClose, actionLabel, onAction }) {
+export default function PedidoDetalleModal({ visible, pedido, onClose, actionLabel, onAction, ocultarReembolso = false }) {
   const { bottom } = useSafeAreaInsets();
   if (!pedido) return null;
   const cfg = ESTADO_CONFIG[pedido.estado] || ESTADO_CONFIG.pendiente;
@@ -110,7 +110,7 @@ export default function PedidoDetalleModal({ visible, pedido, onClose, actionLab
           <InfoRow label="Entrega" value={tipoEntrega} />
           <InfoRow label="Pago" value={metodoPago} />
           {pedido.metodoPago === 'transferencia' ? <InfoRow label="Estado pago" value={pagoEstadoLabel} /> : null}
-          {reembolsoPendiente > 0 ? (
+          {reembolsoPendiente > 0 && !ocultarReembolso ? (
             <View style={s.alertaBox}>
               <Text style={s.alertaTxt}>⚠️ Devolución pendiente al cliente: ${fp(reembolsoPendiente)}</Text>
             </View>

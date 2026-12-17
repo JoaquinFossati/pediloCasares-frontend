@@ -18,6 +18,7 @@ const ESTADO_CONFIG = {
 const FORM_VACIO = {
   nombre: '', descripcion: '', direccion: '',
   telefono: '', horarioApertura: '', horarioCierre: '', costoEnvio: '', comisionPorcentaje: '',
+  instagram: '', facebook: '', whatsapp: '', tiktok: '', web: '',
 };
 
 /* Fila de solo lectura para el detalle del comercio/dueño */
@@ -125,6 +126,11 @@ const AdminComerciosScreen = () => {
       horarioCierre:   comercio.horarioCierre || '',
       costoEnvio:          comercio.costoEnvio != null ? String(comercio.costoEnvio) : '',
       comisionPorcentaje:  comercio.comisionPorcentaje != null ? String(comercio.comisionPorcentaje) : '',
+      instagram:           comercio.redesSociales?.instagram || '',
+      facebook:            comercio.redesSociales?.facebook || '',
+      whatsapp:            comercio.redesSociales?.whatsapp || '',
+      tiktok:              comercio.redesSociales?.tiktok || '',
+      web:                 comercio.redesSociales?.web || '',
     });
     setPropietario(comercio.propietario
       ? { id: comercio.propietario.id, nombre: comercio.propietario.nombre }
@@ -159,16 +165,25 @@ const AdminComerciosScreen = () => {
     if (!validar()) return;
     setGuardando(true);
     try {
+      const redesSociales = {
+        instagram: form.instagram,
+        facebook: form.facebook,
+        whatsapp: form.whatsapp,
+        tiktok: form.tiktok,
+        web: form.web,
+      };
       if (editando) {
-        // El admin solo puede modificar estos dos campos; el resto es lectura.
+        // El admin puede modificar costo de envío, comisión y redes sociales;
+        // el resto de los datos del local es lectura.
         const payload = {
           costoEnvio: form.costoEnvio === '' ? null : parseFloat(form.costoEnvio),
           comisionPorcentaje: form.comisionPorcentaje === '' ? null : parseFloat(form.comisionPorcentaje),
+          redesSociales,
         };
         const { data } = await comerciosAPI.actualizar(editando.id, payload);
         setComerciosState(prev => prev.map(c => c.id === editando.id ? { ...c, ...data } : c));
       } else {
-        const { data } = await comerciosAPI.crear({ ...form, usuarioId: propietario.id });
+        const { data } = await comerciosAPI.crear({ ...form, redesSociales, usuarioId: propietario.id });
         setComerciosState(prev => [data, ...prev]);
       }
       setModalVisible(false);
@@ -391,7 +406,7 @@ const AdminComerciosScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         ref={flatListRef}
         ListHeaderComponent={listHeader}
         data={comercios}
@@ -429,7 +444,7 @@ const AdminComerciosScreen = () => {
 
       {/* Modal formulario crear/editar */}
       <Modal visible={modalVisible} animationType="slide" onRequestClose={() => setModalVisible(false)}>
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <SafeAreaView style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
@@ -541,10 +556,31 @@ const AdminComerciosScreen = () => {
                     )}
                   </View>
 
-                  <Text style={styles.sectionTitle}>Configuración</Text>
                 </>
               )}
 
+              <Text style={styles.sectionTitle}>Redes sociales</Text>
+              {[
+                { key: 'instagram', label: 'Instagram', placeholder: 'ej: @pizzamaster o link completo' },
+                { key: 'facebook', label: 'Facebook', placeholder: 'ej: pizzamaster o link completo' },
+                { key: 'whatsapp', label: 'WhatsApp', placeholder: 'ej: 5492390123456' },
+                { key: 'tiktok', label: 'TikTok', placeholder: 'ej: @pizzamaster' },
+                { key: 'web', label: 'Sitio web', placeholder: 'ej: www.pizzamaster.com' },
+              ].map((red) => (
+                <View key={red.key} style={styles.field}>
+                  <Text style={styles.label}>{red.label}</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={form[red.key] || ''}
+                    onChangeText={v => set(red.key, v)}
+                    placeholder={red.placeholder}
+                    placeholderTextColor={COLORS.gray}
+                    autoCapitalize="none"
+                  />
+                </View>
+              ))}
+
+              <Text style={styles.sectionTitle}>Configuración</Text>
               <View style={styles.row}>
                 <View style={[styles.field, { flex: 1, marginRight: 8 }]}>
                   <Text style={styles.label}>Costo de envío ($)</Text>
@@ -583,7 +619,7 @@ const AdminComerciosScreen = () => {
             <Text style={styles.modalTitle}>Seleccioná un comerciante</Text>
             <View style={{ width: 70 }} />
           </View>
-          <FlatList
+          <FlatList keyboardShouldPersistTaps="handled"
             data={comerciantes}
             keyExtractor={u => u.id}
             contentContainerStyle={{ padding: 16 }}

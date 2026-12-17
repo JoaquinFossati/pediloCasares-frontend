@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Alert, ActivityIndicator,
-  DeviceEventEmitter, Modal, TextInput,
+  DeviceEventEmitter, Modal, TextInput, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { useSafeAreaInsets as useLayoutInsets } from '../../components/common/SafeAreaView';
@@ -162,7 +162,7 @@ const DashboardComercioScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      <ScrollView ref={scrollRef} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}>
+      <ScrollView keyboardShouldPersistTaps="handled" ref={scrollRef} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />}>
         <View style={styles.header}>
           <Text style={styles.title}>Dashboard</Text>
           {dashboard?.comercio && (
@@ -276,7 +276,7 @@ const DashboardComercioScreen = ({ navigation }) => {
       </ScrollView>
 
       <Modal visible={reporteModal.visible} transparent animationType="slide" onRequestClose={cerrarReporte}>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={[styles.modalSheet, { paddingBottom: 24 + bottom }]}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>Reportar comentario</Text>
@@ -303,7 +303,7 @@ const DashboardComercioScreen = ({ navigation }) => {
               <Text style={styles.modalCancelTxt}>Cancelar</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

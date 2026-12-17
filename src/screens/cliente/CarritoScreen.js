@@ -98,7 +98,7 @@ const CarritoScreen = ({ navigation }) => {
         <Text style={[styles.comercioTagText, { marginLeft: 6 }]}>{comercioNombre}</Text>
       </View>
 
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         data={items}
         keyExtractor={i => i.id}
         renderItem={({ item }) => {

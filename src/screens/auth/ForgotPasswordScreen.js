@@ -1,6 +1,7 @@
 ﻿import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import SafeAreaView from '../../components/common/SafeAreaView';
 import { authAPI } from '../../api';
@@ -41,6 +42,8 @@ const ForgotPasswordScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       <View style={styles.content}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBack}>
           <Text style={styles.headerBackText}>← Volver</Text>
@@ -73,6 +76,8 @@ const ForgotPasswordScreen = ({ navigation }) => {
           }
         </TouchableOpacity>
       </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };

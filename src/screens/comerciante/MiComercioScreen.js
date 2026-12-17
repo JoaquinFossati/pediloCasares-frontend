@@ -165,7 +165,7 @@ const MiComercioScreen = ({ navigation }) => {
         const { data } = await dashboardAPI.comercio();
         const c = data.comercio;
         setComercio(c);
-        // Normaliza hora "HH:mm:ss" â†’ "HH:mm"
+        // Normaliza hora "HH:mm:ss" → "HH:mm"
         const normHora = (h) => h ? h.slice(0, 5) : '';
         // Normaliza hex a mayúsculas para comparación consistente con TEMAS
         const normColor = (c, fallback) => (c || fallback).toUpperCase();
@@ -184,6 +184,7 @@ const MiComercioScreen = ({ navigation }) => {
           colorFondo:      normColor(c.colorFondo,   '#FFFFFF'),
           colorTexto:      normColor(c.colorTexto,   '#212121'),
           colorAccento:    normColor(c.colorAccento, COLORS.primary),
+          redesSociales:   c.redesSociales || {},
         });
       } catch {
         Alert.alert('Error', 'No se pudo cargar la información del comercio');
@@ -207,6 +208,10 @@ const MiComercioScreen = ({ navigation }) => {
         [dia]: { ...f.horariosSemana[dia], [campo]: valor },
       },
     }));
+  };
+
+  const setRedes = (key, value) => {
+    setForm(f => ({ ...f, redesSociales: { ...(f.redesSociales || {}), [key]: value } }));
   };
 
   const aplicarTema = (tema) => {
@@ -326,7 +331,7 @@ const MiComercioScreen = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 48 + bottomInset }]} keyboardShouldPersistTaps="handled">
 
           {/* ── Preview en tiempo real ── */}
@@ -441,6 +446,32 @@ const MiComercioScreen = ({ navigation }) => {
               ))}
             </View>
           </CAMPO>
+
+          <View style={styles.sectionDivider}>
+            <Text style={styles.sectionDividerTxt}>Redes sociales</Text>
+          </View>
+          <Text style={styles.temaHint}>
+            Opcional. Se muestran como links en tu comercio para que los clientes te sigan.
+          </Text>
+          {[
+            { key: 'instagram', label: 'Instagram', placeholder: '@tucomercio o link completo', keyboard: 'default' },
+            { key: 'facebook', label: 'Facebook', placeholder: 'tucomercio o link completo', keyboard: 'default' },
+            { key: 'whatsapp', label: 'WhatsApp', placeholder: '5492390123456', keyboard: 'phone-pad' },
+            { key: 'tiktok', label: 'TikTok', placeholder: '@tucomercio', keyboard: 'default' },
+            { key: 'web', label: 'Sitio web', placeholder: 'www.tucomercio.com', keyboard: 'default' },
+          ].map((red) => (
+            <CAMPO key={red.key} label={red.label}>
+              <TextInput
+                style={styles.input}
+                value={(form.redesSociales || {})[red.key] || ''}
+                onChangeText={(v) => setRedes(red.key, v)}
+                placeholder={red.placeholder}
+                placeholderTextColor={COLORS.gray}
+                autoCapitalize="none"
+                keyboardType={red.keyboard}
+              />
+            </CAMPO>
+          ))}
 
           {/* ── Horarios por día ── */}
           <View style={styles.sectionDivider}>
